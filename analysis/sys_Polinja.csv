@@ -1,0 +1,161 @@
+Forma,Pole,Natpis,Lookup,Memo,Strana,Redosled,Format,Sirina,Zakl
+"frm_Pozar","RedenBroj","Реден број на листот",,0,1,1,,0,0
+"frm_Pozar","Godina","Година (на листот)",,0,1,2,,0,0
+"frm_Pozar","UlicaBroj","1. Место на пожарот - улица и број",,0,1,3,,0,0
+"frm_Pozar","OpstinaSifra","1. Општина","lkp_Opstina",0,1,4,,0,0
+"frm_Pozar","OddalecenostKm","1. Оддалеченост од ТППЕ (км)",,0,1,5,,0,0
+"frm_Pozar","OstetenIme","2. Оштетен - име",,0,1,6,,0,0
+"frm_Pozar","GrankaDejnostSifra","2. Гранка на дејност - шифра",,0,1,7,,0,0
+"frm_Pozar","GrankaDejnostOpis","2. Гранка на дејност - опис",,0,1,8,,0,0
+"frm_Pozar","SopstvenostSifra","3. Сопственост","lkp_Sopstvenost",0,1,9,,0,0
+"frm_Pozar","OsiguranostSifra","3. Осигуреност","lkp_Osiguranost",0,1,10,,0,0
+"frm_Pozar","GradezenObjektSifra","4.Iа Градежен објект","lkp_GradezenObjekt",0,2,1,,0,0
+"frm_Pozar","PolozbaSifra","4.Iб Положба на просториите","lkp_PolozbaProstorii",0,2,2,,0,0
+"frm_Pozar","StepenOstetuvanjeSifra","4.Iв Степен на оштетување","lkp_StepenOstetuvanje",0,2,3,,0,0
+"frm_Pozar","SoobrakjajnoSredstvoSifra","4.II Сообраќајно средство","lkp_SoobrakjajnoSredstvo",0,2,4,,0,0
+"frm_Pozar","OstanatoSifra","4.III Останато","lkp_Ostanato",0,2,5,,0,0
+"frm_Pozar","OstanatoKolicina","4.III Количина (тони / m³)",,0,2,6,,0,0
+"frm_Pozar","OstanatoOpis","4.III Друго - опис",,0,2,7,,0,0
+"frm_Pozar","PredizvikanSifra","5. Пожарот е предизвикан","lkp_Predizvikan",0,2,8,,0,0
+"frm_Pozar","PricinaSifra","6. Причина за пожарот","lkp_Pricina",0,2,9,,0,0
+"frm_Pozar","PozarNastanal","7. Пожарот настанал (датум и час)",,0,3,1,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar","VoRabotnoVremeSifra","7. Во работно време","lkp_DaNe",0,3,2,,0,0
+"frm_Pozar","PrijavaPrimena","7. Пријавата е примена",,0,3,3,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar","DojdenoNaMesto","7. Дојдено на местото",,0,3,4,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar","PozarLokaliziran","7. Пожарот е локализиран",,0,3,5,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar","PozarLikvidiran","7. Пожарот е ликвидиран",,0,3,6,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar","IntervencijaZavrsena","7. Интервенцијата е завршена",,0,3,7,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar","OtkrienSifra","8. Пожарот е откриен","lkp_Otkrien",0,3,8,,0,0
+"frm_Pozar","IzvestenaSifra","9. ТПП е известена","lkp_Izvestena",0,3,9,,0,0
+"frm_Pozar","PovrsinaPredDoagjanje_m2","10. Опожарена површина до доаѓањето (m²)",,0,4,1,,0,0
+"frm_Pozar","KlasaSifra","10. Класа на пожарот","lkp_KlasaPozar",0,4,2,,0,0
+"frm_Pozar","TaktickiZafatSifra","10.I Тактички зафати","lkp_TaktickiZafat",0,4,3,,0,0
+"frm_Pozar","NivoGasnenjeSifra","10.II Ниво на гаснење","lkp_NivoGasnenje",0,4,4,,0,0
+"frm_Pozar","MlazoviVoda","10.III Млазови вода (број)",,0,4,5,,0,0
+"frm_Pozar","MlazoviPena","10.III Млазови пена (број)",,0,4,6,,0,0
+"frm_Pozar","BrojStraniSifra","10.IV Од колку страни е гаснет","lkp_BrojStrani",0,4,7,,0,0
+"frm_Pozar","SirenjeVoSektorSifra","10.V Се ширел во затекнатиот сектор","lkp_DaNe",0,4,8,,0,0
+"frm_Pozar","SirenjeVoSektor_m2","10.V Зафатил (m²)",,0,4,9,,0,0
+"frm_Pozar","ProsirenNovSektorSifra","10.VI Се проширил на неопожарен сектор","lkp_DaNe",0,4,10,,0,0
+"frm_Pozar","ProsirenNovSektor_m2","10.VI Зафатил (m²)",,0,4,11,,0,0
+"frm_Pozar","MaterijalnaSteta_den","12. Проценета материјална штета (денари)",,0,6,1,"#,##0.00 ""ден""",0,0
+"frm_Pozar","PoginatiPozarnikari","12. Погинати - пожарникари",,0,6,2,,0,0
+"frm_Pozar","PoginatiOstanati","12. Погинати - останати",,0,6,3,,0,0
+"frm_Pozar","PovredeniPozarnikari","12. Повредени - пожарникари",,0,6,4,,0,0
+"frm_Pozar","PovredeniOstanati","12. Повредени - останати",,0,6,5,,0,0
+"frm_Pozar","OpozarenaPovrsina_m2","12. Опожарена површина (m²)",,0,6,6,,0,0
+"frm_Pozar","Voda_l","13. Вода (литри)",,0,6,7,,0,0
+"frm_Pozar","Penilo_l","13. Пенило (литри)",,0,6,8,,0,0
+"frm_Pozar","Prasok_kg","13. Прашак (кгр)",,0,6,9,,0,0
+"frm_Pozar","CO2_kg","13. CO₂ (кгр)",,0,6,10,,0,0
+"frm_Pozar","OstetenaOprema","13. Оштетена опрема",,1,6,11,,0,0
+"frm_Pozar","TPPENeUcestvuvalaSifra","14. ТППЕ не учествувала","lkp_NeUcestvuvala",0,6,12,,0,0
+"frm_Pozar","PodneseniPrijaviSifra","15. Поднесени пријави","lkp_PodneseniPrijavi",0,6,13,,0,0
+"frm_Pozar","DatumNaListot","Дата (на листот)",,0,7,1,"dd.mm.yyyy",0,0
+"frm_Pozar","KomandirNaCeta","Командир на чета",,0,7,2,,0,0
+"frm_Pozar","Komandant","Командант",,0,7,3,,0,0
+"frm_Pozar","Napomena","Забелешка",,1,7,4,,0,0
+"frm_Pozar","VnesenOd","Внесено од",,0,7,5,,0,0
+"frm_Pozar","VnesenoNa","Внесено на",,0,7,6,"dd.mm.yyyy hh:nn",0,0
+"frm_sub_Ucesnici","TipUcesnikSifra","Учесници","lkp_TipUcesnik",0,0,1,,3600,0
+"frm_sub_Ucesnici","BrojPPVozila","Број на ПП возила",,0,0,2,,1800,0
+"frm_sub_Ucesnici","BrojUcesnici","Број на учесници",,0,0,3,,1800,0
+"frm_sub_Ucesnici","BrojRabotniCasovi","Број на работни часови",,0,0,4,,2200,0
+"frm_sub_Teskotii","TeskotijaSifra","Тешкотија","lkp_Teskotija",0,0,1,,5000,0
+"frm_sub_Dokumenti","TipDokumentSifra","Тип","lkp_TipDokument",0,0,1,,2400,0
+"frm_sub_Dokumenti","ImeDatoteka","Датотека",,0,0,2,,3200,1
+"frm_sub_Dokumenti","Opis","Опис",,0,0,3,,2800,0
+"frm_sub_Dokumenti","VnesenOd","Внесено од",,0,0,4,,1300,1
+"frm_sub_Dokumenti","VnesenoNa","Внесено на",,0,0,5,"dd.mm.yyyy hh:nn",1700,1
+"frm_Pozar2","RedenBroj","Реден број на листот",,0,1,1,,0,0
+"frm_Pozar2","Godina","Година (на листот)",,0,1,2,,0,0
+"frm_Pozar2","OpstinaSifra","1.1 Општина","lkp_Opstina",0,1,3,,0,0
+"frm_Pozar2","NaselenoMestoSifra","1.2 Најблиско населено место (шифра)",,0,1,4,,0,0
+"frm_Pozar2","NaselenoMestoIme","1.2 Најблиско населено место (име)",,0,1,5,,0,0
+"frm_Pozar2","PobliskaLokacija","1.3 Поблиска локација",,0,1,6,,0,0
+"frm_Pozar2","GrankaDejnostSifra","1.4 Гранка на дејност (шифра)",,0,1,7,,0,0
+"frm_Pozar2","TopoSekcija","1.5 Топографска карта 1:25000 - секција",,0,1,8,,0,0
+"frm_Pozar2","TopoKvadrant","1.5 Топографска карта - квадрант",,0,1,9,,0,0
+"frm_Pozar2","Korisnik","1.6 Корисник",,0,1,10,,0,0
+"frm_Pozar2","Sopstvenik","1.7 Сопственик",,0,1,11,,0,0
+"frm_Pozar2","VremeNastanuvanje","2.1 Време на настанување",,0,2,1,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar2","VremeOtkrivanje","2.2 Откривање",,0,2,2,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar2","VremePrijavuvanje","2.3 Време на пријавување",,0,2,3,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar2","VremePristignuvanje","2.4 Време на пристигнување",,0,2,4,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar2","VremeLokaliziranje","2.5 Време на локализирање",,0,2,5,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar2","VremeLikvidiranje","2.6 Време на ликвидирање",,0,2,6,"dd.mm.yyyy hh:nn",0,0
+"frm_Pozar2","OtkrilSifra","3.1 Пожарот го открил","lkp_P2_Otkril",0,2,7,,0,0
+"frm_Pozar2","BlizinaSifra","3.2 Настанат во близина на","lkp_P2_Blizina",0,2,8,,0,0
+"frm_Pozar2","PrirodnoSifra","4.1 Природно","lkp_P2_Prirodno",0,3,1,,0,0
+"frm_Pozar2","NebreznostSifra","4.2 Небрежност","lkp_P2_Nebreznost",0,3,2,,0,0
+"frm_Pozar2","DrugiPriciniSifra","4.3 Други причини","lkp_P2_DrugiPricini",0,3,3,,0,0
+"frm_Pozar2","PovtoruvanjeSifra","4.4 Се повторувал (колку пати)","lkp_P2_Povtoruvanje",0,3,4,,0,0
+"frm_Pozar2","NameraSifra","4.5 Намера","lkp_DaNe",0,3,5,,0,0
+"frm_Pozar2","NeutvrdenoSifra","4.6 Неутврдено","lkp_DaNe",0,3,6,,0,0
+"frm_Pozar2","PricinitelSifra","4.7 Причинител","lkp_P2_Pricinitel",0,3,7,,0,0
+"frm_Pozar2","PricinitelIme","4.7 Причинител - име",,0,3,8,,0,0
+"frm_Pozar2","DenSifra","4.8 Денот кога е настанат","lkp_P2_Den",0,3,9,,0,0
+"frm_Pozar2","MeteoStanica","5.1 Метеоролошка станица",,0,4,1,,0,0
+"frm_Pozar2","MeteoStanicaSifra","5.1 Метеоролошка станица (шифра)",,0,4,2,,0,0
+"frm_Pozar2","MeteoCas","5.1 Час на мерење",,0,4,3,,0,0
+"frm_Pozar2","DenoviOdVrnezi","5.1 Бр. на денови од последните врнежи",,0,4,4,,0,0
+"frm_Pozar2","MaxTemperatura","5.1 Максимална температура (°C)",,0,4,5,,0,0
+"frm_Pozar2","RelativnaVlaznost","5.1 Релативна влажност (%)",,0,4,6,,0,0
+"frm_Pozar2","VeterBrzina","5.1 Ветер - брзина (km/h)",,0,4,7,,0,0
+"frm_Pozar2","VeterPravec","5.1 Ветер - правец",,0,4,8,,0,0
+"frm_Pozar2","Ekspozicija","5.2 Експозиција (шифра)",,0,4,9,,0,0
+"frm_Pozar2","Naklon","5.2 Наклон на теренот (шифра)",,0,4,10,,0,0
+"frm_Pozar2","NadmorskaOd","5.2 Надморска височина од (m)",,0,4,11,,0,0
+"frm_Pozar2","NadmorskaDo","5.2 Надморска височина до (m)",,0,4,12,,0,0
+"frm_Pozar2","VegetacijaSifra","5.3 Вегетациски горлив материјал","lkp_P2_Vegetacija",0,4,13,,0,0
+"frm_Pozar2","VerojatnostZapaluvanje","5.4 Веројатност на запалување (%)",,0,4,14,,0,0
+"frm_Pozar2","OpasnostSifra","5.5 Степен на опасност","lkp_P2_Opasnost",0,4,15,,0,0
+"frm_Pozar2","TipPozarSifra","6. Тип на пожар","lkp_P2_TipPozar",0,4,16,,0,0
+"frm_Pozar2","DirektnaSifra","8.1 Директна тактика","lkp_P2_Direktna",0,6,1,,0,0
+"frm_Pozar2","IndirektnaSifra","8.2 Индиректна тактика","lkp_P2_Indirektna",0,6,2,,0,0
+"frm_Pozar2","RetardantiSifra","8.3 Ретарданти","lkp_P2_Retardanti",0,6,3,,0,0
+"frm_Pozar2","Poginati","9.1 Жртви - погинати",,0,6,4,,0,0
+"frm_Pozar2","Povredeni","9.1 Жртви - повредени",,0,6,5,,0,0
+"frm_Pozar2","VozilaUnisteni","9.2 Возила - уништени",,0,6,6,,0,0
+"frm_Pozar2","VozilaOsteteni","9.2 Возила - оштетени",,0,6,7,,0,0
+"frm_Pozar2","PasistaSifra","10.1 Пасишта - шифра",,0,7,1,,0,0
+"frm_Pozar2","NamenaSumaSifra","10.2.1 Намена на шумата (1-10)",,0,8,1,,0,0
+"frm_Pozar2","Fitocenoza","10.2.2 Шумсковегетациски тип (фитоценоза)",,0,8,2,,0,0
+"frm_Pozar2","SumskostopanskaEdinica","10.2.3 Шумскостопанска единица",,0,8,3,,0,0
+"frm_Pozar2","VidSumaSifra","10.2.4 Вид на шумата (1-5)",,0,8,4,,0,0
+"frm_Pozar2","DatumNaListot","Дата (на листот)",,0,9,1,"dd.mm.yyyy",0,0
+"frm_Pozar2","KomandirNaCeta","Командир на чета",,0,9,2,,0,0
+"frm_Pozar2","Komandant","Командант",,0,9,3,,0,0
+"frm_Pozar2","Napomena","Забелешка",,1,9,4,,0,0
+"frm_Pozar2","VnesenOd","Внесено од",,0,9,5,,0,0
+"frm_Pozar2","VnesenoNa","Внесено на",,0,9,6,"dd.mm.yyyy hh:nn",0,0
+"frm_sub_P2Gasnaci","GrupaSifra","Гасначи","lkp_P2_Gasnaci",0,0,1,,4200,1
+"frm_sub_P2Gasnaci","BrojLugje","Број на луѓе",,0,0,2,,1600,0
+"frm_sub_P2Vozila","VoziloSifra","Возило","lkp_P2_Vozilo",0,0,1,,2600,1
+"frm_sub_P2Vozila","Broj","Број",,0,0,2,,1200,0
+"frm_sub_P2Vozila","BrojIsfrluvanja","Бр. на исфрлувања",,0,0,3,,2000,0
+"frm_sub_P2Steta","KategorijaSifra","Категорија","lkp_P2_KategorijaSteta",0,0,1,,2800,1
+"frm_sub_P2Steta","Drzavni_ha","Државни (ha)",,0,0,2,,1400,0
+"frm_sub_P2Steta","Privatni_ha","Приватни (ha)",,0,0,3,,1400,0
+"frm_sub_P2Steta","Drugi_ha","Други (ha)",,0,0,4,,1300,0
+"frm_sub_P2Steta","Zaguba_000den","Загуби (x1.000 ден)",,0,0,5,,1900,0
+"frm_sub_P2Zemjodelski","KulturaSifra","Култура","lkp_P2_Kultura",0,0,1,,3100,1
+"frm_sub_P2Zemjodelski","Drz_Pov","Држ. пов.",,0,0,2,,1200,0
+"frm_sub_P2Zemjodelski","Drz_Kol","Држ. кол.",,0,0,3,,1200,0
+"frm_sub_P2Zemjodelski","Priv_Pov","Прив. пов.",,0,0,4,,1200,0
+"frm_sub_P2Zemjodelski","Priv_Kol","Прив. кол.",,0,0,5,,1200,0
+"frm_sub_P2Zemjodelski","Drug_Pov","Други пов.",,0,0,6,,1200,0
+"frm_sub_P2Zemjodelski","Drug_Kol","Други кол.",,0,0,7,,1200,0
+"frm_sub_P2Oddel","KolonaSifra","Колона","lkp_P2_OddelKolona",0,0,1,,1500,1
+"frm_sub_P2Oddel","Oddel","Оддел",,0,0,2,,1500,0
+"frm_sub_P2Oddel","Pododdel","Пододдел",,0,0,3,,1500,0
+"frm_sub_P2Oddel","Zagrozenost","Загрозеност",,0,0,4,,1600,0
+"frm_sub_P2Suma","MerkaSifra","Мерка","lkp_P2_Merka",0,0,1,,1800,1
+"frm_sub_P2Suma","StarostSifra","Старост","lkp_P2_Starost",0,0,2,,1500,1
+"frm_sub_P2Suma","RedSifra","Шифра",,0,0,3,,800,0
+"frm_sub_P2Suma","G1_Drz","1 држ.",,0,0,4,,1050,0
+"frm_sub_P2Suma","G1_Priv","1 прив.",,0,0,5,,1050,0
+"frm_sub_P2Suma","G2_Drz","2 држ.",,0,0,6,,1050,0
+"frm_sub_P2Suma","G2_Priv","2 прив.",,0,0,7,,1050,0
+"frm_sub_P2Suma","G3_Drz","3 држ.",,0,0,8,,1050,0
+"frm_sub_P2Suma","G3_Priv","3 прив.",,0,0,9,,1050,0

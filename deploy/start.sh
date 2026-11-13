@@ -7,5 +7,6 @@ python manage.py import_codebooks
 if [ "$DEMO_MODE" = "1" ]; then
   python manage.py setup_demo
 fi
+sh deploy/keep_awake.sh &
 exec gunicorn config.wsgi --bind "0.0.0.0:${PORT:-8000}" --workers "${WEB_WORKERS:-3}" --timeout 120 \
   --access-logfile - --forwarded-allow-ips="*"

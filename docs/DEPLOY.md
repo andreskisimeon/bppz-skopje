@@ -7,8 +7,8 @@ server chosen by the brigade/city (PLAN.md decision 1) with docker compose.
 
 1. Put this repository on GitHub as a **private** repository.
 2. Create a free account at render.com and connect GitHub.
-3. Render: **New → Blueprint**, choose the repository. It reads `render.yaml` and creates the web service
-   `bppz-demo` (Docker) and the database `bppz-demo-db`.
+3. Render: **New → Blueprint**, choose the repository and the branch **`bppz-p1-p2`**. It reads `render.yaml`
+   and creates the web service `bppz-demo` (Docker) and the database `bppz-demo-db`.
 4. Wait for the first deploy (5–10 min). The site is at `https://bppz-demo-XXXX.onrender.com`.
 5. In Render → bppz-demo → Environment, read `DEMO_PASSWORD`. Give testers that password,
    the address and `docs/DEMO.md`.

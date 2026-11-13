@@ -6,7 +6,6 @@ services:
     name: bppz-demo
     runtime: docker
     plan: free
-    healthCheckPath: /robots.txt
     envVars:
       - key: DEMO_MODE
         value: "1"

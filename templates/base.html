@@ -6,13 +6,14 @@
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}{{ ORG_NAME }}{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% if LOGO_URL %}<link rel="icon" type="image/png" href="{{ LOGO_URL }}">{% endif %}
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-  {% if DEMO_MODE %}<div class="bg-amber-300 px-4 py-1.5 text-center text-sm font-medium text-amber-950 print:hidden">ДЕМО верзија за тестирање. Не внесувајте вистински податоци. Податоците може да се избришат во секое време.</div>{% endif %}
+  {% if DEMO_MODE %}<div class="bg-amber-300 px-4 py-1.5 text-center text-sm font-medium text-amber-950 print:hidden">ДЕМО верзија за тестирање. Не внесувајте вистински податоци. Податоците може да се избришат во секое време.{% if not TWO_STEP_REQUIRED %} Најавата е само со лозинка (без апликација за автентикација).{% endif %}</div>{% endif %}
   {% if user.is_authenticated and user.is_verified %}
   <header class="bg-red-800 text-white print:hidden">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-      <a href="{% url 'core:home' %}" class="font-semibold tracking-tight">{{ ORG_NAME }}</a>
+      <a href="{% url 'core:home' %}" class="flex items-center gap-2 font-semibold tracking-tight">{% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="" class="h-9 w-auto">{% endif %}{{ ORG_NAME }}</a>
       <nav class="flex flex-1 flex-wrap gap-4 text-sm text-red-100">
         <a class="hover:text-white" href="{% url 'core:home' %}">Почетна</a>
         {% if perms.p1.view_pozar %}<a class="hover:text-white" href="{% url 'p1:lista' %}">Листови П-1</a>{% endif %}

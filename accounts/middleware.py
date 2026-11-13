@@ -30,6 +30,11 @@ class RequireTwoStepMiddleware:
         return self._flow_paths
 
     def __call__(self, request):
+        from django.conf import settings
+
+        if not settings.TWO_STEP_REQUIRED and request.user.is_authenticated:
+            # Demo without the authenticator app: the password step counts as complete.
+            request.user.is_verified = lambda: True
         path = request.path
         if path.startswith(PUBLIC_PREFIXES):
             return self.get_response(request)
@@ -54,7 +59,11 @@ class RequireTwoStepMiddleware:
 
 
 def next_login_step(user):
+    from django.conf import settings
     from django_otp import devices_for_user
+
+    if not settings.TWO_STEP_REQUIRED:
+        return reverse("core:home")
 
     if any(True for _ in devices_for_user(user, confirmed=True)):
         return reverse("accounts:verify")

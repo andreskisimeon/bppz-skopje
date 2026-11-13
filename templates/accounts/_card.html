@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="mx-auto mt-8 max-w-sm">
+  {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="{{ ORG_NAME }}" class="mx-auto mb-3 h-24 w-auto">{% endif %}
   <p class="mb-1 text-center text-sm font-medium uppercase tracking-wide text-red-800">{{ ORG_NAME }}</p>
   <h1 class="mb-6 text-center text-2xl font-semibold">{% block heading %}{% endblock %}</h1>
   <div class="card">{% block card %}{% endblock %}</div>

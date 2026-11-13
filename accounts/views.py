@@ -49,6 +49,11 @@ class LoginView(auth_views.LoginView):
         super().form_valid(form)  # logs in, rotates the session key
         if next_url:
             self.request.session[NEXT_KEY] = next_url
+        from django.conf import settings
+
+        if not settings.TWO_STEP_REQUIRED:
+            self.request.user.is_verified = lambda: True
+            return _finish_login(self.request)
         return redirect(next_login_step(self.request.user))
 
 
@@ -106,6 +111,8 @@ def setup(request):
     """First login: connect an authenticator app (Google/Microsoft Authenticator, FreeOTP...)."""
     if not request.user.is_authenticated:
         return redirect("accounts:login")
+    if request.user.is_verified():  # also when the second step is switched off (demo)
+        return _finish_login(request)
     if _confirmed_device(request.user) is not None:
         return redirect("accounts:verify")
 

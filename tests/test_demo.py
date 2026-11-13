@@ -40,3 +40,48 @@ class ErrorPageTests(TestCase):
         response = self.client.get("/p1/")
         self.assertEqual(response.status_code, 403)
         self.assertContains(response, "Немате пристап", status_code=403)
+
+
+class DemoWithoutTwoStepTests(TestCase):
+    """In a DEMO installation the authenticator step can be off; never in production."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("demo-x", password="Tocna-Lozinka-2026!", must_change_password=False)
+
+    @override_settings(DEMO_MODE=True, TWO_STEP_REQUIRED=False)
+    def test_password_is_enough_in_demo(self):
+        response = self.client.post("/login/", {"username": "demo-x", "password": "Tocna-Lozinka-2026!", "next": "/p1/"})
+        self.assertRedirects(response, "/p1/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/login/setup/").status_code, 302)
+        self.assertFalse(TOTPDevice.objects.filter(user=self.user).exists())
+
+    @override_settings(DEMO_MODE=True, TWO_STEP_REQUIRED=False)
+    def test_wrong_password_still_refused(self):
+        self.client.post("/login/", {"username": "demo-x", "password": "pogresna"})
+        self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_settings_rule(self):
+        import importlib
+        import os
+
+        from config import settings as s
+
+        old = dict(os.environ)
+        try:
+            for demo, req, expected in [("0", "0", True), ("1", None, False), ("1", "1", True), ("", "0", True)]:
+                os.environ["DJANGO_DEBUG"] = "1"
+                os.environ["DEMO_MODE"] = demo
+                os.environ.pop("REQUIRE_TWO_STEP", None)
+                if req is not None:
+                    os.environ["REQUIRE_TWO_STEP"] = req
+                self.assertEqual(importlib.reload(s).TWO_STEP_REQUIRED, expected, (demo, req))
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+            importlib.reload(s)
+
+    def test_production_still_needs_the_code(self):
+        response = self.client.post("/login/", {"username": "demo-x", "password": "Tocna-Lozinka-2026!"})
+        self.assertRedirects(response, "/login/setup/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/").status_code, 302)

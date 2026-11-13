@@ -109,7 +109,8 @@ saving; `--documents-dir` points at a copy of the Access `Dokumenti` folder to b
 
 ## Demo and deployment
 
-- Demo with fake data: `DEMO_MODE=1` + `manage.py setup_demo` (5 demo accounts, one per role). See `docs/DEMO.md`.
+- Demo with fake data: `DEMO_MODE=1` + `manage.py setup_demo`: demo accounts per role plus `admin`, `Komandant`,
+  `Komandir` with simple passwords; login is password only unless `REQUIRE_TWO_STEP=1`. See `docs/DEMO.md`.
 - Docker image (`Dockerfile`), `docker-compose.yml` for a server, `render.yaml` for a free test site, backup and
   restore scripts in `deploy/`. See `docs/DEPLOY.md`.
 

@@ -20,19 +20,28 @@
   <label class="block"><span class="label">Настанал од</span><input type="date" name="od" class="input" value="{{ f.od|default:'' }}"></label>
   <label class="block"><span class="label">до</span><input type="date" name="do" class="input" value="{{ f.do|default:'' }}"></label>
   <label class="block"><span class="label">Текст</span><input name="q" class="input" placeholder="место, локација, корисник" value="{{ f.q|default:'' }}"></label>
-  <label class="flex items-center gap-2 text-sm lg:col-span-3"><input type="checkbox" name="bez_dokument" value="1" {% if f.bez_dokument %}checked{% endif %}> Само листови без документ</label>
+  <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm lg:col-span-3">
+    <label class="flex items-center gap-2"><input type="checkbox" name="bez_dokument" value="1" {% if f.bez_dokument %}checked{% endif %}> Само листови без документ</label>
+    <label class="flex items-center gap-2" title="Листови на кои им недостасуваат податоци што ги користи статистиката"><input type="checkbox" name="nepotpolni" value="1" {% if f.nepotpolni %}checked{% endif %}> Само непотполни</label>
+  </div>
   <div class="flex items-end justify-end gap-2 lg:col-span-3">
     <a class="btn-secondary" href="{% url 'p2:lista' %}">Исчисти</a>
     <button class="btn">Најди</button>
   </div>
 </form>
 
-<p class="mt-6 text-sm text-slate-600">{{ total }} лист{{ total|pluralize:"ови" }}.</p>
+<div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-slate-600">{{ total }} лист{{ total|pluralize:"ови" }}.</p>
+  {% if total %}<div class="flex flex-wrap gap-2">
+    <a class="btn-secondary" href="{% url 'p2:excel' %}?{{ export_query }}" title="Сите полиња на избраните листови, со табелите">Преглед во Excel</a>
+    {% if perms.p2.print_pozar2 %}<a class="btn-secondary" href="{% url 'p2:pdf_lista' %}?{{ export_query }}" target="_blank" rel="noopener" title="Избраните листови во еден PDF (најмногу {{ pdf_max }})">PDF за избраните листови</a>{% endif %}
+  </div>{% endif %}
+</div>
 <div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
 <table class="table">
   <thead><tr>
     <th class="w-20">Бр.</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Тип на пожар</th>
-    <th class="w-28 text-right">Опожарено (ha)</th><th class="hidden w-32 text-right lg:table-cell">Загуби (x1.000 ден)</th><th class="w-16 text-center" title="Документи">Док.</th>
+    <th class="w-28 text-right">Опожарено (ha)</th><th class="hidden w-32 text-right lg:table-cell">Загуби (x1.000 ден)</th><th class="w-16 text-center" title="Документи">Док.</th><th class="w-24 text-center" title="Податоци за статистиката">Пополнет</th>
   </tr></thead>
   <tbody>
   {% for s in page %}
@@ -44,9 +53,10 @@
       <td class="text-right tabular-nums">{{ s.ha|floatformat:"-1g"|default:"—" }}</td>
       <td class="hidden text-right tabular-nums lg:table-cell">{{ s.zaguba|floatformat:"-0g"|default:"—" }}</td>
       <td class="text-center tabular-nums {% if not s.n_dok %}text-amber-700{% endif %}">{{ s.n_dok }}</td>
+      <td class="text-center text-sm">{% if s.missing %}<span class="text-amber-700" title="Недостасува: {% for m in s.missing %}{{ m.0 }}{% if not forloop.last %}; {% endif %}{% endfor %}">недостасува {{ s.missing|length }}</span>{% else %}<span class="text-emerald-700" title="Сите податоци за статистиката се внесени">✓</span>{% endif %}</td>
     </tr>
   {% empty %}
-    <tr><td colspan="7" class="text-slate-500">Нема листови.</td></tr>
+    <tr><td colspan="8" class="text-slate-500">Нема листови.</td></tr>
   {% endfor %}
   </tbody>
 </table>

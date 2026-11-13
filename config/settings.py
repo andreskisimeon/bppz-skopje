@@ -112,7 +112,9 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 def _database():
-    url = env("DATABASE_URL")
+    # EXTERNAL_DATABASE_URL (e.g. a free Neon database) wins over the hosting platform's DATABASE_URL,
+    # so a demo can move off Render's expiring free database without touching render.yaml.
+    url = env("EXTERNAL_DATABASE_URL") or env("DATABASE_URL")
     if url:  # postgres://user:password@host:port/name (hosting platforms)
         from urllib.parse import unquote, urlparse
 

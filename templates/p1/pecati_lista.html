@@ -1,0 +1,13 @@
+{% load static p1_print %}<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>П-1 листови</title>
+{% if pdf %}<style>{{ print_css|safe }}</style>{% else %}<link rel="stylesheet" href="{% static 'css/print.css' %}">{% endif %}
+</head>
+<body>
+{% if DEMO_MODE %}<div class="demo-mark">ДЕМО</div>{% endif %}
+{% for c in sheets %}{% include "p1/_sheet_print.html" with s=c.s ucesnici=c.ucesnici teskotii=c.teskotii ucesnici_vkupno=c.ucesnici_vkupno %}{% endfor %}
+</body>
+</html>

@@ -22,6 +22,13 @@
 <form method="post" id="sheet-form" class="mt-6" novalidate>{% csrf_token %}
   {{ form.loaded_version }}
   <input type="hidden" name="_tab" value="t1" data-current-tab>
+  {% if missing and not form.is_bound %}
+  <div class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+    <b>За статистиката недостасува:</b>
+    {% for label, tab in missing %}<a class="underline" href="#{{ tab }}" data-goto-tab="{{ tab }}">{{ label }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+    Листот може да се зачува и без нив, но тогаш нема да влезе во сите прегледи.
+  </div>
+  {% endif %}
   {% if form.non_field_errors %}<div class="error-box mb-4">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
   {% if form.errors or formset.total_error_count %}<div class="error-box mb-4">Листот не е зачуван. Поправете ги означените полиња{% if error_tabs %} (јазичиња означени со •){% endif %}.</div>{% endif %}
 

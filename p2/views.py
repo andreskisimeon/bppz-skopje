@@ -21,7 +21,7 @@ from dokumenti import storage
 from dokumenti.forms import DokumentUploadForm
 from dokumenti.models import SCAN_P2
 from dokumenti.upload import handle_upload
-from p1.views import PAGE_SIZE, _date, _int
+from p1.views import PAGE_SIZE, PDF_MAX_SHEETS, _date, _int, _fk_fields, last_signatures
 
 from .forms import Pozar2Form, grid_formsets
 from .layout import TABS, tab_of_field, tab_of_grid
@@ -51,9 +51,8 @@ def _steta_totals(qs):
     )
 
 
-@login_required
-@permission_required("p2.view_pozar2", raise_exception=True)
-def lista(request):
+def filtered(request):
+    """Sheets matching the list filters (shared by list, Excel and PDF). Returns (queryset, exact pk or None)."""
     g = request.GET
     qs = Pozar2.objects.select_related("opstina", "tip_pozar")
     godina, broj, opstina = _int(g.get("godina")), _int(g.get("broj")), _int(g.get("opstina"))
@@ -61,10 +60,11 @@ def lista(request):
     text = (g.get("q") or "").strip()
     if godina:
         qs = qs.filter(godina=godina)
+    exact = None
     if broj:
         qs = qs.filter(reden_broj=broj)
         if godina and qs.count() == 1:
-            return redirect("p2:uredi", pk=qs.get().pk)
+            exact = qs.get().pk
     if opstina:
         qs = qs.filter(opstina_id=opstina)
     tz = timezone.get_current_timezone()
@@ -80,11 +80,26 @@ def lista(request):
     qs = _steta_totals(qs)
     if g.get("bez_dokument"):
         qs = qs.filter(n_dok=0)
-    qs = qs.order_by("-godina", "-reden_broj")
+    if g.get("nepotpolni"):
+        qs = qs.filter(Pozar2.incomplete_q())
+    return qs.order_by("-godina", "-reden_broj"), exact
+
+
+@login_required
+@permission_required("p2.view_pozar2", raise_exception=True)
+def lista(request):
+    g = request.GET
+    qs, exact = filtered(request)
+    if exact:
+        return redirect("p2:uredi", pk=exact)
     page = Paginator(qs, PAGE_SIZE).get_page(g.get("page"))
+    for s in page:
+        s.missing = s.missing_for_stats()
     params = g.copy()
     params.pop("page", None)
     return render(request, "p2/lista.html", {
+        "export_query": params.urlencode(),
+        "pdf_max": PDF_MAX_SHEETS,
         "page": page,
         "total": page.paginator.count,
         "opstini": Opstina.objects.order_by("sifra"),
@@ -115,6 +130,7 @@ def _render_form(request, form, formsets, sheet, read_only):
         "documents": sheet.dokumenti.select_related("tip", "created_by") if sheet.pk else [],
         "upload_form": DokumentUploadForm(default_tip=SCAN_P2),
         "upload_url": reverse("p2:dokumenti", args=[sheet.pk]) if sheet.pk else "",
+        "missing": sheet.missing_for_stats() if sheet.pk else [],
         "can_upload": request.user.has_perm("dokumenti.add_dokument"),
         "can_delete_doc": request.user.has_perm("dokumenti.delete_dokument"),
         "docs_tab": DOCS_TAB,
@@ -158,7 +174,8 @@ def nov(request):
                 return redirect(f"{reverse('p2:uredi', args=[sheet.pk])}#{request.POST.get('_tab', 't1')}")
     else:
         year = timezone.localdate().year
-        form = Pozar2Form(instance=sheet, initial={"godina": year, "reden_broj": Pozar2.next_number(year)})
+        form = Pozar2Form(instance=sheet, initial={"godina": year, "reden_broj": Pozar2.next_number(year),
+                                                   **last_signatures(Pozar2, request.user)})
         formsets = grid_formsets(sheet)
     return _render_form(request, form, formsets, sheet, read_only=False)
 
@@ -252,3 +269,46 @@ def dodadi_dokumenti(request, pk):
     form = DokumentUploadForm(request.POST, request.FILES, default_tip=SCAN_P2)
     handle_upload(request, form, sheet, "pozar2", "P2")
     return redirect(f"{reverse('p2:uredi', args=[sheet.pk])}#{DOCS_TAB}")
+
+
+@login_required
+@permission_required("p2.print_pozar2", raise_exception=True)
+def pdf_lista(request):
+    """All sheets of the current list filter in one PDF (at most PDF_MAX_SHEETS)."""
+    qs, _ = filtered(request)
+    n = qs.count()
+    if n == 0 or n > PDF_MAX_SHEETS:
+        messages.error(request, "Нема листови за печатење." if n == 0 else
+                       f"Избрани се {n} листа. Во еден PDF може најмногу {PDF_MAX_SHEETS}: стеснете го пребарувањето "
+                       f"(на пр. по месец).")
+        return redirect(f"{reverse('p2:lista')}?{request.GET.urlencode()}")
+    sheets = list(qs.order_by("godina", "reden_broj"))
+    log(AuditEntry.Action.EXPORT, None, changes={"pecatenje": "pdf", "listovi_p2": [s.broj for s in sheets]})
+    context = {"sheets": [_print_context(s) for s in sheets], "printed_at": timezone.localtime()}
+    response = HttpResponse(render_pdf("p2/pecati_lista.html", context, request), content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="P2_listovi_{len(sheets)}.pdf"'
+    return response
+
+
+@login_required
+@permission_required("p2.view_pozar2", raise_exception=True)
+def excel(request):
+    """Every field of every sheet in the current list filter; each paper table on its own tab."""
+    from core.excel import workbook_response
+    from dokumenti.models import Dokument
+
+    from .export import grid_tab, sheet_columns, sheet_row
+
+    qs, _ = filtered(request)
+    sheets = list(qs.order_by("godina", "reden_broj").select_related(*_fk_fields(Pozar2)))
+    ids = [s.pk for s in sheets]
+    key = {s.pk: (s.godina, s.reden_broj) for s in sheets}
+    tabs = [("Листови П-2", sheet_columns(), [sheet_row(s) for s in sheets])]
+    tabs += [grid_tab(g, ids, key) for g in GRIDS]
+    tabs.append(("Документи", ["Година", "Реден број", "Датотека", "Вид", "Опис", "Внесено на"],
+                 [[*key[d.pozar2_id], d.ime_datoteka, d.tip.naziv if d.tip else "", d.opis, d.created_at]
+                  for d in Dokument.objects.filter(pozar2_id__in=ids).select_related("tip")
+                  .order_by("pozar2__godina", "pozar2__reden_broj")]))
+    log(AuditEntry.Action.EXPORT, None, changes={"excel": "p2", "listovi": len(sheets)})
+    return workbook_response(tabs, f"P2_listovi_{len(sheets)}.xlsx",
+                             title=f"Листови П-2 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")

@@ -3,6 +3,30 @@
 <h1 class="text-2xl font-semibold">Добредојдовте, {{ user.first_name|default:user.username }}</h1>
 <p class="mt-1 text-sm text-slate-600">Улога: {{ roles|join:", "|default:"нема доделена улога" }}</p>
 
+{% if summaries %}
+<div class="mt-6 grid gap-4 lg:grid-cols-2">
+  {% for s in summaries %}
+  <section class="card">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 class="font-semibold">Листови {{ s.label }} во {{ s.year }}</h2>
+      {% if s.can_add %}<a class="link text-sm" href="{% url s.app|add:':nov' %}">+ Нов лист {{ s.label }}</a>{% endif %}
+    </div>
+    <div class="mt-3 grid grid-cols-3 gap-3 text-center">
+      <a href="{{ s.url_year }}" class="rounded-md bg-slate-50 p-3 hover:bg-slate-100"><div class="text-2xl font-semibold tabular-nums">{{ s.count }}</div><div class="text-xs text-slate-600">листови</div></a>
+      <a href="{{ s.url_incomplete }}" class="rounded-md p-3 {% if s.incomplete %}bg-amber-50 hover:bg-amber-100{% else %}bg-slate-50 hover:bg-slate-100{% endif %}"><div class="text-2xl font-semibold tabular-nums {% if s.incomplete %}text-amber-800{% endif %}">{{ s.incomplete }}</div><div class="text-xs text-slate-600">непотполни</div></a>
+      <a href="{{ s.url_without_doc }}" class="rounded-md p-3 {% if s.without_doc %}bg-amber-50 hover:bg-amber-100{% else %}bg-slate-50 hover:bg-slate-100{% endif %}"><div class="text-2xl font-semibold tabular-nums {% if s.without_doc %}text-amber-800{% endif %}">{{ s.without_doc }}</div><div class="text-xs text-slate-600">без скен</div></a>
+    </div>
+    {% if s.latest %}
+    <h3 class="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Последно внесени</h3>
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for x in s.latest %}<li class="flex justify-between gap-3 py-1.5"><a class="link" href="{% url s.app|add:':uredi' x.pk %}">{{ x.reden_broj }}/{{ x.godina }}</a><span class="truncate text-slate-600">{% if s.app == 'p1' %}{{ x.ulica_broj|default:"—" }}{% else %}{{ x.naseleno_mesto_ime|default:x.pobliska_lokacija|default:"—" }}{% endif %}</span><span class="whitespace-nowrap text-xs text-slate-500">{{ x.created_at|date:"d.m.Y" }}</span></li>{% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
 <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
   <a href="{% url 'codebooks:index' %}" class="card block hover:border-red-300">
     <h2 class="font-semibold">Шифри</h2>

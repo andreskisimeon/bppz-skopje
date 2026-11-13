@@ -1,0 +1,132 @@
+{% load p1_print %}<div class="page">
+  <header class="head">
+    <div class="org">ГРАД СКОПЈЕ<br>ТЕРИТОРИЈАЛНА ПРОТИВ ПОЖАРНА ЕДИНИЦА НА ГРАД СКОПЈЕ<br>БРИГАДА ЗА ПРОТИВ ПОЖАРНА ЗАШТИТА НА ГРАД СКОПЈЕ</div>
+    <div class="kind">(за отворени простори)</div>
+    <h1>СТАТИСТИЧКИ ЛИСТ ЗА<br><span>ПОЖАР П-2</span></h1>
+    <div class="no">Реден број на листот <b>{{ s.reden_broj }}/{{ s.godina }}</b></div>
+  </header>
+
+  <h2>1. Локација</h2>
+  <table class="kv">
+    <tr><td>1.1 Општина</td><td>{{ s.opstina|naziv }}</td><td class="box">{{ s.opstina|kod }}</td>
+        <td>1.2 Најблиско населено место</td><td>{{ s.naseleno_mesto_ime|default:"—" }}</td><td class="box">{{ s.naseleno_mesto_sifra|default_if_none:"" }}</td></tr>
+    <tr><td>1.3 Поблиска локација</td><td colspan="2">{{ s.pobliska_lokacija|default:"—" }}</td>
+        <td>1.4 Гранка на дејност</td><td></td><td class="box">{{ s.granka_dejnost_sifra }}</td></tr>
+    <tr><td>1.5 Топографска карта (1:25000)</td><td colspan="2">секција {{ s.topo_sekcija|default:"—" }}, квадрант {{ s.topo_kvadrant|default:"—" }}</td>
+        <td>1.6 Корисник / 1.7 Сопственик</td><td colspan="2">{{ s.korisnik|default:"—" }} / {{ s.sopstvenik|default:"—" }}</td></tr>
+  </table>
+
+  <h2>2. Време на делување</h2>
+  <table class="kv">
+    <tr><td>2.1 Време на настанување</td><td>{{ s.vreme_nastanuvanje|date:"d.m.Y H:i"|default:"—" }}</td><td>2.4 Време на пристигнување</td><td>{{ s.vreme_pristignuvanje|date:"d.m.Y H:i"|default:"—" }}</td></tr>
+    <tr><td>2.2 Откривање</td><td>{{ s.vreme_otkrivanje|date:"d.m.Y H:i"|default:"—" }}</td><td>2.5 Време на локализирање</td><td>{{ s.vreme_lokaliziranje|date:"d.m.Y H:i"|default:"—" }}</td></tr>
+    <tr><td>2.3 Време на пријавување</td><td>{{ s.vreme_prijavuvanje|date:"d.m.Y H:i"|default:"—" }}</td><td>2.6 Време на ликвидирање</td><td>{{ s.vreme_likvidiranje|date:"d.m.Y H:i"|default:"—" }}</td></tr>
+    <tr><td colspan="4"><i>Одзив {% if s.odziv_minuti is not None %}{{ s.odziv_minuti }} мин{% else %}—{% endif %}; траење {% if s.traenje_casovi is not None %}{{ s.traenje_casovi|floatformat:"1g" }} ч{% else %}—{% endif %}</i></td></tr>
+  </table>
+
+  <h2>3. Откривање</h2>
+  <table class="kv">
+    <tr><td>3.1 Пожарот го открил</td><td>{{ s.otkril|naziv }}</td><td class="box">{{ s.otkril|kod }}</td></tr>
+    <tr><td>3.2 Пожарот е настанат во близина на</td><td>{{ s.blizina|naziv }}</td><td class="box">{{ s.blizina|kod }}</td></tr>
+  </table>
+
+  <h2>4. Начин на предизвикување и причини за пожарот</h2>
+  <table class="kv">
+    <tr><td>4.1 Природно</td><td>{{ s.prirodno|naziv }}</td><td class="box">{{ s.prirodno|kod }}</td></tr>
+    <tr><td>4.2 Небрежност</td><td>{{ s.nebreznost|naziv }}</td><td class="box">{{ s.nebreznost|kod }}</td></tr>
+    <tr><td>4.3 Други причини</td><td>{{ s.drugi_pricini|naziv }}</td><td class="box">{{ s.drugi_pricini|kod }}</td></tr>
+    <tr><td>4.4 Дали пожарот се повторувал и колку пати</td><td>{{ s.povtoruvanje|naziv }}</td><td class="box">{{ s.povtoruvanje|kod }}</td></tr>
+    <tr><td>4.5 Намера</td><td>{{ s.namera|naziv }}</td><td class="box">{{ s.namera|kod }}</td></tr>
+    <tr><td>4.6 Неутврдено</td><td>{{ s.neutvrdeno|naziv }}</td><td class="box">{{ s.neutvrdeno|kod }}</td></tr>
+    <tr><td>4.7 Причинител</td><td>{{ s.pricinitel|naziv }}{% if s.pricinitel_ime %}: {{ s.pricinitel_ime }}{% endif %}</td><td class="box">{{ s.pricinitel|kod }}</td></tr>
+    <tr><td>4.8 Денот кога е настанат пожарот</td><td>{{ s.den|naziv }}</td><td class="box">{{ s.den|kod }}</td></tr>
+  </table>
+
+  <h2>5. Услови при настанување на пожарот</h2>
+  <table class="kv">
+    <tr><td>5.1 Метеоролошка станица</td><td>{{ s.meteo_stanica|default:"—" }}</td><td class="box">{{ s.meteo_stanica_sifra|default_if_none:"" }}</td>
+        <td>час {{ s.meteo_cas|default_if_none:"—" }}; денови од последните врнежи {{ s.denovi_od_vrnezi|default_if_none:"—" }}</td></tr>
+    <tr><td>Максимална температура</td><td>{{ s.max_temperatura|broj:1 }} °C</td><td></td><td>релативна влажност {{ s.relativna_vlaznost|broj:0 }} %</td></tr>
+    <tr><td>Ветер: брзина</td><td>{{ s.veter_brzina|broj:1 }} km/h</td><td></td><td>правец {{ s.veter_pravec|default_if_none:"—" }}</td></tr>
+    <tr><td>5.2 Орографија</td><td colspan="3">експозиција {{ s.ekspozicija|default_if_none:"—" }}, наклон {{ s.naklon|default_if_none:"—" }}, надморска височина од {{ s.nadmorska_od|default_if_none:"—" }} до {{ s.nadmorska_do|default_if_none:"—" }} m</td></tr>
+    <tr><td>5.3 Вегетациски горлив материјал</td><td>{{ s.vegetacija|naziv }}</td><td class="box">{{ s.vegetacija|kod }}</td><td>5.4 веројатност на запалување {{ s.verojatnost_zapaluvanje|broj:0 }} %</td></tr>
+    <tr><td>5.5 Степен на опасност</td><td>{{ s.opasnost|naziv }}</td><td class="box">{{ s.opasnost|kod }}</td><td></td></tr>
+  </table>
+  <h2>6. Тип на пожар: <span class="plain">{{ s.tip_pozar|naziv }}</span> <span class="boxinline">{{ s.tip_pozar|kod }}</span></h2>
+
+  <h2>7. Ангажирање на луѓе и средства</h2>
+  <table class="two"><tr><td>
+    <table class="grid">
+      <tr><th class="l">7.1 Гасначи</th><th>број на луѓе</th></tr>
+      {% for r in b.g71.rows %}<tr><td class="l">{{ r.grupa.naziv }}</td><td>{{ r.broj_lugje|default_if_none:"" }}</td></tr>{% endfor %}
+      <tr class="sum"><td class="l">Вкупно</td><td>{{ b.g71.totals.broj_lugje }}</td></tr>
+    </table>
+  </td><td>
+    <table class="grid">
+      <tr><th class="l">7.2 Возила и воздухоплови</th><th>број</th><th>бр. на исфр.</th></tr>
+      {% for r in b.g72.rows %}<tr><td class="l">{{ r.vozilo.naziv }}</td><td>{{ r.broj|default_if_none:"" }}</td><td>{{ r.broj_isfrluvanja|default_if_none:"" }}</td></tr>{% endfor %}
+      <tr class="sum"><td class="l">Вкупно</td><td>{{ b.g72.totals.broj }}</td><td>{{ b.g72.totals.broj_isfrluvanja }}</td></tr>
+    </table>
+  </td></tr></table>
+</div>
+
+<div class="page">
+  <h2>8. Применета тактика на гаснење и средства</h2>
+  <table class="kv">
+    <tr><td>8.1 Директна</td><td>{{ s.direktna|naziv }}</td><td class="box">{{ s.direktna|kod }}</td></tr>
+    <tr><td>8.2 Индиректна</td><td>{{ s.indirektna|naziv }}</td><td class="box">{{ s.indirektna|kod }}</td></tr>
+    <tr><td>8.3 Ретарданти</td><td>{{ s.retardanti|naziv }}</td><td class="box">{{ s.retardanti|kod }}</td></tr>
+  </table>
+
+  <h2>9. Загуби</h2>
+  <table class="kv">
+    <tr><td>9.1 Жртви</td><td>погинати {{ s.poginati|default_if_none:"—" }}, повредени {{ s.povredeni|default_if_none:"—" }}</td>
+        <td>9.2 Возила</td><td>уништени {{ s.vozila_unisteni|default_if_none:"—" }}, оштетени {{ s.vozila_osteteni|default_if_none:"—" }}</td></tr>
+  </table>
+  <table class="grid">
+    <tr><th class="l" rowspan="2">9.3 Директна материјална штета</th><th colspan="3">Површина (ha)</th><th rowspan="2">Загуби<br>x 1.000 ден</th></tr>
+    <tr><th>Државни</th><th>Приватни</th><th>Други</th></tr>
+    {% for r in b.g93.rows %}<tr><td class="l">{{ r.kategorija.naziv }}</td><td>{{ r.drzavni_ha|broj:2|cut:"—" }}</td><td>{{ r.privatni_ha|broj:2|cut:"—" }}</td><td>{{ r.drugi_ha|broj:2|cut:"—" }}</td><td>{{ r.zaguba_000den|broj:2|cut:"—" }}</td></tr>{% endfor %}
+    <tr class="sum"><td class="l">Вкупно</td><td>{{ b.g93.totals.drzavni_ha|broj:2 }}</td><td>{{ b.g93.totals.privatni_ha|broj:2 }}</td><td>{{ b.g93.totals.drugi_ha|broj:2 }}</td><td>{{ b.g93.totals.zaguba_000den|broj:2 }}</td></tr>
+  </table>
+  <p class="total-line">Вкупно опожарено: <b>{{ steta.ha|broj:2 }} ha</b>; загуби: <b>{{ steta.zaguba|broj:2 }}</b> x 1.000 ден</p>
+
+  <h2>10. Земјоделски земјишта и шуми</h2>
+  <table class="grid">
+    <tr><th class="l" rowspan="2">10.1 Структура на опожарената површина{% if s.pasista_sifra is not None %} (пасишта: {{ s.pasista_sifra }}){% endif %}</th><th colspan="2">Државни</th><th colspan="2">Приватни</th><th colspan="2">Други</th></tr>
+    <tr><th>пов.</th><th>кол.</th><th>пов.</th><th>кол.</th><th>пов.</th><th>кол.</th></tr>
+    {% for r in b.g101.rows %}<tr><td class="l">{{ r.kultura.naziv }}</td>{% for v in r|zemj_values %}<td>{{ v|broj:2|cut:"—" }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="sum"><td class="l">Вкупно</td>{% for v in b.g101|grid_totals %}<td>{{ v|broj:2 }}</td>{% endfor %}</tr>
+  </table>
+
+  <table class="kv">
+    <tr><td>10.2.1 Намена на шумата (1–10)</td><td class="box">{{ s.namena_suma|default_if_none:"" }}</td>
+        <td>10.2.2 Фитоценоза</td><td>{{ s.fitocenoza|default:"—" }}</td></tr>
+    <tr><td>10.2.3 Шумскостопанска единица</td><td colspan="3">{{ s.sumskostopanska_edinica|default:"—" }}</td></tr>
+  </table>
+  <table class="grid">
+    <tr><th class="l">10.2.3</th>{% for r in b.g1023.rows %}<th>{{ r.kolona.naziv }}</th>{% endfor %}</tr>
+    <tr><td class="l">Оддел</td>{% for r in b.g1023.rows %}<td>{{ r.oddel }}</td>{% endfor %}</tr>
+    <tr><td class="l">Пододдел</td>{% for r in b.g1023.rows %}<td>{{ r.pododdel }}</td>{% endfor %}</tr>
+    <tr><td class="l">Загрозеност</td>{% for r in b.g1023.rows %}<td>{{ r.zagrozenost|default_if_none:"" }}</td>{% endfor %}</tr>
+  </table>
+
+  <p class="sub">10.2.4 Структура на опожарена површина. Вид на шумата (1–5): <span class="boxinline">{{ s.vid_suma|default_if_none:"" }}</span></p>
+  {% for merka, rows, totals in suma_tables %}
+  <table class="grid">
+    <tr><th class="l" rowspan="2">по {{ merka.naziv|lower }}</th><th rowspan="2">шифра</th><th colspan="2">1</th><th colspan="2">2</th><th colspan="2">3</th></tr>
+    <tr><th>држ.</th><th>прив.</th><th>држ.</th><th>прив.</th><th>држ.</th><th>прив.</th></tr>
+    {% for r in rows %}<tr><td class="l">{{ r.starost.naziv }}</td><td>{{ r.red_sifra|default_if_none:"" }}</td>{% for v in r|suma_values %}<td>{{ v|broj:2|cut:"—" }}</td>{% endfor %}</tr>{% endfor %}
+    <tr class="sum"><td class="l">Вкупно</td><td></td>{% for v in totals|suma_totals %}<td>{{ v|broj:2 }}</td>{% endfor %}</tr>
+  </table>
+  {% endfor %}
+
+  {% if s.napomena %}<p class="note"><b>Забелешка:</b> {{ s.napomena|linebreaksbr }}</p>{% endif %}
+  <div class="sign">
+    <div><b>Дата:</b><span>{{ s.datum_na_listot|date:"d.m.Y"|default:"" }}</span></div>
+    <div><b>Командир на чета</b><span>{{ s.komandir_na_ceta }}</span></div>
+    <div class="mp">М.П.</div>
+    <div><b>Командант</b><span>{{ s.komandant }}</span></div>
+  </div>
+  <p class="foot">Отпечатено {{ printed_at|date:"d.m.Y H:i" }}{% if user.is_authenticated %} · {{ user.get_full_name|default:user.username }}{% endif %}</p>
+</div>

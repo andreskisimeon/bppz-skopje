@@ -43,9 +43,12 @@ def _date(value):
         return None
 
 
-@login_required
-@permission_required("p1.view_pozar", raise_exception=True)
-def lista(request):
+PDF_MAX_SHEETS = 50
+
+
+def filtered(request):
+    """The sheets matching the list filters in the query string (shared by list, Excel and PDF).
+    Returns (queryset, pk) where pk is set when year + number name exactly one sheet."""
     g = request.GET
     qs = Pozar.objects.select_related("opstina", "gradezen_objekt", "pricina").annotate(n_dok=Count("dokumenti")).order_by(
         "-godina", "-reden_broj"
@@ -55,11 +58,11 @@ def lista(request):
     text = (g.get("q") or "").strip()
     if godina:
         qs = qs.filter(godina=godina)
+    exact = None
     if broj:
         qs = qs.filter(reden_broj=broj)
-        # "Најди лист": an exact year + number opens the sheet directly.
         if godina and qs.count() == 1:
-            return redirect("p1:uredi", pk=qs.get().pk)
+            exact = qs.get().pk
     if opstina:
         qs = qs.filter(opstina_id=opstina)
     tz = timezone.get_current_timezone()
@@ -74,10 +77,28 @@ def lista(request):
         )
     if g.get("bez_dokument"):
         qs = qs.filter(n_dok=0)
+    if g.get("nepotpolni"):
+        qs = qs.filter(Pozar.incomplete_q())
+    return qs, exact
+
+
+@login_required
+@permission_required("p1.view_pozar", raise_exception=True)
+def lista(request):
+    g = request.GET
+    qs, exact = filtered(request)
+    if exact:
+        # "Најди лист": an exact year + number opens the sheet directly.
+        return redirect("p1:uredi", pk=exact)
     page = Paginator(qs, PAGE_SIZE).get_page(g.get("page"))
+    for s in page:
+        s.missing = s.missing_for_stats()
     params = g.copy()
     params.pop("page", None)
+    export_params = params.copy()
     return render(request, "p1/lista.html", {
+        "export_query": export_params.urlencode(),
+        "pdf_max": PDF_MAX_SHEETS,
         "page": page,
         "total": page.paginator.count,
         "opstini": Opstina.objects.order_by("sifra"),
@@ -110,6 +131,7 @@ def _render_form(request, form, formset, sheet, read_only):
         "documents": documents,
         "upload_form": DokumentUploadForm(default_tip=SCAN_P1),
         "upload_url": reverse("p1:dokumenti", args=[sheet.pk]) if sheet.pk else "",
+        "missing": sheet.missing_for_stats() if sheet.pk else [],
         "can_upload": request.user.has_perm("dokumenti.add_dokument"),
         "can_delete_doc": request.user.has_perm("dokumenti.delete_dokument"),
     })
@@ -148,7 +170,8 @@ def nov(request):
                 return redirect("p1:uredi", pk=sheet.pk)
     else:
         year = timezone.localdate().year
-        form = PozarForm(instance=sheet, initial={"godina": year, "reden_broj": Pozar.next_number(year)})
+        form = PozarForm(instance=sheet, initial={"godina": year, "reden_broj": Pozar.next_number(year),
+                                                  **last_signatures(Pozar, request.user)})
         formset = ucesnik_formset(sheet)
     return _render_form(request, form, formset, sheet, read_only=False)
 
@@ -196,6 +219,15 @@ def izbrisi(request, pk):
     return render(request, "p1/izbrisi.html", {"sheet": sheet, "n_dok": sheet.dokumenti.count()})
 
 
+def last_signatures(model, user):
+    """Командир на чета / Командант from this user's last sheet (else anyone's), so they need not be retyped."""
+    last = (model.objects.filter(created_by=user).order_by("-created_at").first()
+            or model.objects.exclude(komandir_na_ceta="", komandant="").order_by("-created_at").first())
+    if last is None:
+        return {}
+    return {"komandir_na_ceta": last.komandir_na_ceta, "komandant": last.komandant}
+
+
 def _print_context(sheet):
     ucesnici = list(sheet.ucesnici.select_related("tip_ucesnik"))
     return {
@@ -237,3 +269,59 @@ def dodadi_dokumenti(request, pk):
     form = DokumentUploadForm(request.POST, request.FILES, default_tip=SCAN_P1)
     handle_upload(request, form, sheet, "pozar", "")
     return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#t7")
+
+
+@login_required
+@permission_required("p1.print_pozar", raise_exception=True)
+def pdf_lista(request):
+    """All sheets of the current list filter in one PDF (at most PDF_MAX_SHEETS)."""
+    qs, _ = filtered(request)
+    n = qs.count()
+    if n == 0 or n > PDF_MAX_SHEETS:
+        messages.error(request, "Нема листови за печатење." if n == 0 else
+                       f"Избрани се {n} листа. Во еден PDF може најмногу {PDF_MAX_SHEETS}: стеснете го пребарувањето "
+                       f"(на пр. по месец).")
+        return redirect(f"{reverse('p1:lista')}?{request.GET.urlencode()}")
+    sheets = list(qs.order_by("godina", "reden_broj"))
+    log(AuditEntry.Action.EXPORT, None, changes={"pecatenje": "pdf", "listovi_p1": [s.broj for s in sheets]})
+    context = {"sheets": [_print_context(s) for s in sheets], "printed_at": timezone.localtime()}
+    response = HttpResponse(render_pdf("p1/pecati_lista.html", context, request), content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="P1_listovi_{len(sheets)}.pdf"'
+    return response
+
+
+@login_required
+@permission_required("p1.view_pozar", raise_exception=True)
+def excel(request):
+    """Every field of every sheet in the current list filter, plus participants, difficulties and documents."""
+    from core.excel import workbook_response
+    from dokumenti.models import Dokument
+
+    from .export import sheet_columns, sheet_row
+    from .models import PozarTeskotija, PozarUcesnik
+
+    qs, _ = filtered(request)
+    sheets = list(qs.order_by("godina", "reden_broj").select_related(*[f for f in _fk_fields(Pozar)]))
+    ids = [s.pk for s in sheets]
+    key = {s.pk: (s.godina, s.reden_broj) for s in sheets}
+    tabs = [
+        ("Листови П-1", sheet_columns(), [sheet_row(s) for s in sheets]),
+        ("11 Учесници", ["Година", "Реден број", "Учесници", "ПП возила", "Учесници (број)", "Работни часови"],
+         [[*key[u.pozar_id], u.tip_ucesnik.naziv, u.broj_pp_vozila, u.broj_ucesnici, u.broj_rabotni_casovi]
+          for u in PozarUcesnik.objects.filter(pozar_id__in=ids).select_related("tip_ucesnik")
+          .order_by("pozar__godina", "pozar__reden_broj", "tip_ucesnik")]),
+        ("10.VII Тешкотии", ["Година", "Реден број", "Шифра", "Тешкотија"],
+         [[*key[t.pozar_id], t.teskotija.sifra, t.teskotija.naziv]
+          for t in PozarTeskotija.objects.filter(pozar_id__in=ids).select_related("teskotija")
+          .order_by("pozar__godina", "pozar__reden_broj", "teskotija")]),
+        ("Документи", ["Година", "Реден број", "Датотека", "Вид", "Опис", "Внесено на"],
+         [[*key[d.pozar_id], d.ime_datoteka, d.tip.naziv if d.tip else "", d.opis, timezone.localtime(d.created_at)]
+          for d in Dokument.objects.filter(pozar_id__in=ids).select_related("tip").order_by("pozar__godina", "pozar__reden_broj")]),
+    ]
+    log(AuditEntry.Action.EXPORT, None, changes={"excel": "p1", "listovi": len(sheets)})
+    return workbook_response(tabs, f"P1_listovi_{len(sheets)}.xlsx",
+                             title=f"Листови П-1 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")
+
+
+def _fk_fields(model):
+    return [f.name for f in model._meta.concrete_fields if f.is_relation]

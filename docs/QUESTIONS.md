@@ -25,6 +25,11 @@ Answers change code or settings; until then the system uses the default shown.
 13. Code lists for P-2 5.2 експозиција / наклон, 10.1 пасишта, 10.2.1 намена (1–10), 10.2.2 фитоценоза,
     10.2.4 вид на шумата (1–5): are there official lists? *Default: plain numbers, as in Access (left for later).*
 14. Does the brigade have **real sheets in the Access database** to import at go-live?
+14a. **Code lists for fields that are free text now:** branch of activity (НКД) on P-1 part 2 and P-2 1.4,
+    populated places for P-2 1.2, weather stations for P-2 5.1. With a list, typing variants ("Сопиште" /
+    "с. Сопиште") can no longer split the statistics. Who has the official lists?
+14b. **Soft warnings** (save allowed, but "are you sure?"): which limits? Suggested: fire longer than 7 days,
+    damage over 10.000.000 ден, more than 100 participants, burnt area over 1.000 ha.
 
 ## Shift schedule
 15. **Cycle start:** is 01.01.2027 with shift 1 on day duty correct (as in the commander's demo)? For November 2026

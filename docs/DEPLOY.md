@@ -17,6 +17,20 @@ Free plan limits: the site sleeps after 15 min without visitors (first page then
 the free database is deleted after 30 days (create a new one, or pay ~7 USD/month), uploaded scans are lost
 on each redeploy. Fine for testing, not for real data.
 
+### Move the demo database to Neon (do this before testers enter data)
+
+Render's free database expires 30 days after it was created and is deleted 14 days later. Neon's free database
+does not expire. Data entered by testers stays in the old database (the free plan has no shell to copy it);
+the demo data itself is recreated automatically.
+
+1. Create a free account at neon.tech and a project (region: Europe, e.g. Frankfurt). Postgres 16 or newer.
+2. In Neon → **Connect**, choose the **direct** connection (turn "Connection pooling" off) and copy the string
+   `postgresql://...@ep-....neon.tech/neondb?sslmode=require`.
+3. Render → bppz-demo → **Environment** → **Add environment variable**: key `EXTERNAL_DATABASE_URL`, value = that
+   string → **Save, rebuild and deploy**.
+4. When the site is up again, log in (the demo accounts are recreated). The Render database `bppz-demo-db` is then
+   unused and can be deleted, or left to expire.
+
 Reset the demo: Render → bppz-demo → Shell: `python manage.py flush --noinput && python manage.py setup_demo`.
 
 ## B. Production with docker compose

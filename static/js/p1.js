@@ -19,6 +19,14 @@
     if (current) current.value = key;
   }
 
+  document.querySelectorAll("[data-goto-tab]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      show(a.dataset.gotoTab);
+      history.replaceState(null, "", "#" + a.dataset.gotoTab);
+    });
+  });
+
   tabs.forEach(function (t) {
     t.addEventListener("click", function (e) {
       e.preventDefault();

@@ -219,6 +219,35 @@ class Pozar2(models.Model):
             return round((self.vreme_likvidiranje - self.vreme_nastanuvanje).total_seconds() / 3600, 1)
         return None
 
+    # Fields the 19 statistics reports group or calculate by (statistika/reports.py).
+    # (label, tab, "is missing" as a query on a queryset annotated with `ha`, "is missing" for one sheet)
+    STAT_CHECKS = [
+        ("Општина (1.1)", "t1", Q(opstina__isnull=True), lambda s: s.opstina_id is None),
+        ("Време на настанување (2.1)", "t2", Q(vreme_nastanuvanje__isnull=True), lambda s: s.vreme_nastanuvanje is None),
+        ("Време на пријавување (2.3)", "t2", Q(vreme_prijavuvanje__isnull=True), lambda s: s.vreme_prijavuvanje is None),
+        ("Време на пристигнување (2.4)", "t2", Q(vreme_pristignuvanje__isnull=True), lambda s: s.vreme_pristignuvanje is None),
+        ("Време на ликвидирање (2.6)", "t2", Q(vreme_likvidiranje__isnull=True), lambda s: s.vreme_likvidiranje is None),
+        ("Причина (4.1–4.6)", "t3",
+         Q(prirodno__isnull=True, nebreznost__isnull=True, drugi_pricini__isnull=True)
+         & ~Q(namera_id=1) & ~Q(neutvrdeno_id=1),
+         lambda s: s.prirodno_id is None and s.nebreznost_id is None and s.drugi_pricini_id is None
+         and s.namera_id != 1 and s.neutvrdeno_id != 1),
+        ("Тип на пожар (6)", "t4", Q(tip_pozar__isnull=True), lambda s: s.tip_pozar_id is None),
+        ("Опожарена површина (9.3)", "t6", Q(ha__isnull=True) | Q(ha=0),
+         lambda s: not (getattr(s, "ha", None) if hasattr(s, "ha") else s.steta_vkupno()["ha"])),
+    ]
+
+    def missing_for_stats(self):
+        return [(label, tab) for label, tab, _, empty in self.STAT_CHECKS if empty(self)]
+
+    @classmethod
+    def incomplete_q(cls):
+        """Needs a queryset annotated with `ha` (p2.views.with_totals)."""
+        q = Q(pk__in=[])
+        for _, _, missing, _ in cls.STAT_CHECKS:
+            q |= missing
+        return q
+
     def steta_vkupno(self):
         """9.3 totals: burnt area (ha) and losses (x 1.000 den)."""
         s = self.steta.aggregate(d=Sum("drzavni_ha"), p=Sum("privatni_ha"), o=Sum("drugi_ha"), z=Sum("zaguba_000den"))

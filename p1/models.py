@@ -229,6 +229,30 @@ class Pozar(models.Model):
         for tip in cb.TipUcesnik.objects.exclude(sifra__in=existing).order_by("sifra"):
             PozarUcesnik.objects.create(pozar=self, tip_ucesnik=tip)
 
+    # Fields the 19 statistics reports group or calculate by (statistika/reports.py).
+    # (label, tab on the form, "is missing" as a query, "is missing" for one sheet)
+    STAT_CHECKS = [
+        ("Општина", "t1", Q(opstina__isnull=True), lambda s: s.opstina_id is None),
+        ("Објект, возило или друго (4)", "t2",
+         Q(gradezen_objekt__isnull=True, soobrakjajno_sredstvo__isnull=True, ostanato__isnull=True),
+         lambda s: s.gradezen_objekt_id is None and s.soobrakjajno_sredstvo_id is None and s.ostanato_id is None),
+        ("Причина (6)", "t2", Q(pricina__isnull=True), lambda s: s.pricina_id is None),
+        ("Пожарот настанал (7)", "t3", Q(pozar_nastanal__isnull=True), lambda s: s.pozar_nastanal is None),
+        ("Пријавата е примена (7)", "t3", Q(prijava_primena__isnull=True), lambda s: s.prijava_primena is None),
+        ("Дојдено на местото (7)", "t3", Q(dojdeno_na_mesto__isnull=True), lambda s: s.dojdeno_na_mesto is None),
+    ]
+
+    def missing_for_stats(self):
+        """[(label, tab)] of the fields the statistics need that are still empty."""
+        return [(label, tab) for label, tab, _, empty in self.STAT_CHECKS if empty(self)]
+
+    @classmethod
+    def incomplete_q(cls):
+        q = Q(pk__in=[])
+        for _, _, missing, _ in cls.STAT_CHECKS:
+            q |= missing
+        return q
+
     @property
     def odziv_minuti(self):
         """Response time in minutes (report received -> arrived on site)."""

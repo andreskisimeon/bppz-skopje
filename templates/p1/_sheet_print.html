@@ -1,0 +1,88 @@
+{% load p1_print %}<div class="page">
+  <header class="head">
+    <div class="org">ГРАД СКОПЈЕ<br>ТЕРИТОРИЈАЛНА ПРОТИВ ПОЖАРНА ЕДИНИЦА НА ГРАД СКОПЈЕ<br>БРИГАДА ЗА ПРОТИВ ПОЖАРНА ЗАШТИТА НА ГРАД СКОПЈЕ</div>
+    <div class="kind">(за објекти)</div>
+    <h1>СТАТИСТИЧКИ ЛИСТ ЗА<br><span>ПОЖАР П-1</span></h1>
+    <div class="no">Реден број на листот <b>{{ s.reden_broj }}/{{ s.godina }}</b></div>
+  </header>
+
+  <table class="sheet">
+    <tr><th class="n">1.</th><th class="side">Место на пожарот</th>
+      <td>{{ s.ulica_broj|default:"—" }}, <b>{{ s.opstina|naziv }}</b><br>Оддалеченост од ТППЕ {{ s.oddalecenost_km|broj:1 }} км</td>
+      <td class="box">{{ s.opstina|kod }}</td></tr>
+    <tr><th class="n">2.</th><th class="side">Оштетен</th>
+      <td>Име: {{ s.osteten_ime|default:"—" }}<br>Гранка на дејност: {{ s.granka_dejnost_opis|default:"—" }}</td>
+      <td class="box">{{ s.granka_dejnost_sifra }}</td></tr>
+    <tr><th class="n">3.</th><th class="side">Сопственост и осигуреност</th>
+      <td>Сопственост: {{ s.sopstvenost|naziv }}<br>Осигуреност: {{ s.osiguranost|naziv }}</td>
+      <td class="box">{{ s.sopstvenost|kod }}<br>{{ s.osiguranost|kod }}</td></tr>
+    <tr><th class="n">4.</th><th class="side">Објектот каде е настанат пожарот</th>
+      <td>
+        <div class="row"><span class="k">Iа Градежни објекти:</span> {{ s.gradezen_objekt|naziv }}</div>
+        <div class="row"><span class="k">Iб Положба на просториите:</span> {{ s.polozba|naziv }}</div>
+        <div class="row"><span class="k">Iв Степен на оштетување:</span> {{ s.stepen_ostetuvanje|naziv }}</div>
+        <div class="row"><span class="k">II Сообраќајно средство:</span> {{ s.soobrakjajno_sredstvo|naziv }}</div>
+        <div class="row"><span class="k">III Останато:</span> {{ s.ostanato|naziv }}{% if s.ostanato_kolicina is not None %}, {{ s.ostanato_kolicina|broj:2 }}{% endif %}{% if s.ostanato_opis %} ({{ s.ostanato_opis }}){% endif %}</div>
+      </td>
+      <td class="box">{{ s.gradezen_objekt|kod }}<br>{{ s.polozba|kod }}<br>{{ s.stepen_ostetuvanje|kod }}<br>{{ s.soobrakjajno_sredstvo|kod }}<br>{{ s.ostanato|kod }}</td></tr>
+    <tr><th class="n">5.</th><th class="side">Пожарот е предизвикан</th><td>{{ s.predizvikan|naziv }}</td><td class="box">{{ s.predizvikan|kod }}</td></tr>
+    <tr><th class="n">6.</th><th class="side">Причина за пожарот</th><td>{{ s.pricina|naziv }}</td><td class="box">{{ s.pricina|kod }}</td></tr>
+  </table>
+</div>
+
+<div class="page">
+  <table class="sheet">
+    <tr><th class="n">7.</th><th class="side">Време кога настанал пожарот и интервенција</th>
+      <td>
+        <div class="row"><span class="k">Пожарот настанал:</span> {{ s.pozar_nastanal|date:"d.m.Y, H:i"|default:"—" }} &nbsp; Во работно време: {{ s.vo_rabotno_vreme|naziv }}</div>
+        <div class="row"><span class="k">Пријавата е примена:</span> {{ s.prijava_primena|date:"d.m.Y, H:i"|default:"—" }}</div>
+        <div class="row"><span class="k">Дојдено е на местото:</span> {{ s.dojdeno_na_mesto|date:"d.m.Y, H:i"|default:"—" }}{% if s.odziv_minuti is not None %} <i>(одзив {{ s.odziv_minuti }} мин)</i>{% endif %}</div>
+        <div class="row"><span class="k">Пожарот е локализиран:</span> {{ s.pozar_lokaliziran|date:"d.m.Y, H:i"|default:"—" }}</div>
+        <div class="row"><span class="k">Пожарот е ликвидиран:</span> {{ s.pozar_likvidiran|date:"d.m.Y, H:i"|default:"—" }}</div>
+        <div class="row"><span class="k">Интервенцијата е завршена:</span> {{ s.intervencija_zavrsena|date:"d.m.Y, H:i"|default:"—" }}</div>
+      </td>
+      <td class="box">{{ s.vo_rabotno_vreme|kod }}</td></tr>
+    <tr><th class="n">8.</th><th class="side">Пожарот е откриен</th><td>{{ s.otkrien|naziv }}</td><td class="box">{{ s.otkrien|kod }}</td></tr>
+    <tr><th class="n">9.</th><th class="side">ТПП е известена</th><td>{{ s.izvestena|naziv }}</td><td class="box">{{ s.izvestena|kod }}</td></tr>
+    <tr><th class="n">10.</th><th class="side">Тактички настап</th>
+      <td>
+        <div class="row">До доаѓањето на ТППЕ опожарена површина {{ s.povrsina_pred_doagjanje_m2|broj }} m², класа на пожар: {{ s.klasa|naziv }}</div>
+        <div class="row"><span class="k">I Тактички зафати:</span> {{ s.takticki_zafat|naziv }}</div>
+        <div class="row"><span class="k">II Ниво на гаснење:</span> {{ s.nivo_gasnenje|naziv }}</div>
+        <div class="row"><span class="k">III Млазови:</span> вода {{ s.mlazovi_voda|broj }}, пена {{ s.mlazovi_pena|broj }}</div>
+        <div class="row"><span class="k">IV Од колку страни е гаснет:</span> {{ s.broj_strani|naziv }}</div>
+        <div class="row"><span class="k">V Се ширел во затекнатиот сектор:</span> {{ s.sirenje_vo_sektor|naziv }}{% if s.sirenje_vo_sektor_m2 is not None %}, зафатил {{ s.sirenje_vo_sektor_m2|broj }} m²{% endif %}</div>
+        <div class="row"><span class="k">VI Се проширил на неопожарен сектор:</span> {{ s.prosiren_nov_sektor|naziv }}{% if s.prosiren_nov_sektor_m2 is not None %}, зафатил {{ s.prosiren_nov_sektor_m2|broj }} m²{% endif %}</div>
+        <div class="row"><span class="k">VII Тешкотии при интервенцијата:</span> {% for t in teskotii %}{{ t.naziv }}{% if not forloop.last %}; {% endif %}{% empty %}—{% endfor %}</div>
+      </td>
+      <td class="box">{{ s.klasa|kod }}<br>{{ s.takticki_zafat|kod }}<br>{{ s.nivo_gasnenje|kod }}<br>{{ s.broj_strani|kod }}<br>{{ s.sirenje_vo_sektor|kod }}<br>{{ s.prosiren_nov_sektor|kod }}<br>{% for t in teskotii %}{{ t|kod }} {% endfor %}</td></tr>
+    <tr><th class="n">11.</th><th class="side">Учесници во интервенцијата</th>
+      <td colspan="2">
+        <table class="grid">
+          <tr><th>Учесници</th><th>Број на ПП возила</th><th>Број на учесници</th><th>Број на работни часови</th></tr>
+          {% for u in ucesnici %}<tr><td class="l">{{ u.tip_ucesnik.naziv }}</td><td>{{ u.broj_pp_vozila|default_if_none:"" }}</td><td>{{ u.broj_ucesnici|default_if_none:"" }}</td><td>{% if u.broj_rabotni_casovi is not None %}{{ u.broj_rabotni_casovi|broj:1 }}{% endif %}</td></tr>{% endfor %}
+          <tr class="sum"><td class="l">Вкупно</td><td>{{ ucesnici_vkupno.vozila }}</td><td>{{ ucesnici_vkupno.ucesnici }}</td><td>{{ ucesnici_vkupno.casovi|broj:1 }}</td></tr>
+        </table>
+      </td></tr>
+    <tr><th class="n">12.</th><th class="side">Последици од пожарот</th>
+      <td>
+        <div class="row"><span class="k">Проценета материјална штета:</span> {{ s.materijalna_steta_den|broj:2 }} денари</div>
+        <div class="row"><span class="k">Погинати:</span> пожарникари {{ s.poginati_pozarnikari|broj }}, останати {{ s.poginati_ostanati|broj }}</div>
+        <div class="row"><span class="k">Повредени:</span> пожарникари {{ s.povredeni_pozarnikari|broj }}, останати {{ s.povredeni_ostanati|broj }}</div>
+        <div class="row"><span class="k">Опожарена површина:</span> {{ s.opozarena_povrsina_m2|broj }} m²</div>
+      </td><td class="box"></td></tr>
+    <tr><th class="n">13.</th><th class="side">Потрошени средства и оштетена опрема</th>
+      <td>Вода {{ s.voda_l|broj }} литри; Пенило {{ s.penilo_l|broj }} литри; Прашак {{ s.prasok_kg|broj }} кгр; CO₂ {{ s.co2_kg|broj }} кгр
+        <div class="row"><span class="k">Оштетена опрема:</span> {{ s.ostetena_oprema|default:"—"|linebreaksbr }}</div></td><td class="box"></td></tr>
+    <tr><th class="n">14.</th><th class="side">ТППЕ не учествувала</th><td>{{ s.tppe_ne_ucestvuvala|naziv }}</td><td class="box">{{ s.tppe_ne_ucestvuvala|kod }}</td></tr>
+    <tr><th class="n">15.</th><th class="side">Поднесени пријави</th><td>{{ s.podneseni_prijavi|naziv }}</td><td class="box">{{ s.podneseni_prijavi|kod }}</td></tr>
+  </table>
+  {% if s.napomena %}<p class="note"><b>Забелешка:</b> {{ s.napomena|linebreaksbr }}</p>{% endif %}
+  <div class="sign">
+    <div><b>Дата:</b><span>{{ s.datum_na_listot|date:"d.m.Y"|default:"" }}</span></div>
+    <div><b>Командир на чета</b><span>{{ s.komandir_na_ceta }}</span></div>
+    <div class="mp">М.П.</div>
+    <div><b>Командант</b><span>{{ s.komandant }}</span></div>
+  </div>
+  <p class="foot">Отпечатено {{ printed_at|date:"d.m.Y H:i" }}{% if user.is_authenticated %} · {{ user.get_full_name|default:user.username }}{% endif %}</p>
+</div>

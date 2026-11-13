@@ -117,3 +117,25 @@ class NamedDemoAccountTests(TestCase):
         with self.assertRaises(CommandError):
             call_command("setup_demo", stdout=open("/dev/null", "w"))
         self.assertFalse(User.objects.filter(username__in=["admin", "Komandant", "Komandir"]).exists())
+
+
+class DatabaseUrlTests(TestCase):
+    def test_external_database_url_wins(self):
+        import importlib
+        import os
+
+        from config import settings as s
+
+        old = dict(os.environ)
+        try:
+            os.environ.update({"DJANGO_DEBUG": "1", "DATABASE_URL": "postgres://render:pw@render-host:5432/renderdb",
+                               "EXTERNAL_DATABASE_URL": "postgres://neon:p%40ss@ep-x.eu-central-1.aws.neon.tech/neondb"})
+            db = importlib.reload(s).DATABASES["default"]
+            self.assertEqual((db["HOST"], db["NAME"], db["USER"], db["PASSWORD"]),
+                             ("ep-x.eu-central-1.aws.neon.tech", "neondb", "neon", "p@ss"))
+            del os.environ["EXTERNAL_DATABASE_URL"]
+            self.assertEqual(importlib.reload(s).DATABASES["default"]["HOST"], "render-host")
+        finally:
+            os.environ.clear()
+            os.environ.update(old)
+            importlib.reload(s)

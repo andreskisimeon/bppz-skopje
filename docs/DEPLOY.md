@@ -52,6 +52,8 @@ pozari.example.mk {
 }
 ```
 
+If the proxy passes the public host in `X-Forwarded-Host` instead of `Host`, set `DJANGO_USE_X_FORWARDED_HOST=1`.
+
 Optional extra gate before the login page: Cloudflare Access or a VPN (PLAN.md).
 
 ### Backups (required before real data)

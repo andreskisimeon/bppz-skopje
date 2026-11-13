@@ -40,6 +40,9 @@ if env("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(env("RENDER_EXTERNAL_HOSTNAME"))
     CSRF_TRUSTED_ORIGINS.append(f"https://{env('RENDER_EXTERNAL_HOSTNAME')}")
 
+# Behind a reverse proxy that passes the public host name in X-Forwarded-Host.
+USE_X_FORWARDED_HOST = env_bool("DJANGO_USE_X_FORWARDED_HOST")
+
 # Demo installation: banner on every page, demo accounts, no real data (see docs/DEMO.md).
 DEMO_MODE = env_bool("DEMO_MODE")
 

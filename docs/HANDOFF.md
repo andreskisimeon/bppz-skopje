@@ -66,12 +66,24 @@ Not done in Phase 0: no hosted test server (hosting is still an open decision); 
   10.2.2 фитоценоза, 10.2.4 вид на шумата (1–5). Ask the brigade for the code lists.
   Left for later (user decision 2026-11-13); they stay plain numbers with the Access ranges.
 
-## For Phase 3 (statistics)
+## Phases 3–4 and go-live preparation, done 2026-11-13
 
-- The 19 Access queries are in `reference/access-tppe/Source/build_fe.py` (full SQL; `analysis/access_queries.sql`
-  drops the JOINs). Build each as a screen + Excel export; expected values in checklist item 12 of
-  `reference/access-tppe/README_HANDOFF.md`.
-- "Листови без документ" already exists as a filter on both lists (checklist item 13).
-- Still needed from the brigade: decisions at the end of PLAN.md.
+- `statistika`: the 19 Access queries ported one to one (`statistika/reports.py`), year filter, Excel export.
+  Checklist items 12 and 13 reproduced exactly in `tests/test_statistika.py`.
+- `smeni`: shift schedule, absences, holidays, monthly hours matrix (print / PDF landscape / Excel).
+  `tests/fixtures/commander_demo_core.js` is the demo's code extracted unchanged; the oracle script produced
+  `commander_demo_2026_11.json`; all 240 employees match cell by cell (`tests/test_smeni.py`).
+- Demo mode (`DEMO_MODE=1`, `setup_demo`), Dockerfile, docker-compose, render.yaml, backup/restore scripts.
+  Docs: `docs/DEMO.md`, `docs/DEPLOY.md`, `docs/UPATSTVO.md`, `docs/QUESTIONS.md` (open decisions: read this first).
+- The Docker image was built and run here with PostgreSQL in a second container (migrations, demo setup, login
+  with 2-step, role checks). The apt step (WeasyPrint libraries, mdbtools) could not be tested in this sandbox
+  because containers here cannot reach the Debian mirrors; it is a standard apt install.
+- 123 tests pass.
+
+## Next
+
+- Answers to `docs/QUESTIONS.md`.
+- Public demo: private GitHub repo + Render account, then Blueprint (docs/DEPLOY.md A).
+- Go-live: server, domain, HTTPS, backups, real staff list, Access import (docs/DEPLOY.md B).
 - Environment: PostgreSQL is pre-installed but stopped (`pg_ctlcluster 16 main start`); create the role/DB per README.
   `mdbtools` is not installed in a fresh container (`apt-get install mdbtools`).

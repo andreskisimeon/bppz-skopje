@@ -28,7 +28,7 @@
         {% elif col.kind == "dt" %}{{ v|date:"d.m.Y H:i"|default:"—" }}
         {% elif forloop.counter0 == month_col %}{{ v }} <span class="text-slate-400">{{ months|index:v }}</span>
         {% elif col.kind == "int" %}{{ v|default_if_none:"—" }}
-        {% elif col.kind == "num1" %}{% if v is None %}—{% else %}{{ v|broj:1 }}{% endif %}
+        {% elif col.kind == "num1" %}{% if v is None %}—{% else %}{{ v|floatformat:"1g" }}{% endif %}
         {% elif col.kind == "num" %}{{ v|broj:2 }}
         {% else %}{{ v|default:"—" }}{% endif %}
       </td>{% endwith %}{% endfor %}</tr>

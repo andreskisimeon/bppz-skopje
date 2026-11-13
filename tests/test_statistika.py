@@ -91,6 +91,8 @@ class StatistikaTests(TestCase):
         page = self.client.get("/statistika/p2-pregled/?godina=2026")
         self.assertContains(page, "15,50")
         self.assertContains(page, "9.600")
+        self.assertContains(page, "6,0")  # duration keeps one decimal, as in Access
+        self.assertContains(page, "55,0")
         response = self.client.get("/statistika/p1-opstina/excel/?godina=2026")
         self.assertEqual(response["Content-Type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         from openpyxl import load_workbook

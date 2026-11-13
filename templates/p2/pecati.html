@@ -32,7 +32,7 @@
     <tr><td>2.1 Време на настанување</td><td>{{ s.vreme_nastanuvanje|date:"d.m.Y H:i"|default:"—" }}</td><td>2.4 Време на пристигнување</td><td>{{ s.vreme_pristignuvanje|date:"d.m.Y H:i"|default:"—" }}</td></tr>
     <tr><td>2.2 Откривање</td><td>{{ s.vreme_otkrivanje|date:"d.m.Y H:i"|default:"—" }}</td><td>2.5 Време на локализирање</td><td>{{ s.vreme_lokaliziranje|date:"d.m.Y H:i"|default:"—" }}</td></tr>
     <tr><td>2.3 Време на пријавување</td><td>{{ s.vreme_prijavuvanje|date:"d.m.Y H:i"|default:"—" }}</td><td>2.6 Време на ликвидирање</td><td>{{ s.vreme_likvidiranje|date:"d.m.Y H:i"|default:"—" }}</td></tr>
-    <tr><td colspan="4"><i>Одзив {% if s.odziv_minuti is not None %}{{ s.odziv_minuti }} мин{% else %}—{% endif %}; траење {% if s.traenje_casovi is not None %}{{ s.traenje_casovi|broj:1 }} ч{% else %}—{% endif %}</i></td></tr>
+    <tr><td colspan="4"><i>Одзив {% if s.odziv_minuti is not None %}{{ s.odziv_minuti }} мин{% else %}—{% endif %}; траење {% if s.traenje_casovi is not None %}{{ s.traenje_casovi|floatformat:"1g" }} ч{% else %}—{% endif %}</i></td></tr>
   </table>
 
   <h2>3. Откривање</h2>

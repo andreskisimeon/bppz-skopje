@@ -170,7 +170,9 @@ class AdminAccessTests(TestCase):
     def test_non_staff_cannot_open_admin(self):
         user = make_user(roles=[roles.DATA_ENTRY])
         login_fully(self.client, user)
-        self.assertEqual(self.client.get("/admin/").status_code, 302)
+        response = self.client.get("/admin/", follow=True)
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, "Немате пристап", status_code=403)
 
     def test_admin_cannot_delete_users_or_grant_superuser(self):
         admin_user = make_user("admin", roles=[roles.ADMINISTRATOR], is_staff=True)

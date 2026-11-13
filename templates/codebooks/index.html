@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Шифрарници · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold">Шифрарници</h1>
+<p class="mt-1 text-sm text-slate-600">{{ total }} шифрарници. Шифрите се исти како во базата <code>TPPE_Pozari</code>.</p>
+{% for title, items in groups %}
+<section class="mt-8">
+  <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ title }}</h2>
+  <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+  <table class="table">
+    <thead><tr><th class="w-24">Дел</th><th>Шифрарник</th><th class="w-24 text-right">Шифри</th><th class="hidden w-56 sm:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="w-20"></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for i in items %}
+      <tr>
+        <td class="text-slate-500">{{ i.model.section }}</td>
+        <td><a class="link" href="{% url 'codebooks:detail' i.slug %}">{{ i.name }}</a></td>
+        <td class="text-right tabular-nums">{{ i.count }}</td>
+        <td class="hidden font-mono text-xs text-slate-500 sm:table-cell">{{ i.model.access_table }}</td>
+        {% if i.can_edit %}<td><a class="link text-sm" href="{% url i.admin_url %}">Уреди</a></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

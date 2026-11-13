@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+psycopg[binary]>=3.2,<4
+django-otp>=1.5,<2
+qrcode>=8,<9
+django-axes>=8,<10
+whitenoise>=6,<7
+gunicorn>=23

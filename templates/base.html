@@ -1,0 +1,39 @@
+{% load static %}<!doctype html>
+<html lang="mk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}{{ ORG_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  {% if user.is_authenticated and user.is_verified %}
+  <header class="bg-red-800 text-white print:hidden">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+      <a href="{% url 'core:home' %}" class="font-semibold tracking-tight">{{ ORG_NAME }}</a>
+      <nav class="flex flex-1 flex-wrap gap-4 text-sm text-red-100">
+        <a class="hover:text-white" href="{% url 'core:home' %}">Почетна</a>
+        <a class="hover:text-white" href="{% url 'codebooks:index' %}">Шифрарници</a>
+        {% if user.is_staff %}<a class="hover:text-white" href="{% url 'admin:index' %}">Администрација</a>{% endif %}
+      </nav>
+      <div class="flex items-center gap-3 text-sm">
+        <span class="text-red-100">{{ user.get_full_name|default:user.username }}</span>
+        <a class="text-red-100 hover:text-white" href="{% url 'accounts:password_change' %}">Лозинка</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+          <button class="rounded border border-red-300/60 px-2 py-1 hover:bg-red-700">Одјава</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+  <main class="mx-auto max-w-6xl px-4 py-8">
+    {% if messages %}
+      <ul class="mb-6 space-y-2">
+        {% for m in messages %}<li class="rounded border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-900">{{ m }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -6,3 +6,5 @@ __pycache__/
 Dokumenti/
 DemoRun/
 media/
+node_modules/
+staticfiles/

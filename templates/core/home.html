@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-semibold">Добредојдовте, {{ user.first_name|default:user.username }}</h1>
+<p class="mt-1 text-sm text-slate-600">Улога: {{ roles|join:", "|default:"нема доделена улога" }}</p>
+
+<div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <a href="{% url 'codebooks:index' %}" class="card block hover:border-red-300">
+    <h2 class="font-semibold">Шифрарници</h2>
+    <p class="mt-1 text-sm text-slate-600">43 шифрарници од листовите П-1 и П-2, со истите шифри како во Access.</p>
+  </a>
+  <div class="card opacity-60"><h2 class="font-semibold">Листови П-1</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 1).</p></div>
+  <div class="card opacity-60"><h2 class="font-semibold">Листови П-2</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 2).</p></div>
+  <div class="card opacity-60"><h2 class="font-semibold">Статистика</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 3).</p></div>
+  <div class="card opacity-60"><h2 class="font-semibold">Распоред на смени</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 4).</p></div>
+</div>
+{% endblock %}

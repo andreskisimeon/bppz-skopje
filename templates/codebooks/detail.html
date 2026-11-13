@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ name }} · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<p class="text-sm"><a class="link" href="{% url 'codebooks:index' %}">← Шифрарници</a></p>
+<div class="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+  <h1 class="text-2xl font-semibold">{% if model.section %}{{ model.section }} {% endif %}{{ name }}</h1>
+  {% if can_edit %}<a class="btn" href="{% url admin_url %}">Уреди во администрација</a>{% endif %}
+</div>
+<p class="mt-1 font-mono text-xs text-slate-500">{{ model.access_table }}</p>
+<div class="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<table class="table">
+  <thead><tr><th class="w-24">Шифра</th><th>Назив</th><th class="w-28">Статус</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{% if not r.aktiven %}text-slate-400{% endif %}"><td class="tabular-nums">{{ r.sifra }}</td><td>{{ r.naziv }}</td><td>{% if r.aktiven %}активна{% else %}неактивна{% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="3" class="text-slate-500">Нема шифри. Пуштете <code>manage.py import_codebooks</code>.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

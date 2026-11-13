@@ -1,0 +1,17 @@
+{% extends "accounts/_card.html" %}
+{% block title %}Код · {{ ORG_NAME }}{% endblock %}
+{% block heading %}Втор чекор{% endblock %}
+{% block card %}
+<form method="post" class="space-y-4">{% csrf_token %}
+  <p class="text-sm text-slate-600">Отворете ја апликацијата за автентикација на телефонот и внесете го кодот од 6 цифри за <strong>{{ ORG_NAME }}</strong>.</p>
+  <label class="block"><span class="label">{{ form.token.label }}</span>{{ form.token }}</label>
+  {% for e in form.token.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  <button class="btn w-full">Најави се</button>
+</form>
+{% endblock %}
+{% block below %}
+<form method="post" action="{% url 'accounts:logout' %}" class="mt-4 text-center">{% csrf_token %}
+  <button class="text-sm text-slate-500 underline hover:text-slate-800">Откажи</button>
+</form>
+<p class="mt-2 text-center text-xs text-slate-500">Изгубен телефон? Јавете се на администраторот да ја ресетира поставката.</p>
+{% endblock %}

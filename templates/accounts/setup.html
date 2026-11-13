@@ -1,0 +1,21 @@
+{% extends "accounts/_card.html" %}
+{% block title %}Поставување · {{ ORG_NAME }}{% endblock %}
+{% block heading %}Поставете втор чекор{% endblock %}
+{% block card %}
+<ol class="mb-5 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+  <li>На телефонот инсталирајте апликација за автентикација (Google Authenticator, Microsoft Authenticator или FreeOTP).</li>
+  <li>Во апликацијата изберете „додади сметка“ и скенирајте го кодот.</li>
+  <li>Внесете го кодот од 6 цифри што го покажува апликацијата.</li>
+</ol>
+<div class="qr mx-auto mb-3 w-48">{{ qr_svg|safe }}</div>
+<details class="mb-5 text-center text-xs text-slate-500">
+  <summary class="cursor-pointer">Не може да се скенира?</summary>
+  <p class="mt-2">Внесете го овој клуч рачно:</p>
+  <p class="mt-1 select-all font-mono text-sm text-slate-800">{{ secret }}</p>
+</details>
+<form method="post" class="space-y-4">{% csrf_token %}
+  <label class="block"><span class="label">{{ form.token.label }}</span>{{ form.token }}</label>
+  {% for e in form.token.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+  <button class="btn w-full">Потврди</button>
+</form>
+{% endblock %}

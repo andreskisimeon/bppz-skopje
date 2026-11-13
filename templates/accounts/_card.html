@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mx-auto mt-8 max-w-sm">
+  <p class="mb-1 text-center text-sm font-medium uppercase tracking-wide text-red-800">{{ ORG_NAME }}</p>
+  <h1 class="mb-6 text-center text-2xl font-semibold">{% block heading %}{% endblock %}</h1>
+  <div class="card">{% block card %}{% endblock %}</div>
+  {% block below %}{% endblock %}
+</div>
+{% endblock %}

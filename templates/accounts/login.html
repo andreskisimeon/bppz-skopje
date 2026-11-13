@@ -1,0 +1,15 @@
+{% extends "accounts/_card.html" %}
+{% block title %}Најава · {{ ORG_NAME }}{% endblock %}
+{% block heading %}Најава{% endblock %}
+{% block card %}
+<form method="post" class="space-y-4">{% csrf_token %}
+  {% include "accounts/_errors.html" %}
+  <label class="block"><span class="label">Корисничко име</span>
+    <input class="input" type="text" name="username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}"></label>
+  <label class="block"><span class="label">Лозинка</span>
+    <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn w-full">Продолжи</button>
+</form>
+{% endblock %}
+{% block below %}<p class="mt-4 text-center text-xs text-slate-500">Пристап само за овластени лица. Секоја најава се запишува.</p>{% endblock %}

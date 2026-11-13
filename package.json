@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "Builds static/css/app.css. Only needed when templates change; the built file is committed.",
+  "scripts": {
+    "build:css": "tailwindcss -c frontend/tailwind.config.js -i frontend/app.css -o static/css/app.css --minify",
+    "watch:css": "tailwindcss -c frontend/tailwind.config.js -i frontend/app.css -o static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

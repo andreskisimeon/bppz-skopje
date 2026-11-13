@@ -1,0 +1,7 @@
+{% extends "accounts/_card.html" %}
+{% block title %}Заклучено · {{ ORG_NAME }}{% endblock %}
+{% block heading %}Привремено заклучено{% endblock %}
+{% block card %}
+<p class="text-sm text-slate-700">Премногу неуспешни обиди за најава. Обидете се повторно за 30 минути или јавете се на администраторот.</p>
+<a class="btn mt-4 w-full text-center" href="{% url 'accounts:login' %}">Назад</a>
+{% endblock %}

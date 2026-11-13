@@ -1,0 +1,61 @@
+from django.shortcuts import redirect
+from django.urls import reverse
+
+# Paths reachable before the login is complete. Everything else needs password + 2-step.
+PUBLIC_PREFIXES = ("/static/", "/robots.txt", "/favicon.ico")
+LOGIN_FLOW_NAMES = (
+    "accounts:login",
+    "accounts:logout",
+    "accounts:verify",
+    "accounts:setup",
+    "accounts:password_change",
+)
+
+
+class RequireTwoStepMiddleware:
+    """
+    Deny every page unless the user passed both login steps.
+
+    Order of steps: password -> authenticator code (enrol on first login) ->
+    forced password change if the administrator set a temporary password.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+        self._flow_paths = None
+
+    def flow_paths(self):
+        if self._flow_paths is None:
+            self._flow_paths = {reverse(name) for name in LOGIN_FLOW_NAMES}
+        return self._flow_paths
+
+    def __call__(self, request):
+        path = request.path
+        if path.startswith(PUBLIC_PREFIXES):
+            return self.get_response(request)
+
+        user = request.user
+        in_flow = path in self.flow_paths()
+
+        if not user.is_authenticated:
+            if in_flow and path != reverse("accounts:password_change"):
+                return self.get_response(request)
+            return redirect(f"{reverse('accounts:login')}?next={request.get_full_path()}")
+
+        if not user.is_verified():
+            if in_flow:
+                return self.get_response(request)
+            return redirect(next_login_step(user))
+
+        if user.must_change_password and path not in self.flow_paths():
+            return redirect("accounts:password_change")
+
+        return self.get_response(request)
+
+
+def next_login_step(user):
+    from django_otp import devices_for_user
+
+    if any(True for _ in devices_for_user(user, confirmed=True)):
+        return reverse("accounts:verify")
+    return reverse("accounts:setup")

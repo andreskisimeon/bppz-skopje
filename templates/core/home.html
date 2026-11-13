@@ -8,7 +8,13 @@
     <h2 class="font-semibold">Шифрарници</h2>
     <p class="mt-1 text-sm text-slate-600">43 шифрарници од листовите П-1 и П-2, со истите шифри како во Access.</p>
   </a>
-  <div class="card opacity-60"><h2 class="font-semibold">Листови П-1</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 1).</p></div>
+  {% if perms.p1.view_pozar %}
+  <a href="{% url 'p1:lista' %}" class="card block hover:border-red-300">
+    <h2 class="font-semibold">Листови П-1</h2>
+    <p class="mt-1 text-sm text-slate-600">Пожари во објекти, возила и друго: пребарување, нов лист, печатење, скенови.</p>
+    {% if perms.p1.add_pozar %}<p class="mt-3 text-sm"><span class="link">+ Нов лист П-1</span></p>{% endif %}
+  </a>
+  {% endif %}
   <div class="card opacity-60"><h2 class="font-semibold">Листови П-2</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 2).</p></div>
   <div class="card opacity-60"><h2 class="font-semibold">Статистика</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 3).</p></div>
   <div class="card opacity-60"><h2 class="font-semibold">Распоред на смени</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 4).</p></div>

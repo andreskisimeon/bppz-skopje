@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Листови П-1 · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-baseline justify-between gap-3">
+  <h1 class="text-2xl font-semibold">Листови П-1 <span class="text-base font-normal text-slate-500">(за објекти)</span></h1>
+  {% if perms.p1.add_pozar %}<a class="btn" href="{% url 'p1:nov' %}">Нов лист П-1</a>{% endif %}
+</div>
+
+<form method="get" class="card mt-6 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-6">
+  <label class="block"><span class="label">Година</span>
+    <select name="godina" class="input"><option value="">сите</option>
+      {% for g in godini %}<option value="{{ g }}" {% if f.godina == g|stringformat:"s" %}selected{% endif %}>{{ g }}</option>{% endfor %}
+    </select></label>
+  <label class="block"><span class="label">Реден број</span>
+    <input name="broj" class="input" inputmode="numeric" value="{{ f.broj|default:'' }}"></label>
+  <label class="block"><span class="label">Општина</span>
+    <select name="opstina" class="input"><option value="">сите</option>
+      {% for o in opstini %}<option value="{{ o.sifra }}" {% if f.opstina == o.sifra|stringformat:"s" %}selected{% endif %}>{{ o.naziv }}</option>{% endfor %}
+    </select></label>
+  <label class="block"><span class="label">Настанал од</span><input type="date" name="od" class="input" value="{{ f.od|default:'' }}"></label>
+  <label class="block"><span class="label">до</span><input type="date" name="do" class="input" value="{{ f.do|default:'' }}"></label>
+  <label class="block"><span class="label">Текст</span><input name="q" class="input" placeholder="улица, оштетен, забелешка" value="{{ f.q|default:'' }}"></label>
+  <label class="flex items-center gap-2 text-sm lg:col-span-3"><input type="checkbox" name="bez_dokument" value="1" {% if f.bez_dokument %}checked{% endif %}> Само листови без документ</label>
+  <div class="flex items-end justify-end gap-2 lg:col-span-3">
+    <a class="btn-secondary" href="{% url 'p1:lista' %}">Исчисти</a>
+    <button class="btn">Најди</button>
+  </div>
+</form>
+
+<p class="mt-6 text-sm text-slate-600">{{ total }} лист{{ total|pluralize:"ови" }}.</p>
+<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<table class="table">
+  <thead><tr>
+    <th class="w-20">Бр.</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Објект</th>
+    <th class="hidden lg:table-cell">Причина</th><th class="w-32 text-right">Штета (ден)</th><th class="w-16 text-center" title="Документи">Док.</th>
+  </tr></thead>
+  <tbody>
+  {% for s in page %}
+    <tr>
+      <td class="whitespace-nowrap"><a class="link font-medium" href="{% url 'p1:uredi' s.pk %}">{{ s.reden_broj }}/{{ s.godina }}</a></td>
+      <td class="whitespace-nowrap tabular-nums">{{ s.pozar_nastanal|date:"d.m.Y H:i"|default:"—" }}</td>
+      <td>{{ s.ulica_broj|default:"—" }}{% if s.opstina %}<span class="text-slate-500">, {{ s.opstina.naziv }}</span>{% endif %}</td>
+      <td class="hidden md:table-cell">{{ s.gradezen_objekt.naziv|default:"—" }}</td>
+      <td class="hidden lg:table-cell">{{ s.pricina.naziv|default:"—" }}</td>
+      <td class="text-right tabular-nums">{{ s.materijalna_steta_den|floatformat:"0g"|default:"—" }}</td>
+      <td class="text-center tabular-nums {% if not s.n_dok %}text-amber-700{% endif %}">{{ s.n_dok }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7" class="text-slate-500">Нема листови.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center gap-3 text-sm">
+  {% if page.has_previous %}<a class="link" href="?{{ query }}&page={{ page.previous_page_number }}">← Претходна</a>{% endif %}
+  <span class="text-slate-500">Страна {{ page.number }} од {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="link" href="?{{ query }}&page={{ page.next_page_number }}">Следна →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

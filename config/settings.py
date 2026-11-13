@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     "accounts",
     "audit",
     "codebooks",
+    "p1",
+    "dokumenti",
 ]
 
 MIDDLEWARE = [
@@ -189,6 +191,16 @@ STORAGES = {
         )
     },
 }
+
+# --- Attached documents (scans) ------------------------------------------------
+
+# Outside the web root; files are served only through a permission-checked view.
+DOCUMENTS_ROOT = Path(env("DOCUMENTS_ROOT", str(BASE_DIR / "Dokumenti")))
+DOCUMENT_MAX_BYTES = int(env("DOCUMENT_MAX_MB", "25")) * 1024 * 1024
+DOCUMENT_MAX_FILES = 20
+DATA_UPLOAD_MAX_NUMBER_FILES = DOCUMENT_MAX_FILES
+FILE_UPLOAD_PERMISSIONS = 0o640
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750
 
 # --- Logging ------------------------------------------------------------------
 

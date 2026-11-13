@@ -1,0 +1,16 @@
+{% with w=field.field.widget.input_type %}
+<div class="field {% if field.errors %}has-error{% endif %} {% if w == 'radio' or w == 'checkbox' %}sm:col-span-2{% endif %}">
+  {% if w == 'radio' or w == 'checkbox' %}
+    <fieldset>
+      <legend class="label">{{ field.label }}</legend>
+      <div class="choices {% if w == 'checkbox' %}choices-grid{% endif %}">
+        {% for opt in field %}<label class="choice">{{ opt.tag }} <span>{{ opt.choice_label }}</span></label>{% endfor %}
+        {% if w == 'radio' and not field.field.disabled %}<label class="choice text-slate-500"><input type="radio" name="{{ field.html_name }}" value="" {% if not field.value %}checked{% endif %}> <span>—</span></label>{% endif %}
+      </div>
+    </fieldset>
+  {% else %}
+    <label class="block"><span class="label">{{ field.label }}</span>{{ field }}</label>
+  {% endif %}
+  {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+</div>
+{% endwith %}

@@ -8,12 +8,15 @@ class AccountsConfig(AppConfig):
     verbose_name = "Корисници и улоги"
 
     def ready(self):
-        # Run once, after the last app (codebooks) has its permissions created.
+        # Run once, after the last app has its permissions created.
         post_migrate.connect(_sync_roles_once, dispatch_uid="accounts.sync_roles")
 
 
 def _sync_roles_once(sender, **kwargs):
-    if sender.name != "codebooks":
+    from django.apps import apps
+
+    # post_migrate fires once per app; only the last one sees every permission.
+    if sender.label != list(apps.get_app_configs())[-1].label:
         return
     from . import roles
 

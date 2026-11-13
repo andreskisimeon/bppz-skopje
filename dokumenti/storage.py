@@ -1,0 +1,89 @@
+"""Saving and reading attached files under DOCUMENTS_ROOT."""
+
+import hashlib
+import re
+import unicodedata
+from pathlib import Path
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+# Extension -> (content type, magic-byte prefixes). Only these can be uploaded.
+ALLOWED = {
+    ".pdf": ("application/pdf", [b"%PDF-"]),
+    ".jpg": ("image/jpeg", [b"\xff\xd8\xff"]),
+    ".jpeg": ("image/jpeg", [b"\xff\xd8\xff"]),
+    ".png": ("image/png", [b"\x89PNG\r\n\x1a\n"]),
+    ".tif": ("image/tiff", [b"II*\x00", b"MM\x00*"]),
+    ".tiff": ("image/tiff", [b"II*\x00", b"MM\x00*"]),
+}
+# Shown in the browser; everything else is downloaded.
+INLINE_TYPES = {"application/pdf", "image/jpeg", "image/png"}
+
+
+def root():
+    return Path(settings.DOCUMENTS_ROOT)
+
+
+def safe_name(name):
+    """Keep letters (Cyrillic too), digits, dot, dash, underscore; no path parts."""
+    name = unicodedata.normalize("NFC", Path(name).name).strip()
+    stem, dot, ext = name.rpartition(".")
+    if not dot:
+        stem, ext = name, ""
+    stem = re.sub(r"[^\w\-]+", "_", stem, flags=re.UNICODE).strip("._") or "datoteka"
+    ext = re.sub(r"[^\w]+", "", ext)
+    return (stem[:120] + ("." + ext.lower() if ext else ""))
+
+
+def validate_upload(upload):
+    ext = Path(upload.name).suffix.lower()
+    if ext not in ALLOWED:
+        raise ValidationError(
+            f"„{upload.name}“: дозволени се само {', '.join(sorted(e.lstrip('.') for e in ALLOWED))}."
+        )
+    if upload.size > settings.DOCUMENT_MAX_BYTES:
+        raise ValidationError(
+            f"„{upload.name}“ е поголема од {settings.DOCUMENT_MAX_BYTES // (1024 * 1024)} MB."
+        )
+    content_type, magics = ALLOWED[ext]
+    head = upload.read(16)
+    upload.seek(0)
+    if not any(head.startswith(m) for m in magics):
+        raise ValidationError(f"„{upload.name}“: содржината не одговара на видот на датотеката.")
+    return content_type
+
+
+def folder_for(sheet_prefix, godina, broj):
+    parts = ([sheet_prefix] if sheet_prefix else []) + [str(godina), str(broj)]
+    return Path(*parts)
+
+
+def save(upload, relative_folder):
+    """Write the upload; return (relative path, size, sha256). Never overwrites."""
+    folder = root() / relative_folder
+    folder.mkdir(parents=True, exist_ok=True)
+    name = safe_name(upload.name)
+    target = folder / name
+    if target.exists():
+        target = folder / f"{timezone.localtime():%Y%m%d_%H%M%S}_{name}"
+    n = 1
+    while target.exists():
+        target = folder / f"{timezone.localtime():%Y%m%d_%H%M%S}_{n}_{name}"
+        n += 1
+    digest = hashlib.sha256()
+    size = 0
+    with open(target, "xb") as out:
+        for chunk in upload.chunks():
+            digest.update(chunk)
+            size += len(chunk)
+            out.write(chunk)
+    return target.relative_to(root()).as_posix(), size, digest.hexdigest()
+
+
+def absolute(relative):
+    path = (root() / relative).resolve()
+    if root().resolve() not in path.parents:
+        raise ValueError("Path outside the documents folder")
+    return path

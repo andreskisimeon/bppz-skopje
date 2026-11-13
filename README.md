@@ -3,17 +3,19 @@
 Internal operations system for the Skopje fire brigade: fire report sheets P-1 / P-2
 (replacing the MS Access `TPPE_Pozari` database) and the shift schedule.
 
-Start with [`docs/PLAN.md`](docs/PLAN.md). Current status: **Phase 0 done** (foundation).
+Start with [`docs/PLAN.md`](docs/PLAN.md). Current status: **Phase 1 done** (foundation + P-1 sheets).
 
 This repository must stay **private**. Do not commit real fire reports, staff data or scans.
 
-## What exists (Phase 0)
+## What exists
 
 | App | Contents |
 |---|---|
 | `accounts` | Staff accounts (no self-registration), login: password → authenticator code (enrolment on first login) → forced change of the temporary password. Five roles as groups, defined in `accounts/roles.py`. |
 | `audit` | Append-only activity log: logins, failed logins, wrong codes, lockouts, logouts, password changes, and every create/update/delete of codebooks and users with old → new values. The database itself refuses UPDATE/DELETE on the log. |
 | `codebooks` | The 43 Access codebooks, same table names, codes and names. Read-only pages for every role at `/sifrarnici/`; editing in the admin panel. Codes can be deactivated but not renumbered. |
+| `p1` | Fire report sheet П-1: list and search (year, number, municipality, dates, text, "without document"), new sheet with the next free number, the 7 tabs of the paper form, 7 fixed participant rows, difficulties, print layout like the paper and PDF, import from Access. |
+| `dokumenti` | Scans and photos attached to a sheet. Stored under `DOCUMENTS_ROOT` as `<year>/<number>/` (same layout as Access), outside the web root, and served only to logged-in users with permission. PDF, JPG, PNG and TIFF only, content checked. |
 | `core` | Home page, security headers (CSP, no indexing, no caching), `robots.txt`, admin site that also needs 2-step. |
 
 Security settings: account (username + IP) locked for 30 min after 5 wrong passwords,
@@ -52,6 +54,12 @@ cp .env.example .env && set -a && . ./.env && set +a
 .venv/bin/python manage.py create_admin admin --first-name Име --last-name Презиме
 ```
 
+Optional, the 3 DEMO sheets from the Access package (needs `mdbtools`):
+
+```bash
+.venv/bin/python manage.py import_access_p1 reference/access-tppe/Demo/TPPE_Pozari_Data_DEMO.accdb
+```
+
 ```bash
 .venv/bin/python manage.py runserver
 ```
@@ -69,6 +77,13 @@ Checks:
 DJANGO_DEBUG=1 .venv/bin/python manage.py test tests
 ```
 
+## Importing sheets from Access
+
+`import_access_p1 <file.accdb>` reads `tbl_Pozar`, participants, difficulties and documents with `mdb-export`
+(`apt-get install mdbtools`). Each sheet goes through the same checks as the web form; one bad row stops the
+import and nothing is saved. Sheets whose year + number already exist are skipped. `--dry-run` checks without
+saving; `--documents-dir` points at a copy of the Access `Dokumenti` folder to bring the scans along.
+
 ## Accounts and roles
 
 - Administrators create accounts in **Администрација → Корисници** with a temporary password,
@@ -79,11 +94,19 @@ DJANGO_DEBUG=1 .venv/bin/python manage.py test tests
 - Accounts are deactivated, never deleted, so the log keeps its references.
 - Role permissions live in `accounts/roles.py` and are re-applied on every `migrate`.
 
+| Role | П-1 sheets | Documents |
+|---|---|---|
+| Администратор | view, add, change, print, **delete** | view, add, **delete** |
+| Командир, Раководител на смена, Внесувач на податоци | view, add, change, print | view, add |
+| Само читање (статистика) | view, print | view |
+
 ## Production notes
 
 - Leave `DJANGO_DEBUG` unset; set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `POSTGRES_PASSWORD`.
 - Run behind a reverse proxy with TLS (nginx/Caddy) and set `PROXY_COUNT=1`:
   `gunicorn config.wsgi -b 127.0.0.1:8000 -w 3`, after `manage.py collectstatic`.
+- Set `DOCUMENTS_ROOT` to a folder outside the code and web root, and back it up together with the database.
+- PDF printing uses WeasyPrint, which needs Pango (`apt-get install libpango-1.0-0 libpangoft2-1.0-0`) and the DejaVu fonts.
 - `manage.py check --deploy` should only warn about HSTS subdomains/preload (left off on purpose: the city domain may host other sites).
 
 ## CSS

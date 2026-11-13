@@ -5,3 +5,4 @@ qrcode>=8,<9
 django-axes>=8,<10
 whitenoise>=6,<7
 gunicorn>=23
+weasyprint>=62,<71

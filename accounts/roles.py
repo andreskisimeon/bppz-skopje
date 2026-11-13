@@ -21,11 +21,17 @@ def _codebook_perms(*actions):
     return [f"codebooks.{action}_{m._meta.model_name}" for m in CODEBOOK_MODELS for action in actions]
 
 
+P1_READ = ["p1.view_pozar", "p1.print_pozar", "dokumenti.view_dokument"]
+P1_WRITE = P1_READ + ["p1.add_pozar", "p1.change_pozar", "dokumenti.add_dokument"]
+P1_ALL = P1_WRITE + ["p1.delete_pozar", "dokumenti.delete_dokument"]
+
+
 def role_definitions():
     view_codebooks = _codebook_perms("view")
     return {
         ADMINISTRATOR: (
             _codebook_perms("view", "add", "change", "delete")
+            + P1_ALL
             + [
                 "accounts.view_user",
                 "accounts.add_user",
@@ -34,10 +40,10 @@ def role_definitions():
                 "audit.view_auditentry",
             ]
         ),
-        COMMANDER: view_codebooks + ["audit.view_auditentry"],
-        SHIFT_LEADER: view_codebooks,
-        DATA_ENTRY: view_codebooks,
-        READ_ONLY: view_codebooks,
+        COMMANDER: view_codebooks + P1_WRITE + ["audit.view_auditentry"],
+        SHIFT_LEADER: view_codebooks + P1_WRITE,
+        DATA_ENTRY: view_codebooks + P1_WRITE,
+        READ_ONLY: view_codebooks + P1_READ,
     }
 
 

@@ -22,6 +22,10 @@ ALLOWED = {
 INLINE_TYPES = {"application/pdf", "image/jpeg", "image/png"}
 
 
+def in_database():
+    return getattr(settings, "DOCUMENTS_IN_DATABASE", False)
+
+
 def root():
     return Path(settings.DOCUMENTS_ROOT)
 
@@ -79,11 +83,37 @@ def save(upload, relative_folder):
             digest.update(chunk)
             size += len(chunk)
             out.write(chunk)
-    return target.relative_to(root()).as_posix(), size, digest.hexdigest()
+    rel = target.relative_to(root()).as_posix()
+    if in_database():
+        from .models import SodrzinaDokument
+
+        SodrzinaDokument.objects.create(pateka=rel, sodrzina=target.read_bytes())
+    return rel, size, digest.hexdigest()
 
 
-def absolute(relative):
+def _checked(relative):
     path = (root() / relative).resolve()
     if root().resolve() not in path.parents:
         raise ValueError("Path outside the documents folder")
     return path
+
+
+def absolute(relative):
+    """Path of the file on disk; restored from the database copy first if the disk lost it."""
+    path = _checked(relative)
+    if not path.exists() and in_database():
+        from .models import SodrzinaDokument
+
+        copy = SodrzinaDokument.objects.filter(pateka=relative).first()
+        if copy is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(bytes(copy.sodrzina))
+    return path
+
+
+def delete(relative):
+    """Remove the file from disk and its database copy."""
+    _checked(relative).unlink(missing_ok=True)
+    from .models import SodrzinaDokument
+
+    SodrzinaDokument.objects.filter(pateka=relative).delete()

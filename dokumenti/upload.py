@@ -40,7 +40,7 @@ def handle_upload(request, form, sheet, sheet_field, folder_prefix):
                 )
     except Exception:
         for rel in saved:  # keep disk and database in step
-            storage.absolute(rel).unlink(missing_ok=True)
+            storage.delete(rel)
         raise
     messages.success(request, f"Додадени датотеки: {len(saved)}")
     return len(saved)

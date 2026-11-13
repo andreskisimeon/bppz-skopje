@@ -33,6 +33,29 @@ restarts never overwrite Neon. Scanned documents are not in the database and are
    Only after that delete the Render database `bppz-demo-db` (or let it expire). If the log says
    `copy FAILED`, the site runs on Neon with fresh demo data and the old data is still in Render.
 
+### Scanned documents in the demo
+
+Render's free disk is wiped on every restart, so in a demo installation each uploaded file is also stored in the
+database (`DOCUMENTS_IN_DATABASE`, on by default only with `DEMO_MODE=1`). When a file is opened and the disk no
+longer has it, it is restored from the database. Neon's free 0.5 GB holds a few hundred scans.
+
+### Nightly backup of the demo database
+
+`.github/workflows/backup.yml` (on the default branch `main`) dumps the Neon database every night and keeps each
+dump for 30 days. Setup, once:
+
+1. Neon → **Connect** → direct connection (pooling off) → copy the `postgresql://...` string.
+2. GitHub → repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+   name `NEON_DATABASE_URL`, value = that string.
+3. GitHub → **Actions** → **Database backup** → **Run workflow** for a first backup; it should end green.
+
+Backups: Actions → Database backup → a run → **Artifacts** → download (a zip with `bppz-YYYY-MM-DD.dump`).
+Restore into an **empty** database (for example a new Neon database), then point `EXTERNAL_DATABASE_URL` at it:
+
+```bash
+pg_restore --no-owner --no-acl --single-transaction --exit-on-error -d "postgresql://...new database..." bppz-YYYY-MM-DD.dump
+```
+
 Reset the demo: Render → bppz-demo → Shell: `python manage.py flush --noinput && python manage.py setup_demo`.
 
 ## B. Production with docker compose

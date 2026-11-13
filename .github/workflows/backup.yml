@@ -1,0 +1,45 @@
+# Nightly backup of the demo database (Neon). Each backup is kept for 30 days under
+# GitHub -> Actions -> "Database backup" -> a run -> Artifacts. Restore: docs/DEPLOY.md.
+# Needs the repository secret NEON_DATABASE_URL (Settings -> Secrets and variables -> Actions).
+name: Database backup
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # every night at 01:17 UTC (02:17 or 03:17 in Skopje)
+  workflow_dispatch:        # "Run workflow" button for a backup right now
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.NEON_DATABASE_URL }}
+    steps:
+      - name: Check the secret is set
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::error::Add the repository secret NEON_DATABASE_URL (see docs/DEPLOY.md)."
+            exit 1
+          fi
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Dump the database
+        run: |
+          name="bppz-$(date -u +%Y-%m-%d).dump"
+          /usr/lib/postgresql/17/bin/pg_dump --format=custom --no-owner --no-acl "$DB_URL" -f "$name"
+          /usr/lib/postgresql/17/bin/pg_restore --list "$name" > /dev/null   # the file is readable
+          ls -lh "$name"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}
+          retention-days: 30
+          compression-level: 0   # already compressed

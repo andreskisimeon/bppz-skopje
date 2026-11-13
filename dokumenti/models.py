@@ -72,3 +72,23 @@ class Dokument(models.Model):
     @property
     def is_image(self):
         return self.content_type.startswith("image/")
+
+
+class SodrzinaDokument(models.Model):
+    """Copy of a file's bytes in the database (settings.DOCUMENTS_IN_DATABASE).
+
+    For hosting whose disk is wiped on every restart (the free Render demo): the file on disk is
+    restored from here when it is opened. Keyed by Dokument.pateka.
+    """
+
+    pateka = models.CharField("патека", max_length=500, unique=True)
+    sodrzina = models.BinaryField("содржина")
+
+    class Meta:
+        db_table = "tbl_dokument_sodrzina"
+        verbose_name = "содржина на документ"
+        verbose_name_plural = "содржини на документи"
+        default_permissions = ()
+
+    def __str__(self):
+        return self.pateka

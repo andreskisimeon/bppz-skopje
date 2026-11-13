@@ -235,6 +235,9 @@ STORAGES = {
 DOCUMENTS_ROOT = Path(env("DOCUMENTS_ROOT", str(BASE_DIR / "Dokumenti")))
 DOCUMENT_MAX_BYTES = int(env("DOCUMENT_MAX_MB", "25")) * 1024 * 1024
 DOCUMENT_MAX_FILES = 20
+# Also keep each file's bytes in the database, for hosting that wipes its disk on restart (the free
+# Render demo). On by default only in a demo installation.
+DOCUMENTS_IN_DATABASE = env_bool("DOCUMENTS_IN_DATABASE", env_bool("DEMO_MODE"))
 DATA_UPLOAD_MAX_NUMBER_FILES = DOCUMENT_MAX_FILES
 FILE_UPLOAD_PERMISSIONS = 0o640
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750

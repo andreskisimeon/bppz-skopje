@@ -380,3 +380,54 @@ class AccessImportTests(P1Base):
         self.assertEqual(by_no[3].ucesnici.get(tip_ucesnik_id=1).broj_ucesnici, 14)
         # Running again changes nothing.
         self.assertEqual(import_p1(DEMO, log=lambda *a: None)["skipped"], 3)
+
+
+@override_settings(DOCUMENTS_IN_DATABASE=True)
+class DocumentsInDatabaseTests(P1Base):
+    """Free Render demo: the disk is wiped on restart, so a copy of every file is kept in the database."""
+
+    def setUp(self):
+        super().setUp()
+        self.sheet = Pozar.objects.create(godina=2026, reden_broj=4)
+
+    def test_file_survives_a_wiped_disk_and_delete_removes_the_copy(self):
+        from dokumenti.models import SodrzinaDokument
+
+        login_fully(self.client, self.writer)
+        content = SCAN.read_bytes()
+        self.client.post(f"/p1/{self.sheet.pk}/dokumenti/",
+                         {"datoteki": [SimpleUploadedFile("scan.jpg", content)], "tip": "1", "opis": ""})
+        doc = Dokument.objects.get()
+        self.assertEqual(bytes(SodrzinaDokument.objects.get(pateka=doc.pateka).sodrzina), content)
+
+        shutil.rmtree(self.docs)  # what a Render restart does
+        response = self.client.get(f"/dokumenti/{doc.pk}/")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), content)
+
+        login_fully(self.client, self.admin)
+        self.client.post(f"/dokumenti/{doc.pk}/izbrisi/")
+        self.assertFalse(SodrzinaDokument.objects.exists())
+        self.assertFalse((Path(self.docs) / doc.pateka).exists())
+
+    def test_deleting_the_sheet_removes_the_copies(self):
+        from dokumenti.models import SodrzinaDokument
+
+        login_fully(self.client, self.writer)
+        self.client.post(f"/p1/{self.sheet.pk}/dokumenti/",
+                         {"datoteki": [SimpleUploadedFile("a.pdf", b"%PDF-1.4 x")], "tip": "1", "opis": ""})
+        login_fully(self.client, self.admin)
+        self.client.post(f"/p1/{self.sheet.pk}/izbrisi/")
+        self.assertFalse(SodrzinaDokument.objects.exists())
+
+
+class DocumentsOnDiskOnlyTests(P1Base):
+    def test_no_database_copy_outside_the_demo(self):
+        from dokumenti.models import SodrzinaDokument
+
+        sheet = Pozar.objects.create(godina=2026, reden_broj=5)
+        login_fully(self.client, self.writer)
+        self.client.post(f"/p1/{sheet.pk}/dokumenti/",
+                         {"datoteki": [SimpleUploadedFile("a.pdf", b"%PDF-1.4 x")], "tip": "1", "opis": ""})
+        self.assertTrue(Dokument.objects.exists())
+        self.assertFalse(SodrzinaDokument.objects.exists())

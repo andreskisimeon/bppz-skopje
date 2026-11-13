@@ -217,7 +217,7 @@ def izbrisi(request, pk):
         with transaction.atomic():
             sheet.delete()
         for p in paths:
-            storage.absolute(p).unlink(missing_ok=True)
+            storage.delete(p)
         messages.success(request, f"Избришан е {name}.")
         return redirect("p2:lista")
     return render(request, "p2/izbrisi.html", {"sheet": sheet, "n_dok": sheet.dokumenti.count()})

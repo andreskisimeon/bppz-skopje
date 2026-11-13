@@ -42,6 +42,6 @@ def izbrisi(request, pk):
     doc = get_object_or_404(Dokument, pk=pk)
     rel = doc.pateka
     doc.delete()
-    storage.absolute(rel).unlink(missing_ok=True)
+    storage.delete(rel)
     messages.success(request, f"Избришан е документот „{doc.ime_datoteka}“.")
     return redirect(f"{doc.sheet_url()}#{'t7' if doc.pozar_id else 't9'}")

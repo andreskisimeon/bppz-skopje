@@ -4,7 +4,7 @@ from django.apps import AppConfig
 class CodebooksConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "codebooks"
-    verbose_name = "Шифрарници"
+    verbose_name = "Шифри"
 
     def ready(self):
         from audit.log import track

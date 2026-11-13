@@ -5,8 +5,8 @@
 
 <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
   <a href="{% url 'codebooks:index' %}" class="card block hover:border-red-300">
-    <h2 class="font-semibold">Шифрарници</h2>
-    <p class="mt-1 text-sm text-slate-600">43 шифрарници од листовите П-1 и П-2, со истите шифри како во Access.</p>
+    <h2 class="font-semibold">Шифри</h2>
+    <p class="mt-1 text-sm text-slate-600">43 листи на шифри од листовите П-1 и П-2, истите шифри како во Access.</p>
   </a>
   {% if perms.p1.view_pozar %}
   <a href="{% url 'p1:lista' %}" class="card block hover:border-red-300">
@@ -25,7 +25,7 @@
   {% if perms.statistika.view_statistika %}
   <a href="{% url 'statistika:index' %}" class="card block hover:border-red-300">
     <h2 class="font-semibold">Статистика</h2>
-    <p class="mt-1 text-sm text-slate-600">19 прегледи како во Access (П-1 и П-2), по година, со извоз во Excel.</p>
+    <p class="mt-1 text-sm text-slate-600">19 прегледи како во Access (П-1 и П-2), по година, со преглед во Excel.</p>
   </a>
   {% endif %}
 </div>

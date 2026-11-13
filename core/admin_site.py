@@ -7,7 +7,7 @@ from django.urls import reverse
 class BrigadeAdminSite(admin.AdminSite):
     site_header = "Администрација"
     site_title = "Администрација"
-    index_title = "Шифрарници, корисници и дневник"
+    index_title = "Шифри, корисници и дневник"
 
     def has_permission(self, request):
         # Same 2-step requirement as the rest of the system.

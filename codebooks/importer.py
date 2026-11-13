@@ -49,7 +49,7 @@ def compare_or_import(directory=DEFAULT_DIR, apply=False):
     """
     directory = Path(directory)
     results = []
-    with transaction.atomic(), acting_as("увоз на шифрарници"):
+    with transaction.atomic(), acting_as("увоз на шифри"):
         for model in CODEBOOK_MODELS:
             path = directory / f"{model.access_table}.csv"
             if not path.exists():

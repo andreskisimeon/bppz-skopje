@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Шифрарници · {{ ORG_NAME }}{% endblock %}
+{% block title %}Шифри · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-semibold">Шифрарници</h1>
-<p class="mt-1 text-sm text-slate-600">{{ total }} шифрарници. Шифрите се исти како во базата <code>TPPE_Pozari</code>.</p>
+<h1 class="text-2xl font-semibold">Шифри</h1>
+<p class="mt-1 text-sm text-slate-600">{{ total }} листи на шифри. Шифрите се исти како во базата <code>TPPE_Pozari</code>.</p>
 {% for title, items in groups %}
 <section class="mt-8">
   <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ title }}</h2>
   <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
   <table class="table">
-    <thead><tr><th class="w-24">Дел</th><th>Шифрарник</th><th class="w-24 text-right">Шифри</th><th class="hidden w-56 sm:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="w-20"></th>{% endif %}</tr></thead>
+    <thead><tr><th class="w-24">Дел</th><th>Назив</th><th class="w-28 text-right">Број шифри</th><th class="hidden w-56 sm:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="w-20"></th>{% endif %}</tr></thead>
     <tbody>
     {% for i in items %}
       <tr>

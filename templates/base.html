@@ -19,7 +19,7 @@
         {% if perms.p1.view_pozar %}<a class="hover:text-white" href="{% url 'p1:lista' %}">Листови П-1</a>{% endif %}
         {% if perms.p2.view_pozar2 %}<a class="hover:text-white" href="{% url 'p2:lista' %}">Листови П-2</a>{% endif %}
         {% if perms.statistika.view_statistika %}<a class="hover:text-white" href="{% url 'statistika:index' %}">Статистика</a>{% endif %}
-        <a class="hover:text-white" href="{% url 'codebooks:index' %}">Шифрарници</a>
+        <a class="hover:text-white" href="{% url 'codebooks:index' %}">Шифри</a>
         {% if user.is_staff %}<a class="hover:text-white" href="{% url 'admin:index' %}">Администрација</a>{% endif %}
       </nav>
       <div class="flex items-center gap-3 text-sm">

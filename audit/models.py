@@ -14,7 +14,7 @@ class AuditEntry(models.Model):
         UPDATE = "update", "Измена"
         DELETE = "delete", "Бришење"
         VIEW = "view", "Преглед"
-        EXPORT = "export", "Извоз"
+        EXPORT = "export", "Преглед во Excel / PDF"
         LOGIN_PASSWORD = "login_password", "Најава: лозинка точна"
         LOGIN_FAILED = "login_failed", "Најава: погрешна лозинка"
         LOGIN_2STEP = "login_2step", "Најава: код точен"

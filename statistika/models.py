@@ -7,4 +7,4 @@ class Statistika(models.Model):
     class Meta:
         managed = False
         default_permissions = ()
-        permissions = [("view_statistika", "Може да ги гледа статистиките и да извезува во Excel")]
+        permissions = [("view_statistika", "Може да ги гледа статистиките и прегледот во Excel")]

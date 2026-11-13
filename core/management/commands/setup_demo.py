@@ -1,6 +1,6 @@
 """
 Fill a demo installation: codebooks, the 3 + 3 DEMO sheets from the Access package,
-the commander's 240 demo firefighters with absences, and one demo account per role.
+and one demo account per role.
 
 Demo accounts share a fixed authenticator secret (printed by this command and in
 docs/DEMO.md), so several testers can add the same account to their phones. Only for
@@ -25,7 +25,7 @@ DEMO_SECRET_B32 = "BPPZDEMOTESTPOZARIPPPPDEMOSKOPJE"  # 32 base32 chars = 20 byt
 DEMO_USERS = [
     ("demo-admin", "Демо", "Администратор", roles.ADMINISTRATOR, True),
     ("demo-komandant", "Демо", "Командант", roles.COMMANDER, True),
-    ("demo-smena", "Демо", "Командир на смена 1", roles.SHIFT_LEADER, False),
+    ("demo-smena", "Демо", "Командир на смена", roles.SHIFT_LEADER, False),
     ("demo-vnes", "Демо", "Внесувач", roles.DATA_ENTRY, False),
     ("demo-citac", "Демо", "Само читање", roles.READ_ONLY, False),
 ]
@@ -44,7 +44,6 @@ class Command(BaseCommand):
         from codebooks.importer import compare_or_import
         from p1.access_import import import_p1
         from p2.access_import import import_p2
-        from smeni.demo import create_demo_employees
 
         compare_or_import(apply=True)
         accdb = Path(settings.BASE_DIR) / "reference/access-tppe/Demo/TPPE_Pozari_Data_DEMO.accdb"
@@ -53,7 +52,6 @@ class Command(BaseCommand):
             import_p2(accdb, log=lambda *a: None)
         else:
             self.stdout.write(self.style.WARNING("mdbtools not installed: DEMO sheets skipped."))
-        create_demo_employees()
         key = base64.b32decode(DEMO_SECRET_B32).hex()
         with acting_as("setup_demo"):
             for username, first, last, role, staff in DEMO_USERS:
@@ -62,7 +60,6 @@ class Command(BaseCommand):
                     user.set_password(demo_password())
                 user.is_staff = staff
                 user.must_change_password = False
-                user.smena_id = 1 if role == roles.SHIFT_LEADER else None
                 user.save()
                 user.groups.set([Group.objects.get(name=role)])
                 TOTPDevice.objects.update_or_create(user=user, name="demo", defaults={"key": key, "confirmed": True})

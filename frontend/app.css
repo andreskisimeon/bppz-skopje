@@ -1,4 +1,3 @@
-@import "../static/css/matrix.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -34,13 +33,5 @@
   .input:disabled, .input[disabled] { @apply bg-slate-50 text-slate-700; }
   .input-cell { @apply w-24 px-2 py-1 text-right; }
   .grid-table td { @apply py-1; }
-  .pill { @apply inline-block rounded px-1.5 py-0.5 text-xs font-semibold; }
-  .pill-day { @apply bg-amber-100 text-amber-900; }
-  .pill-night { @apply bg-indigo-100 text-indigo-900; }
-  .pill-go { @apply bg-amber-300 text-slate-900; }
-  .pill-b { @apply bg-rose-100 text-rose-900; }
-  .pill-po { @apply bg-sky-100 text-sky-900; }
-  .matrix-wrap { @apply overflow-x-auto rounded-lg border border-slate-200 bg-white; }
-  .badge { @apply ml-1 text-[10px] text-slate-400; }
   .qr svg { @apply h-auto w-full; }
 }

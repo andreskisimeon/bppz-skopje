@@ -11,16 +11,6 @@ class User(AbstractUser):
         help_text="Корисникот мора да постави нова лозинка при следната најава.",
     )
 
-    smena = models.ForeignKey(
-        "smeni.Smena",
-        verbose_name="смена (за командир на смена)",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="+",
-        help_text="Командирот на смена ги гледа часовите, отсуствата и основот за боледување само за оваа смена.",
-    )
-
     class Meta:
         verbose_name = "корисник"
         verbose_name_plural = "корисници"

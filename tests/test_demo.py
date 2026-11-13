@@ -5,7 +5,6 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from accounts.models import User
 from p1.models import Pozar
-from smeni.models import Vraboten
 
 from .helpers import login_fully
 from .test_p1 import HAS_MDBTOOLS
@@ -25,7 +24,6 @@ class DemoSetupTests(TestCase):
         self.assertEqual(users.count(), 5)
         self.assertFalse(users.filter(is_superuser=True).exists())
         self.assertEqual(TOTPDevice.objects.filter(user__in=users, confirmed=True).count(), 5)
-        self.assertEqual(Vraboten.objects.count(), 240)
         if HAS_MDBTOOLS:
             self.assertEqual(Pozar.objects.count(), 3)
         citac = users.get(username="demo-citac")

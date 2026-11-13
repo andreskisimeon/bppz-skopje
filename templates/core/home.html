@@ -28,11 +28,5 @@
     <p class="mt-1 text-sm text-slate-600">19 прегледи како во Access (П-1 и П-2), по година, со извоз во Excel.</p>
   </a>
   {% endif %}
-  {% if perms.smeni.view_raspored %}
-  <a href="{% url 'smeni:pregled' %}" class="card block hover:border-red-300">
-    <h2 class="font-semibold">Распоред на смени</h2>
-    <p class="mt-1 text-sm text-slate-600">4 смени, денска/ноќна 12ч, отсуства (ГО, Б, ПО) и месечна пресметка на часови.</p>
-  </a>
-  {% endif %}
 </div>
 {% endblock %}

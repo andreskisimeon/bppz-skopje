@@ -1,37 +1,141 @@
+/* БППЗ Скопје – screen styles. Print layouts live in static/css/print.css. */
+
+/* Fira Sans and Fira Sans Condensed (SIL Open Font License 1.1), served from this site. */
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url("../fonts/fira-sans-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url("../fonts/fira-sans-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url("../fonts/fira-sans-cyrillic-500-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Fira Sans"; font-weight: 500; font-display: swap; src: url("../fonts/fira-sans-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fira Sans"; font-weight: 600; font-display: swap; src: url("../fonts/fira-sans-cyrillic-600-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Fira Sans"; font-weight: 600; font-display: swap; src: url("../fonts/fira-sans-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 500; font-display: swap; src: url("../fonts/fira-sans-condensed-cyrillic-500-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 500; font-display: swap; src: url("../fonts/fira-sans-condensed-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 600; font-display: swap; src: url("../fonts/fira-sans-condensed-cyrillic-600-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 600; font-display: swap; src: url("../fonts/fira-sans-condensed-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 700; font-display: swap; src: url("../fonts/fira-sans-condensed-cyrillic-700-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Fira Sans Condensed"; font-weight: 700; font-display: swap; src: url("../fonts/fira-sans-condensed-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-paper font-sans text-base text-ink antialiased; font-feature-settings: "tnum" 1; }
+  h1, h2, h3 { @apply font-cond; }
+  :focus-visible { @apply outline-none ring-2 ring-gold-500 ring-offset-1 ring-offset-white; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+}
+
 @layer components {
-  .card { @apply rounded-lg border border-slate-200 bg-white p-6 shadow-sm; }
+  /* ---------- shell */
+  .shell { @apply min-h-screen lg:grid lg:grid-cols-[15.5rem_1fr]; }
+  .sidebar { @apply hidden bg-garnet-700 text-garnet-50 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col; }
+  .brand { @apply flex items-center gap-3 px-5 pb-5 pt-6; }
+  .brand img { @apply h-14 w-auto drop-shadow; }
+  .brand-name { @apply font-cond text-xl font-semibold leading-tight text-white; }
+  .brand-sub { @apply text-xs text-garnet-200; }
+  .nav { @apply flex flex-col gap-0.5 px-3 py-2; }
+  .nav-item { @apply relative flex items-center gap-3 rounded px-3 py-2 font-cond text-lg font-medium text-garnet-100 hover:bg-garnet-800/60 hover:text-white; }
+  .nav-item svg { @apply h-5 w-5 shrink-0 opacity-80; }
+  .nav-item[aria-current="page"] { @apply bg-garnet-800 text-white; }
+  .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-gold-500; }
+  .nav-group { @apply mt-4 px-3 pb-1 text-xs text-garnet-300; }
+  .userbox { @apply mt-auto border-t border-garnet-600/60 px-5 py-4 text-sm; }
+  .userbox a, .userbox button { @apply text-garnet-200 underline-offset-2 hover:text-white hover:underline; }
+
+  .topbar { @apply sticky top-0 z-30 flex items-center gap-3 bg-garnet-700 px-4 py-2.5 text-white lg:hidden; }
+  .topbar img { @apply h-9 w-auto; }
+  .mobile-menu summary { @apply ml-auto flex cursor-pointer list-none items-center gap-1.5 rounded border border-garnet-500 px-3 py-1.5 font-cond text-base; }
+  .mobile-menu summary::-webkit-details-marker { display: none; }
+  .mobile-menu[open] .mobile-panel { @apply block; }
+  .mobile-panel { @apply absolute inset-x-0 top-full hidden bg-garnet-700 pb-3 shadow-lg; }
+
+  .demo-bar { @apply flex items-center justify-center gap-2 border-b border-gold-600/40 bg-gold-300 px-4 py-1.5 text-center text-sm text-garnet-900; }
+  .main { @apply mx-auto w-full max-w-[78rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9; }
+
+  /* ---------- page header */
+  .page-head { @apply mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3; }
+  .page-title { @apply font-cond text-2xl font-semibold leading-tight text-ink; }
+  .page-sub { @apply mt-1 text-sm text-slate-600; }
+  .crumb { @apply mb-2 inline-flex items-center gap-1 text-sm text-garnet-700 hover:underline; }
+  .actions { @apply flex flex-wrap items-center gap-2; }
+
+  /* ---------- surfaces: a "sheet" is a white piece of paper on the grey desk */
+  .sheet { @apply rounded-md border border-rule bg-white shadow-[0_1px_0_rgba(36,38,43,0.04),0_2px_6px_-2px_rgba(36,38,43,0.08)]; }
+  .card { @apply sheet p-6; }
+  .strip { @apply rounded-md border border-rule bg-white/70 p-4; }
+
+  /* ---------- buttons */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded bg-garnet-700 px-4 py-2 font-cond text-base font-semibold text-white hover:bg-garnet-800 active:translate-y-px; }
+  .btn svg, .btn-secondary svg, .btn-danger svg { @apply h-4 w-4; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded border border-rule bg-white px-4 py-2 font-cond text-base font-medium text-ink hover:border-slate-400 hover:bg-slate-50 active:translate-y-px; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded border border-garnet-200 bg-white px-4 py-2 font-cond text-base font-medium text-garnet-700 hover:bg-garnet-50; }
+  .link { @apply text-garnet-700 underline-offset-2 hover:underline; }
+
+  /* ---------- forms */
   .label { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .input { @apply block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-700/20; }
-  .btn { @apply inline-block rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-900 focus:outline-none focus:ring-2 focus:ring-red-700/40; }
-  .link { @apply text-red-800 underline-offset-2 hover:underline; }
-  .error-box { @apply rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900; }
-  .field-error { @apply text-sm text-red-700; }
+  .input { @apply block w-full rounded border border-slate-300 bg-white px-3 py-2 text-base text-ink placeholder:text-slate-400 focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
+  .input:disabled, .input[disabled] { @apply border-slate-200 bg-slate-50 text-slate-700; }
+  .has-error .input { @apply border-garnet-500 bg-garnet-50/40; }
+  .field-error { @apply mt-1 text-sm text-garnet-700; }
+  .error-box { @apply rounded border-l-4 border-garnet-600 bg-garnet-50 px-4 py-2.5 text-sm text-garnet-900; }
+  .note-box { @apply rounded border-l-4 border-gold-500 bg-gold-300/25 px-4 py-2.5 text-sm text-ink; }
+  .ok-box { @apply rounded border-l-4 border-emerald-600 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900; }
+
+  /* choices: a code box like the boxes in the right margin of the paper form */
+  .choices { @apply flex flex-wrap gap-x-2 gap-y-2; }
+  .choices-grid { @apply grid gap-2 sm:grid-cols-2 xl:grid-cols-3; }
+  .choice { @apply inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm hover:border-slate-400; }
+  .choice input { @apply sr-only; }
+  .choice:has(input:checked) { @apply border-garnet-600 bg-garnet-50 text-garnet-900; }
+  .choice:has(input:focus-visible) { @apply ring-2 ring-gold-500; }
+  .choice:has(input:disabled) { @apply cursor-default; }
+  .code { @apply inline-flex min-w-[2.1rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-1 py-0.5 font-cond text-sm font-semibold text-slate-600; }
+  .choice:has(input:checked) .code { @apply border-garnet-600 bg-garnet-700 text-white; }
+  /* "not filled in" is the empty state, not an answer: it stays neutral even when selected */
+  .choice-none { @apply text-slate-500; }
+  .choice.choice-none:has(input:checked) { @apply border-dashed border-slate-300 bg-white text-slate-500; }
+  .choice.choice-none:has(input:checked) .code { @apply border-slate-300 bg-slate-50 text-slate-500; }
+
+  /* ---------- tables */
+  .table-wrap { @apply sheet overflow-x-auto; }
   .table { @apply w-full text-left text-sm; }
-  .table th { @apply border-b border-slate-200 bg-slate-50 px-4 py-2 font-medium text-slate-600; }
-  .table td { @apply border-b border-slate-100 px-4 py-2; }
+  .table th { @apply whitespace-nowrap border-b border-rule bg-slate-50/80 px-4 py-2.5 font-cond text-sm font-semibold text-slate-600; }
+  .table td { @apply border-b border-slate-100 px-4 py-2.5 align-top; }
+  .table tbody tr:hover td { @apply bg-slate-50/70; }
   .table tbody tr:last-child td { @apply border-b-0; }
-  .btn-secondary { @apply inline-block rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 shadow-sm hover:bg-slate-50; }
-  .btn-danger { @apply inline-block rounded-md bg-white px-4 py-2 text-sm font-medium text-red-800 shadow-sm ring-1 ring-red-300 hover:bg-red-50; }
-  .tabs { @apply flex flex-wrap gap-1 border-b border-slate-200; }
-  .tab { @apply -mb-px rounded-t-md border border-transparent px-3 py-2 text-sm font-medium text-slate-600 hover:text-slate-900; }
-  .tab-active { @apply border-slate-200 border-b-white bg-white text-red-800; }
-  .tab-panel { @apply mb-4; }
+  .table tfoot td { @apply border-t border-rule bg-slate-50 font-semibold; }
+  .sheet-no { @apply font-cond text-lg font-semibold text-garnet-700 hover:underline; }
+  .pill { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium; }
+  .pill-ok { @apply bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200; }
+  .pill-warn { @apply bg-gold-300/40 text-garnet-900 ring-1 ring-inset ring-gold-500/60; }
+  .pill-muted { @apply bg-slate-100 text-slate-600; }
+
+  /* ---------- the sheet form: section index on the left, numbered sections like the paper */
+  .form-layout { @apply lg:grid lg:grid-cols-[13rem_1fr] lg:gap-6; }
+  .tabs { @apply mb-4 flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:mb-0 lg:flex-col lg:self-start lg:overflow-visible; }
+  .tab { @apply flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded px-3 py-2 font-cond text-base font-medium text-slate-600 hover:bg-white hover:text-ink lg:whitespace-normal; }
+  .tab-active { @apply bg-white text-garnet-800 shadow-sm ring-1 ring-rule lg:ring-0 lg:shadow-none; }
+  .js .tab-active { @apply lg:bg-white lg:shadow-[inset_3px_0_0_theme(colors.garnet.700)]; }
+  .tab-panel { @apply sheet mb-4 p-5 sm:p-7; }
   .js .tab-panel { @apply mb-0; }
-  .panel-title { @apply mb-2 text-lg font-semibold; }
+  .panel-title { @apply mb-4 font-cond text-xl font-semibold text-ink; }
   .js .panel-title { @apply sr-only; }
-  .section-title { @apply mb-3 mt-6 border-b border-slate-100 pb-1 text-sm font-semibold text-slate-700; }
-  .section-title:first-of-type { @apply mt-2; }
-  .choices { @apply flex flex-wrap gap-x-5 gap-y-1.5; }
-  .choices-grid { @apply grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3; }
-  .choice { @apply inline-flex items-center gap-1.5 text-sm; }
-  .choice input { @apply accent-red-800; }
-  .has-error .input { @apply border-red-500; }
-  .input:disabled, .input[disabled] { @apply bg-slate-50 text-slate-700; }
-  .input-cell { @apply w-24 px-2 py-1 text-right; }
-  .grid-table td { @apply py-1; }
+  .section { @apply grid grid-cols-[2.75rem_1fr] gap-x-3; }
+  .section + .section, div + .section, .section + div > .section { @apply mt-6 border-t border-slate-100 pt-5; }
+  .section-no { @apply font-cond text-2xl font-semibold leading-none text-garnet-700/90; }
+  .section-title { @apply mb-4 font-cond text-lg font-semibold leading-snug text-ink; }
+  .savebar { @apply sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-end gap-3 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10; }
+
+  /* fixed-row tables (P-2) */
+  .input-cell { @apply ml-auto w-24 px-2 py-1 text-right; }
+  .grid-table td { @apply py-1.5 align-middle; }
+
+  /* ---------- home ledger: lines like on the paper sheet */
+  .ledger { @apply divide-y divide-slate-100; }
+  .ledger-row { @apply flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50; }
+  .ledger-num { @apply inline-flex min-w-[3rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-2 py-0.5 font-cond text-xl font-semibold text-ink; }
+  .ledger-row.warn .ledger-num { @apply border-gold-500 bg-gold-300/40 text-garnet-900; }
+
   .qr svg { @apply h-auto w-full; }
 }

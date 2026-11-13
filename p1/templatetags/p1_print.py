@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 
 from django import template
@@ -74,3 +75,31 @@ def index(seq, i):
         return seq[i]
     except (IndexError, TypeError, KeyError):
         return None
+
+
+_SECTION = re.compile(r"^((?:[IVX]+\.?|\d+(?:\.\d+)*\.?)(?:\s*[–-]\s*\d+(?:\.\d+)*\.?)?)\s*(.*)$")
+
+
+@register.filter
+def section_parts(heading):
+    """'1. Место на пожарот' -> ('1', 'Место на пожарот'); 'Потпис' -> ('', 'Потпис')."""
+    m = _SECTION.match(str(heading))
+    if not m:
+        return ("", heading)
+    number = re.sub(r"\s*[–-]\s*", "–", m.group(1)).rstrip(".")
+    return (number, m.group(2) or heading)
+
+
+@register.filter
+def code_parts(label):
+    """'08 Центар' -> ('08', 'Центар'); labels without a leading code -> ('', label)."""
+    text = str(label)
+    head, _, rest = text.partition(" ")
+    if head.isdigit() and rest:
+        return (head, rest)
+    return ("", text)
+
+
+@register.filter
+def strip_dot(value):
+    return str(value).rstrip(".")

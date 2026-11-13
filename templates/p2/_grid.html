@@ -1,8 +1,11 @@
-{% load p1_print %}
-<h3 class="section-title">{{ grid.title }}</h3>
+{% load p1_print %}{% with h=grid.title|section_parts %}
+<div class="section">
+<div class="section-no" aria-hidden="true">{{ h.0 }}</div>
+<div class="min-w-0">
+<h3 class="section-title"><span class="sr-only">{{ h.0 }} </span>{{ h.1 }}</h3>
 {{ fs.management_form }}
 {% for e in fs.non_form_errors %}<p class="field-error">{{ e }}</p>{% endfor %}
-<div class="overflow-x-auto">
+<div class="overflow-x-auto rounded border border-rule">
 <table class="table grid-table" data-totals>
   <thead><tr>
     {% for h in grid.key_headers %}<th>{{ h|capfirst }}</th>{% endfor %}
@@ -25,3 +28,6 @@
   {% endif %}
 </table>
 </div>
+</div>
+</div>
+{% endwith %}

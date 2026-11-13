@@ -30,7 +30,7 @@ TABS = [
             "relativna_vlaznost", "veter_brzina", "veter_pravec",
         ]),
         ("5.2 Орографија", ["ekspozicija", "naklon", "nadmorska_od", "nadmorska_do"]),
-        ("5.3 – 5.5", ["vegetacija", "verojatnost_zapaluvanje", "opasnost"]),
+        ("5.3–5.5 Вегетација и степен на опасност", ["vegetacija", "verojatnost_zapaluvanje", "opasnost"]),
         ("6. Тип на пожар", ["tip_pozar"]),
     ], []),
     ("t5", "7 Ангажирање", [], ["g71", "g72"]),

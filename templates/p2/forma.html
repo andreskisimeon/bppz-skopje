@@ -1,72 +1,46 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}{% if sheet.pk %}{{ sheet }}{% else %}Нов лист П-2{% endif %} · {{ ORG_NAME }}{% endblock %}
+{% block title %}{% if sheet.pk %}П-2 {{ sheet.reden_broj }}/{{ sheet.godina }}{% else %}Нов лист П-2{% endif %} · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<p class="text-sm"><a class="link" href="{% url 'p2:lista' %}">← Листови П-2</a></p>
-<div class="mt-2 flex flex-wrap items-baseline justify-between gap-3">
-  <h1 class="text-2xl font-semibold">{% if sheet.pk %}Лист П-2 бр. {{ sheet.reden_broj }}/{{ sheet.godina }}{% else %}Нов лист П-2{% endif %} <span class="text-base font-normal text-slate-500">(за отворени простори)</span></h1>
-  {% if sheet.pk %}
-  <div class="flex flex-wrap gap-2">
-    {% if perms.p2.print_pozar2 %}
-      <a class="btn-secondary" href="{% url 'p2:pecati' sheet.pk %}" target="_blank" rel="noopener">Печати</a>
-      <a class="btn-secondary" href="{% url 'p2:pdf' sheet.pk %}" target="_blank" rel="noopener">PDF</a>
-    {% endif %}
-    {% if perms.p2.add_pozar2 %}<a class="btn-secondary" href="{% url 'p2:nov' %}">Нов лист</a>{% endif %}
-    {% if perms.p2.delete_pozar2 %}<a class="btn-danger" href="{% url 'p2:izbrisi' sheet.pk %}">Избриши</a>{% endif %}
-  </div>
-  {% endif %}
-</div>
-{% if read_only %}<p class="mt-2 text-sm text-slate-600">Само преглед: немате право да менувате листови.</p>{% endif %}
-{% if sheet.pk %}<p class="mt-1 text-xs text-slate-500">Внесено {{ sheet.created_at|date:"d.m.Y H:i" }}{% if sheet.created_by %} од {{ sheet.created_by }}{% endif %} · последна измена {{ sheet.updated_at|date:"d.m.Y H:i" }}{% if sheet.updated_by %} од {{ sheet.updated_by }}{% endif %}</p>{% endif %}
+{% url 'p2:lista' as list_url %}{% url 'p2:nov' as new_url %}
+{% if sheet.pk %}{% url 'p2:pecati' sheet.pk as print_url %}{% url 'p2:pdf' sheet.pk as pdf_url %}{% url 'p2:izbrisi' sheet.pk as delete_url %}{% url 'p2:uredi' sheet.pk as cancel_url %}{% else %}{% url 'p2:lista' as cancel_url %}{% endif %}
 
-<form method="post" id="sheet-form" class="mt-6" novalidate>{% csrf_token %}
+<form method="post" id="sheet-form" novalidate>{% csrf_token %}
   {{ form.loaded_version }}
   <input type="hidden" name="_tab" value="t1" data-current-tab>
-  {% if missing and not form.is_bound %}
-  <div class="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-    <b>За статистиката недостасува:</b>
-    {% for label, tab in missing %}<a class="underline" href="#{{ tab }}" data-goto-tab="{{ tab }}">{{ label }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
-    Листот може да се зачува и без нив, но тогаш нема да влезе во сите прегледи.
-  </div>
-  {% endif %}
-  {% if form.non_field_errors %}<div class="error-box mb-4">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-  {% if error_tabs %}<div class="error-box mb-4">Листот не е зачуван. Поправете ги означените полиња (јазичиња означени со •).</div>{% endif %}
+  {% include "_sheet_head.html" with kind="П-2" subtitle="Статистички лист за пожар на отворени простори" can_print=perms.p2.print_pozar2 can_add=perms.p2.add_pozar2 can_delete=perms.p2.delete_pozar2 %}
 
-  <div class="card flex flex-wrap items-end gap-6 p-4">
-    <div class="{% if form.reden_broj.errors %}has-error{% endif %}"><label class="block"><span class="label">Реден број на листот</span>{{ form.reden_broj }}</label>{% for e in form.reden_broj.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-    <div class="{% if form.godina.errors %}has-error{% endif %}"><label class="block"><span class="label">Година</span>{{ form.godina }}</label>{% for e in form.godina.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-    {% if not sheet.pk %}<p class="pb-2 text-sm text-slate-500">Бројот е следниот слободен за годината (одделно од П-1). Може да се смени.</p>{% endif %}
-  </div>
+  <div class="form-layout">
+    <nav class="tabs" role="tablist" aria-label="Делови од листот" data-tabs>
+      {% for key, title, sections, grids in tabs %}
+        <a href="#{{ key }}" role="tab" class="tab" data-tab="{{ key }}"><span>{{ title }}</span>{% if key in error_tabs %}<span class="h-2 w-2 shrink-0 rounded-full bg-garnet-600" title="Има грешка"></span>{% endif %}</a>
+      {% endfor %}
+    </nav>
 
-  <div class="tabs mt-6" role="tablist" data-tabs>
+    <div class="min-w-0">
     {% for key, title, sections, grids in tabs %}
-      <a href="#{{ key }}" role="tab" class="tab" data-tab="{{ key }}">{{ title }}{% if key in error_tabs %} <span class="text-red-700">•</span>{% endif %}</a>
+    <section id="{{ key }}" class="tab-panel" data-panel="{{ key }}">
+      <h2 class="panel-title">{{ title }}</h2>
+      {% include "_sheet_sections.html" %}
+      {% for grid, fs in grids %}<div class="{% if fs.total_error_count %}has-error{% endif %} [&+div]:mt-6">{% include "p2/_grid.html" %}</div>{% endfor %}
+      {% if grids %}<p class="mt-4 pl-[3.5rem] text-sm text-slate-500">Редовите се исти како на хартијата и не може да се додаваат или бришат. Збировите се пресметуваат сами.</p>{% endif %}
+      {% if key == docs_tab %}
+      <div class="section">
+        <div class="section-no" aria-hidden="true"></div>
+        <div class="min-w-0">
+          <h3 class="section-title">Документи</h3>
+          {% if sheet.pk %}<p class="mb-3 text-sm text-slate-600">Скенирани листови, фотографии и записници. Се отвораат со клик на името.</p><div id="dokumenti-lista"></div>
+          {% else %}<p class="text-sm text-slate-600">Документи може да се додадат откако листот ќе се зачува.</p>{% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
     {% endfor %}
+    </div>
   </div>
-
-  {% for key, title, sections, grids in tabs %}
-  <section id="{{ key }}" class="tab-panel card rounded-t-none" data-panel="{{ key }}">
-    <h2 class="panel-title">{{ title }}</h2>
-    {% for heading, fields in sections %}
-      <h3 class="section-title">{{ heading }}</h3>
-      <div class="grid gap-x-6 gap-y-4 sm:grid-cols-2">{% for field in fields %}{% include "p1/_field.html" %}{% endfor %}</div>
-    {% endfor %}
-    {% for grid, fs in grids %}<div class="{% if fs.total_error_count %}has-error{% endif %}">{% include "p2/_grid.html" %}</div>{% endfor %}
-    {% if key == "t5" or key == "t6" %}<p class="mt-2 text-xs text-slate-500">Редовите се исти како на хартијата и не може да се додаваат или бришат. Збировите се пресметуваат сами.</p>{% endif %}
-    {% if key == docs_tab %}
-      <h3 class="section-title">Документи</h3>
-      {% if sheet.pk %}<div id="dokumenti-lista"></div>{% else %}<p class="text-sm text-slate-600">Документи може да се додадат откако листот ќе се зачува.</p>{% endif %}
-    {% endif %}
-  </section>
-  {% endfor %}
-
-  {% if not read_only %}
-  <div class="sticky bottom-0 mt-6 flex justify-end gap-3 border-t border-slate-200 bg-slate-50/95 py-3">
-    <a class="btn-secondary" href="{% if sheet.pk %}{% url 'p2:uredi' sheet.pk %}{% else %}{% url 'p2:lista' %}{% endif %}">Откажи</a>
-    <button class="btn" name="save">Зачувај</button>
-  </div>
-  {% endif %}
+  {% include "_savebar.html" %}
 </form>
+
 {% if sheet.pk %}{% include "dokumenti/_blok.html" %}{% endif %}
 <script src="{% static 'js/p1.js' %}"></script>
 {% endblock %}

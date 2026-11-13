@@ -1,10 +1,12 @@
-{% extends "accounts/_card.html" %}
+{% extends "base.html" %}
 {% block title %}Бришење · {{ ORG_NAME }}{% endblock %}
-{% block heading %}Да се избрише {{ sheet }}?{% endblock %}
-{% block card %}
-<p class="text-sm text-slate-700">Се бришат листот, табелите{% if n_dok %} и <strong>{{ n_dok }} документ{{ n_dok|pluralize:"и" }}</strong> (и датотеките){% endif %}. Ова не може да се врати; бришењето се запишува во дневникот.</p>
-<form method="post" class="mt-4 flex gap-3">{% csrf_token %}
-  <a class="btn-secondary flex-1 text-center" href="{% url 'p2:uredi' sheet.pk %}">Откажи</a>
-  <button class="btn-danger flex-1">Избриши</button>
-</form>
+{% block content %}
+<div class="card max-w-lg">
+  <h1 class="page-title">Да се избрише {{ sheet }}?</h1>
+  <p class="mt-3 text-slate-700">Се бришат листот и табелите{% if n_dok %} и <strong>{{ n_dok }} документ{{ n_dok|pluralize:"и" }}</strong> со датотеките{% endif %}. Ова не може да се врати. Бришењето се запишува во дневникот на активности.</p>
+  <form method="post" class="mt-6 flex flex-wrap gap-3">{% csrf_token %}
+    <a class="btn-secondary" href="{% url 'p2:uredi' sheet.pk %}">Откажи</a>
+    <button class="btn bg-garnet-800 hover:bg-garnet-900">Избриши го листот</button>
+  </form>
+</div>
 {% endblock %}

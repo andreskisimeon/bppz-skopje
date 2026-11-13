@@ -1,56 +1,60 @@
 {% extends "base.html" %}
+{% load icons %}
+{% block title %}Почетна · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-semibold">Добредојдовте, {{ user.first_name|default:user.username }}</h1>
-<p class="mt-1 text-sm text-slate-600">Улога: {{ roles|join:", "|default:"нема доделена улога" }}</p>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Добредојдовте, {{ user.first_name|default:user.username }}</h1>
+    <p class="page-sub">{{ roles|join:", "|default:"Немате доделена улога. Јавете се на администраторот." }}</p>
+  </div>
+  {% if summaries %}<div class="actions">
+    {% for s in summaries %}{% if s.can_add %}<a class="btn" href="{% url s.app|add:':nov' %}">{% icon "plus" %}Нов лист {{ s.label }}</a>{% endif %}{% endfor %}
+  </div>{% endif %}
+</div>
 
 {% if summaries %}
-<div class="mt-6 grid gap-4 lg:grid-cols-2">
+<div class="grid gap-5 xl:grid-cols-2">
   {% for s in summaries %}
-  <section class="card">
-    <div class="flex items-baseline justify-between gap-3">
-      <h2 class="font-semibold">Листови {{ s.label }} во {{ s.year }}</h2>
-      {% if s.can_add %}<a class="link text-sm" href="{% url s.app|add:':nov' %}">+ Нов лист {{ s.label }}</a>{% endif %}
-    </div>
-    <div class="mt-3 grid grid-cols-3 gap-3 text-center">
-      <a href="{{ s.url_year }}" class="rounded-md bg-slate-50 p-3 hover:bg-slate-100"><div class="text-2xl font-semibold tabular-nums">{{ s.count }}</div><div class="text-xs text-slate-600">листови</div></a>
-      <a href="{{ s.url_incomplete }}" class="rounded-md p-3 {% if s.incomplete %}bg-amber-50 hover:bg-amber-100{% else %}bg-slate-50 hover:bg-slate-100{% endif %}"><div class="text-2xl font-semibold tabular-nums {% if s.incomplete %}text-amber-800{% endif %}">{{ s.incomplete }}</div><div class="text-xs text-slate-600">непотполни</div></a>
-      <a href="{{ s.url_without_doc }}" class="rounded-md p-3 {% if s.without_doc %}bg-amber-50 hover:bg-amber-100{% else %}bg-slate-50 hover:bg-slate-100{% endif %}"><div class="text-2xl font-semibold tabular-nums {% if s.without_doc %}text-amber-800{% endif %}">{{ s.without_doc }}</div><div class="text-xs text-slate-600">без скен</div></a>
+  <section class="sheet overflow-hidden">
+    <header class="flex items-center gap-3 border-b border-rule px-5 py-4">
+      <span class="flex h-9 w-9 items-center justify-center rounded bg-garnet-50 text-garnet-700">{% if s.app == 'p1' %}{% icon "p1" "h-5 w-5" %}{% else %}{% icon "p2" "h-5 w-5" %}{% endif %}</span>
+      <div>
+        <h2 class="font-cond text-xl font-semibold leading-tight">Листови {{ s.label }} во {{ s.year }}</h2>
+        <p class="text-sm text-slate-600">{% if s.app == 'p1' %}Пожари во објекти, возила и друго{% else %}Пожари на отворени простори{% endif %}</p>
+      </div>
+    </header>
+    <div class="ledger">
+      <a class="ledger-row" href="{{ s.url_year }}"><span>Внесени листови</span><span class="ledger-num">{{ s.count }}</span></a>
+      <a class="ledger-row {% if s.incomplete %}warn{% endif %}" href="{{ s.url_incomplete }}"><span>Недостасуваат податоци за статистиката</span><span class="ledger-num">{{ s.incomplete }}</span></a>
+      <a class="ledger-row {% if s.without_doc %}warn{% endif %}" href="{{ s.url_without_doc }}"><span>Без прикачен скен</span><span class="ledger-num">{{ s.without_doc }}</span></a>
     </div>
     {% if s.latest %}
-    <h3 class="mb-1 mt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">Последно внесени</h3>
-    <ul class="divide-y divide-slate-100 text-sm">
-      {% for x in s.latest %}<li class="flex justify-between gap-3 py-1.5"><a class="link" href="{% url s.app|add:':uredi' x.pk %}">{{ x.reden_broj }}/{{ x.godina }}</a><span class="truncate text-slate-600">{% if s.app == 'p1' %}{{ x.ulica_broj|default:"—" }}{% else %}{{ x.naseleno_mesto_ime|default:x.pobliska_lokacija|default:"—" }}{% endif %}</span><span class="whitespace-nowrap text-xs text-slate-500">{{ x.created_at|date:"d.m.Y" }}</span></li>{% endfor %}
-    </ul>
+    <div class="border-t border-rule bg-slate-50/60 px-5 py-4">
+      <h3 class="mb-2 text-sm font-semibold text-slate-600">Последно внесени</h3>
+      <ul class="space-y-1.5 text-sm">
+        {% for x in s.latest %}<li class="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-3">
+          <a class="sheet-no text-base" href="{% url s.app|add:':uredi' x.pk %}">{{ x.reden_broj }}/{{ x.godina }}</a>
+          <span class="truncate text-slate-700">{% if s.app == 'p1' %}{{ x.ulica_broj|default:"без адреса" }}{% else %}{{ x.naseleno_mesto_ime|default:x.pobliska_lokacija|default:"без локација" }}{% endif %}</span>
+          <span class="whitespace-nowrap text-xs text-slate-500">{{ x.created_at|date:"d.m.Y" }}</span>
+        </li>{% endfor %}
+      </ul>
+    </div>
     {% endif %}
   </section>
   {% endfor %}
 </div>
 {% endif %}
 
-<div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  <a href="{% url 'codebooks:index' %}" class="card block hover:border-red-300">
-    <h2 class="font-semibold">Шифри</h2>
-    <p class="mt-1 text-sm text-slate-600">43 листи на шифри од листовите П-1 и П-2, истите шифри како во Access.</p>
-  </a>
-  {% if perms.p1.view_pozar %}
-  <a href="{% url 'p1:lista' %}" class="card block hover:border-red-300">
-    <h2 class="font-semibold">Листови П-1</h2>
-    <p class="mt-1 text-sm text-slate-600">Пожари во објекти, возила и друго: пребарување, нов лист, печатење, скенови.</p>
-    {% if perms.p1.add_pozar %}<p class="mt-3 text-sm"><span class="link">+ Нов лист П-1</span></p>{% endif %}
-  </a>
-  {% endif %}
-  {% if perms.p2.view_pozar2 %}
-  <a href="{% url 'p2:lista' %}" class="card block hover:border-red-300">
-    <h2 class="font-semibold">Листови П-2</h2>
-    <p class="mt-1 text-sm text-slate-600">Пожари на отворени простори: шуми, ниви, пасишта. Табелите се пополнуваат однапред.</p>
-    {% if perms.p2.add_pozar2 %}<p class="mt-3 text-sm"><span class="link">+ Нов лист П-2</span></p>{% endif %}
-  </a>
-  {% endif %}
+<div class="mt-5 grid gap-5 sm:grid-cols-2">
   {% if perms.statistika.view_statistika %}
-  <a href="{% url 'statistika:index' %}" class="card block hover:border-red-300">
-    <h2 class="font-semibold">Статистика</h2>
-    <p class="mt-1 text-sm text-slate-600">19 прегледи како во Access (П-1 и П-2), по година, со преглед во Excel.</p>
+  <a href="{% url 'statistika:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "stat" "h-5 w-5" %}</span>
+    <span><span class="block font-cond text-lg font-semibold">Статистика</span><span class="block text-sm text-slate-600">19 прегледи како во Access, по година, со преглед во Excel.</span></span>
   </a>
   {% endif %}
+  <a href="{% url 'codebooks:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "codes" "h-5 w-5" %}</span>
+    <span><span class="block font-cond text-lg font-semibold">Шифри</span><span class="block text-sm text-slate-600">43 листи на шифри од листовите П-1 и П-2, истите како во Access.</span></span>
+  </a>
 </div>
 {% endblock %}

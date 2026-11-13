@@ -1,14 +1,20 @@
 {% extends "base.html" %}
+{% load icons %}
 {% block title %}Статистика · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-semibold">Статистика</h1>
-<p class="mt-1 text-sm text-slate-600">Истите 19 прашалници како во Access. Секој може да се ограничи на една година и да се отвори како преглед во Excel.</p>
-<div class="mt-6 grid gap-6 lg:grid-cols-2">
+<div class="page-head"><div>
+  <h1 class="page-title">Статистика</h1>
+  <p class="page-sub">Истите 19 прегледи како во Access. Секој може да се ограничи на една година и да се отвори во Excel.</p>
+</div></div>
+<div class="grid gap-5 xl:grid-cols-2">
 {% for title, reports in groups %}
-  <section class="card">
-    <h2 class="mb-3 font-semibold">{{ title }}</h2>
-    <ul class="divide-y divide-slate-100">
-      {% for r in reports %}<li class="flex items-baseline justify-between gap-3 py-2"><a class="link" href="{% url 'statistika:report' r.key %}">{{ r.title }}</a><span class="font-mono text-xs text-slate-400">{{ r.access_name }}</span></li>{% endfor %}
+  <section class="sheet overflow-hidden">
+    <header class="flex items-center gap-3 border-b border-rule px-5 py-4">
+      <span class="flex h-9 w-9 items-center justify-center rounded bg-garnet-50 text-garnet-700">{% if forloop.first %}{% icon "p1" "h-5 w-5" %}{% else %}{% icon "p2" "h-5 w-5" %}{% endif %}</span>
+      <h2 class="font-cond text-xl font-semibold">{{ title }}</h2>
+    </header>
+    <ul class="ledger">
+      {% for r in reports %}<li><a class="ledger-row" href="{% url 'statistika:report' r.key %}"><span class="font-medium text-garnet-800">{{ r.title }}</span><span class="text-xs text-slate-400">{{ r.access_name }}</span></a></li>{% endfor %}
     </ul>
   </section>
 {% endfor %}

@@ -1,0 +1,34 @@
+{% load icons %}
+<a class="crumb" href="{{ list_url }}">{% icon "back" "h-4 w-4" %}Листови {{ kind }}</a>
+<div class="page-head mb-4">
+  <div>
+    <h1 class="page-title">{% if sheet.pk %}Лист {{ kind }} бр. {{ sheet.reden_broj }}/{{ sheet.godina }}{% else %}Нов лист {{ kind }}{% endif %}</h1>
+    <p class="page-sub">{{ subtitle }}{% if sheet.pk %}. Внесено {{ sheet.created_at|date:"d.m.Y H:i" }}{% if sheet.created_by %} од {{ sheet.created_by }}{% endif %}, последна измена {{ sheet.updated_at|date:"d.m.Y H:i" }}{% if sheet.updated_by %} од {{ sheet.updated_by }}{% endif %}{% endif %}</p>
+  </div>
+  {% if sheet.pk %}
+  <div class="actions">
+    {% if can_print %}
+      <a class="btn-secondary" href="{{ print_url }}" target="_blank" rel="noopener">{% icon "print" %}Печати</a>
+      <a class="btn-secondary" href="{{ pdf_url }}" target="_blank" rel="noopener">{% icon "pdf" %}PDF</a>
+    {% endif %}
+    {% if can_add %}<a class="btn-secondary" href="{{ new_url }}">{% icon "plus" %}Нов лист</a>{% endif %}
+    {% if can_delete %}<a class="btn-danger" href="{{ delete_url }}">Избриши</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% if read_only %}<p class="note-box mb-4">Само преглед: немате право да менувате листови.</p>{% endif %}
+{% if missing and not form.is_bound %}
+<div class="note-box mb-4">
+  <b>За статистиката недостасува:</b>
+  {% for label, tab in missing %}<a class="link" href="#{{ tab }}" data-goto-tab="{{ tab }}">{{ label }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}.
+  Листот може да се зачува и без нив, но тогаш нема да влезе во сите прегледи.
+</div>
+{% endif %}
+{% if form.non_field_errors %}<div class="error-box mb-4">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+{% if error_tabs %}<div class="error-box mb-4">Листот не е зачуван. Поправете ги полињата во деловите означени со црвена точка.</div>{% endif %}
+
+<div class="strip mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
+  <div class="{% if form.reden_broj.errors %}has-error{% endif %}"><label class="block"><span class="label">Реден број на листот</span>{{ form.reden_broj }}</label>{% for e in form.reden_broj.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  <div class="{% if form.godina.errors %}has-error{% endif %}"><label class="block"><span class="label">Година</span>{{ form.godina }}</label>{% for e in form.godina.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  {% if not sheet.pk %}<p class="pb-2 text-sm text-slate-600">Бројот е следниот слободен за годината{% if kind == "П-2" %}, одделно од П-1{% endif %}. Може да се смени.</p>{% endif %}
+</div>

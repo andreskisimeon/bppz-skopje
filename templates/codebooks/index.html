@@ -1,21 +1,25 @@
 {% extends "base.html" %}
+{% load p1_print %}
 {% block title %}Шифри · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<h1 class="text-2xl font-semibold">Шифри</h1>
-<p class="mt-1 text-sm text-slate-600">{{ total }} листи на шифри. Шифрите се исти како во базата <code>TPPE_Pozari</code>.</p>
+<div class="page-head"><div>
+  <h1 class="page-title">Шифри</h1>
+  <p class="page-sub">{{ total }} листи на шифри, истите како во базата TPPE_Pozari во Access и на хартиените листови.</p>
+</div></div>
+<div class="space-y-8">
 {% for title, items in groups %}
-<section class="mt-8">
-  <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{{ title }}</h2>
-  <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<section>
+  <h2 class="mb-2 font-cond text-xl font-semibold">{{ title }}</h2>
+  <div class="table-wrap">
   <table class="table">
-    <thead><tr><th class="w-24">Дел</th><th>Назив</th><th class="w-28 text-right">Број шифри</th><th class="hidden w-56 sm:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="w-20"></th>{% endif %}</tr></thead>
+    <thead><tr><th class="w-20">Дел</th><th>Назив</th><th class="w-28 text-right">Број шифри</th><th class="hidden w-56 md:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="w-20"></th>{% endif %}</tr></thead>
     <tbody>
     {% for i in items %}
       <tr>
-        <td class="text-slate-500">{{ i.model.section }}</td>
-        <td><a class="link" href="{% url 'codebooks:detail' i.slug %}">{{ i.name }}</a></td>
-        <td class="text-right tabular-nums">{{ i.count }}</td>
-        <td class="hidden font-mono text-xs text-slate-500 sm:table-cell">{{ i.model.access_table }}</td>
+        <td>{% if i.model.section %}<span class="code">{{ i.model.section|strip_dot }}</span>{% endif %}</td>
+        <td><a class="link font-medium" href="{% url 'codebooks:detail' i.slug %}">{{ i.name }}</a></td>
+        <td class="text-right">{{ i.count }}</td>
+        <td class="hidden text-sm text-slate-500 md:table-cell">{{ i.model.access_table }}</td>
         {% if i.can_edit %}<td><a class="link text-sm" href="{% url i.admin_url %}">Уреди</a></td>{% endif %}
       </tr>
     {% endfor %}
@@ -24,4 +28,5 @@
   </div>
 </section>
 {% endfor %}
+</div>
 {% endblock %}

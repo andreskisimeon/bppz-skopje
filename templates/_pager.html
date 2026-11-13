@@ -1,0 +1,7 @@
+{% if page.paginator.num_pages > 1 %}
+<nav class="mt-4 flex items-center gap-3 text-sm" aria-label="Страни">
+  {% if page.has_previous %}<a class="btn-secondary py-1.5" href="?{{ query }}&page={{ page.previous_page_number }}">Претходна</a>{% endif %}
+  <span class="text-slate-600">Страна {{ page.number }} од {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn-secondary py-1.5" href="?{{ query }}&page={{ page.next_page_number }}">Следна</a>{% endif %}
+</nav>
+{% endif %}

@@ -1,71 +1,38 @@
 {% extends "base.html" %}
+{% load icons %}
 {% block title %}Листови П-1 · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-baseline justify-between gap-3">
-  <h1 class="text-2xl font-semibold">Листови П-1 <span class="text-base font-normal text-slate-500">(за објекти)</span></h1>
-  {% if perms.p1.add_pozar %}<a class="btn" href="{% url 'p1:nov' %}">Нов лист П-1</a>{% endif %}
+<div class="page-head">
+  <div><h1 class="page-title">Листови П-1</h1><p class="page-sub">Пожари во објекти, возила и друго</p></div>
+  {% if perms.p1.add_pozar %}<a class="btn" href="{% url 'p1:nov' %}">{% icon "plus" %}Нов лист П-1</a>{% endif %}
 </div>
-
-<form method="get" class="card mt-6 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-6">
-  <label class="block"><span class="label">Година</span>
-    <select name="godina" class="input"><option value="">сите</option>
-      {% for g in godini %}<option value="{{ g }}" {% if f.godina == g|stringformat:"s" %}selected{% endif %}>{{ g }}</option>{% endfor %}
-    </select></label>
-  <label class="block"><span class="label">Реден број</span>
-    <input name="broj" class="input" inputmode="numeric" value="{{ f.broj|default:'' }}"></label>
-  <label class="block"><span class="label">Општина</span>
-    <select name="opstina" class="input"><option value="">сите</option>
-      {% for o in opstini %}<option value="{{ o.sifra }}" {% if f.opstina == o.sifra|stringformat:"s" %}selected{% endif %}>{{ o.naziv }}</option>{% endfor %}
-    </select></label>
-  <label class="block"><span class="label">Настанал од</span><input type="date" name="od" class="input" value="{{ f.od|default:'' }}"></label>
-  <label class="block"><span class="label">до</span><input type="date" name="do" class="input" value="{{ f.do|default:'' }}"></label>
-  <label class="block"><span class="label">Текст</span><input name="q" class="input" placeholder="улица, оштетен, забелешка" value="{{ f.q|default:'' }}"></label>
-  <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm lg:col-span-3">
-    <label class="flex items-center gap-2"><input type="checkbox" name="bez_dokument" value="1" {% if f.bez_dokument %}checked{% endif %}> Само листови без документ</label>
-    <label class="flex items-center gap-2" title="Листови на кои им недостасуваат податоци што ги користи статистиката"><input type="checkbox" name="nepotpolni" value="1" {% if f.nepotpolni %}checked{% endif %}> Само непотполни</label>
-  </div>
-  <div class="flex items-end justify-end gap-2 lg:col-span-3">
-    <a class="btn-secondary" href="{% url 'p1:lista' %}">Исчисти</a>
-    <button class="btn">Најди</button>
-  </div>
-</form>
-
-<div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-  <p class="text-sm text-slate-600">{{ total }} лист{{ total|pluralize:"ови" }}.</p>
-  {% if total %}<div class="flex flex-wrap gap-2">
-    <a class="btn-secondary" href="{% url 'p1:excel' %}?{{ export_query }}" title="Сите полиња на избраните листови, со табелите">Преглед во Excel</a>
-    {% if perms.p1.print_pozar %}<a class="btn-secondary" href="{% url 'p1:pdf_lista' %}?{{ export_query }}" target="_blank" rel="noopener" title="Избраните листови во еден PDF (најмногу {{ pdf_max }})">PDF за избраните листови</a>{% endif %}
-  </div>{% endif %}
-</div>
-<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+{% url 'p1:lista' as list_url %}
+{% include "_list_filters.html" with placeholder="улица, оштетен, забелешка" %}
+{% url 'p1:excel' as excel_url %}{% url 'p1:pdf_lista' as pdf_url %}
+{% include "_list_toolbar.html" with can_print=perms.p1.print_pozar %}
+<div class="table-wrap">
 <table class="table">
   <thead><tr>
-    <th class="w-20">Бр.</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Објект</th>
-    <th class="hidden lg:table-cell">Причина</th><th class="w-32 text-right">Штета (ден)</th><th class="w-16 text-center" title="Документи">Док.</th><th class="w-24 text-center" title="Податоци за статистиката">Пополнет</th>
+    <th class="w-24">Лист</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Објект</th>
+    <th class="hidden xl:table-cell">Причина</th><th class="w-32 text-right">Штета (ден)</th><th class="w-16 text-center">Скен</th><th class="w-32">Статистика</th>
   </tr></thead>
   <tbody>
   {% for s in page %}
     <tr>
-      <td class="whitespace-nowrap"><a class="link font-medium" href="{% url 'p1:uredi' s.pk %}">{{ s.reden_broj }}/{{ s.godina }}</a></td>
-      <td class="whitespace-nowrap tabular-nums">{{ s.pozar_nastanal|date:"d.m.Y H:i"|default:"—" }}</td>
-      <td>{{ s.ulica_broj|default:"—" }}{% if s.opstina %}<span class="text-slate-500">, {{ s.opstina.naziv }}</span>{% endif %}</td>
+      <td class="whitespace-nowrap"><a class="sheet-no" href="{% url 'p1:uredi' s.pk %}">{{ s.reden_broj }}/{{ s.godina }}</a></td>
+      <td class="whitespace-nowrap">{{ s.pozar_nastanal|date:"d.m.Y H:i"|default:"—" }}</td>
+      <td><span class="block">{{ s.ulica_broj|default:"—" }}</span>{% if s.opstina %}<span class="text-xs text-slate-500">{{ s.opstina.naziv }}</span>{% endif %}</td>
       <td class="hidden md:table-cell">{{ s.gradezen_objekt.naziv|default:"—" }}</td>
-      <td class="hidden lg:table-cell">{{ s.pricina.naziv|default:"—" }}</td>
-      <td class="text-right tabular-nums">{{ s.materijalna_steta_den|floatformat:"0g"|default:"—" }}</td>
-      <td class="text-center tabular-nums {% if not s.n_dok %}text-amber-700{% endif %}">{{ s.n_dok }}</td>
-      <td class="text-center text-sm">{% if s.missing %}<span class="text-amber-700" title="Недостасува: {% for m in s.missing %}{{ m.0 }}{% if not forloop.last %}; {% endif %}{% endfor %}">недостасува {{ s.missing|length }}</span>{% else %}<span class="text-emerald-700" title="Сите податоци за статистиката се внесени">✓</span>{% endif %}</td>
+      <td class="hidden xl:table-cell">{{ s.pricina.naziv|default:"—" }}</td>
+      <td class="text-right">{{ s.materijalna_steta_den|floatformat:"0g"|default:"—" }}</td>
+      <td class="text-center">{% if s.n_dok %}<span class="pill pill-muted">{% icon "clip" "h-3 w-3" %}{{ s.n_dok }}</span>{% else %}<span class="text-slate-400" title="Без скен">—</span>{% endif %}</td>
+      <td>{% include "_complete_cell.html" %}</td>
     </tr>
   {% empty %}
-    <tr><td colspan="8" class="text-slate-500">Нема листови.</td></tr>
+    <tr><td colspan="8" class="py-10 text-center text-slate-600">{% if f %}Нема листови што одговараат на пребарувањето. <a class="link" href="{% url 'p1:lista' %}">Исчисти го пребарувањето</a>{% else %}Сè уште нема внесени листови.{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-{% if page.paginator.num_pages > 1 %}
-<nav class="mt-4 flex items-center gap-3 text-sm">
-  {% if page.has_previous %}<a class="link" href="?{{ query }}&page={{ page.previous_page_number }}">← Претходна</a>{% endif %}
-  <span class="text-slate-500">Страна {{ page.number }} од {{ page.paginator.num_pages }}</span>
-  {% if page.has_next %}<a class="link" href="?{{ query }}&page={{ page.next_page_number }}">Следна →</a>{% endif %}
-</nav>
-{% endif %}
+{% include "_pager.html" %}
 {% endblock %}

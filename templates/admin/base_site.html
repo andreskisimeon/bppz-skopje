@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+{% block extrastyle %}{{ block.super }}
+<link rel="preload" href="{% static 'fonts/fira-sans-cyrillic-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+{% block branding %}
+<div id="site-name"><a href="{% url 'core:home' %}" class="bppz-brand">{% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}<span>{{ ORG_NAME }}</span><small>Администрација</small></a></div>
+{% endblock %}
+{% block nav-global %}{% endblock %}

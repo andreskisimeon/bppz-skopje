@@ -30,7 +30,7 @@ class DemoSetupTests(TestCase):
         self.assertTrue(citac.check_password("Demo-Pozari-2026"))
         login_fully(self.client, citac)
         page = self.client.get("/")
-        self.assertContains(page, "ДЕМО верзија за тестирање")
+        self.assertContains(page, "Демо верзија со измислени податоци")
         self.assertRedirects(self.client.get("/password/"), "/")
 
 

@@ -1,44 +1,63 @@
-{% load static %}<!doctype html>
+{% load static icons %}<!doctype html>
 <html lang="mk">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#7a1e24">
   <title>{% block title %}{{ ORG_NAME }}{% endblock %}</title>
+  <link rel="preload" href="{% static 'fonts/fira-sans-cyrillic-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% if LOGO_URL %}<link rel="icon" type="image/png" href="{{ LOGO_URL }}">{% endif %}
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
-  {% if DEMO_MODE %}<div class="bg-amber-300 px-4 py-1.5 text-center text-sm font-medium text-amber-950 print:hidden">ДЕМО верзија за тестирање. Не внесувајте вистински податоци. Податоците може да се избришат во секое време.{% if not TWO_STEP_REQUIRED %} Најавата е само со лозинка (без апликација за автентикација).{% endif %}</div>{% endif %}
-  {% if user.is_authenticated and user.is_verified %}
-  <header class="bg-red-800 text-white print:hidden">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-      <a href="{% url 'core:home' %}" class="flex items-center gap-2 font-semibold tracking-tight">{% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="" class="h-9 w-auto">{% endif %}{{ ORG_NAME }}</a>
-      <nav class="flex flex-1 flex-wrap gap-4 text-sm text-red-100">
-        <a class="hover:text-white" href="{% url 'core:home' %}">Почетна</a>
-        {% if perms.p1.view_pozar %}<a class="hover:text-white" href="{% url 'p1:lista' %}">Листови П-1</a>{% endif %}
-        {% if perms.p2.view_pozar2 %}<a class="hover:text-white" href="{% url 'p2:lista' %}">Листови П-2</a>{% endif %}
-        {% if perms.statistika.view_statistika %}<a class="hover:text-white" href="{% url 'statistika:index' %}">Статистика</a>{% endif %}
-        <a class="hover:text-white" href="{% url 'codebooks:index' %}">Шифри</a>
-        {% if user.is_staff %}<a class="hover:text-white" href="{% url 'admin:index' %}">Администрација</a>{% endif %}
-      </nav>
-      <div class="flex items-center gap-3 text-sm">
-        <span class="text-red-100">{{ user.get_full_name|default:user.username }}</span>
-        <a class="text-red-100 hover:text-white" href="{% url 'accounts:password_change' %}">Лозинка</a>
-        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
-          <button class="rounded border border-red-300/60 px-2 py-1 hover:bg-red-700">Одјава</button>
-        </form>
+<body>
+{% with app=request.resolver_match.app_name url=request.resolver_match.url_name %}
+{% if user.is_authenticated and user.is_verified %}
+<div class="shell">
+  <aside class="sidebar print:hidden" aria-label="Мени">
+    <a href="{% url 'core:home' %}" class="brand">
+      {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}
+      <span><span class="brand-name block">{{ ORG_NAME }}</span><span class="brand-sub block">Листови за пожар</span></span>
+    </a>
+    {% include "_nav.html" %}
+    <div class="userbox">
+      <p class="font-medium text-white">{{ user.get_full_name|default:user.username }}</p>
+      <div class="mt-1.5 flex items-center gap-4">
+        <a href="{% url 'accounts:password_change' %}">Лозинка</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>Одјава</button></form>
       </div>
     </div>
-  </header>
-  {% endif %}
-  <main class="mx-auto max-w-6xl px-4 py-8">
-    {% if messages %}
-      <ul class="mb-6 space-y-2">
-        {% for m in messages %}<li class="rounded border px-4 py-2 text-sm {% if m.level_tag == 'error' %}border-red-200 bg-red-50 text-red-900{% else %}border-emerald-200 bg-emerald-50 text-emerald-900{% endif %}">{{ m }}</li>{% endfor %}
-      </ul>
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
+  </aside>
+
+  <div class="min-w-0">
+    <header class="topbar print:hidden">
+      <a href="{% url 'core:home' %}" class="flex items-center gap-2 font-cond text-lg font-semibold">{% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}{{ ORG_NAME }}</a>
+      <details class="mobile-menu ml-auto">
+        <summary>{% icon "menu" "h-5 w-5" %}Мени</summary>
+        <div class="mobile-panel">
+          {% include "_nav.html" %}
+          <div class="flex items-center gap-4 border-t border-garnet-600/60 px-6 pt-3 text-sm text-garnet-100">
+            <span class="font-medium text-white">{{ user.get_full_name|default:user.username }}</span>
+            <a class="underline" href="{% url 'accounts:password_change' %}">Лозинка</a>
+            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="underline">Одјава</button></form>
+          </div>
+        </div>
+      </details>
+    </header>
+    {% if DEMO_MODE %}<div class="demo-bar print:hidden">{% icon "warn" "h-4 w-4 shrink-0" %}<span>Демо верзија со измислени податоци.<span class="hidden sm:inline"> Не внесувајте вистински пожари.{% if not TWO_STEP_REQUIRED %} Најавата е само со лозинка.{% endif %}</span></span></div>{% endif %}
+    <main class="main">
+      {% include "_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+{% if DEMO_MODE %}<div class="demo-bar">{% icon "warn" "h-4 w-4 shrink-0" %}<span>Демо верзија со измислени податоци.{% if not TWO_STEP_REQUIRED %}<span class="hidden sm:inline"> Најавата е само со лозинка.</span>{% endif %}</span></div>{% endif %}
+<main>
+  {% block bare %}<div class="main">{% include "_messages.html" %}{% block bare_content %}{% endblock %}</div>{% endblock %}
+</main>
+{% endif %}
+{% endwith %}
+{% block scripts %}{% endblock %}
 </body>
 </html>

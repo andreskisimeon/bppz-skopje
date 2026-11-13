@@ -1,10 +1,25 @@
 {% extends "base.html" %}
-{% block content %}
-<div class="mx-auto mt-8 max-w-sm">
-  {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="{{ ORG_NAME }}" class="mx-auto mb-3 h-24 w-auto">{% endif %}
-  <p class="mb-1 text-center text-sm font-medium uppercase tracking-wide text-red-800">{{ ORG_NAME }}</p>
-  <h1 class="mb-6 text-center text-2xl font-semibold">{% block heading %}{% endblock %}</h1>
-  <div class="card">{% block card %}{% endblock %}</div>
-  {% block below %}{% endblock %}
+{% block bare %}
+<div class="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+  <section class="relative hidden flex-col overflow-hidden bg-garnet-700 px-14 py-12 text-garnet-50 lg:flex">
+    <div class="my-auto">
+      {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="" class="h-60 w-auto drop-shadow-2xl">{% endif %}
+      <h2 class="mt-10 font-cond text-5xl font-semibold leading-none text-white">{{ ORG_NAME }}</h2>
+      <p class="mt-4 max-w-md text-xl leading-snug text-garnet-100">Статистички листови за пожар П-1 и П-2</p>
+    </div>
+    <p class="text-sm text-garnet-200">Град Скопје. Пристап само за овластени лица.</p>
+  </section>
+  <section class="flex min-h-screen items-center justify-center px-4 py-12 lg:min-h-0">
+    <div class="w-full max-w-sm">
+      <div class="mb-8 flex items-center gap-3 lg:hidden">
+        {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="" class="h-16 w-auto">{% endif %}
+        <div><p class="font-cond text-xl font-semibold text-garnet-800">{{ ORG_NAME }}</p><p class="text-sm text-slate-600">Листови за пожар П-1 и П-2</p></div>
+      </div>
+      {% include "_messages.html" %}
+      <h1 class="mb-5 font-cond text-2xl font-semibold">{% block heading %}{% endblock %}</h1>
+      <div class="card">{% block card %}{% endblock %}</div>
+      {% block below %}{% endblock %}
+    </div>
+  </section>
 </div>
 {% endblock %}

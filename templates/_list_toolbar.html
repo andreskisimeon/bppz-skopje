@@ -1,0 +1,8 @@
+{% load icons %}
+<div class="mb-2 mt-6 flex flex-wrap items-center justify-between gap-3">
+  <p class="text-sm text-slate-600">{% if total %}{{ total }} лист{{ total|pluralize:"ови" }}{% else %}Нема листови{% endif %}</p>
+  {% if total %}<div class="actions">
+    <a class="btn-secondary py-1.5" href="{{ excel_url }}?{{ export_query }}" title="Сите полиња на избраните листови, со табелите">{% icon "excel" %}Преглед во Excel</a>
+    {% if can_print %}<a class="btn-secondary py-1.5" href="{{ pdf_url }}?{{ export_query }}" target="_blank" rel="noopener" title="Избраните листови во еден PDF (најмногу {{ pdf_max }})">{% icon "pdf" %}PDF за избраните листови</a>{% endif %}
+  </div>{% endif %}
+</div>

@@ -1,30 +1,30 @@
 {% extends "base.html" %}
-{% load p1_print %}
+{% load p1_print icons %}
 {% block title %}{{ r.title }} · Статистика · {{ ORG_NAME }}{% endblock %}
 {% block content %}
-<p class="text-sm"><a class="link" href="{% url 'statistika:index' %}">← Статистика</a></p>
-<div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+<a class="crumb" href="{% url 'statistika:index' %}">{% icon "back" "h-4 w-4" %}Статистика</a>
+<div class="page-head">
   <div>
-    <h1 class="text-2xl font-semibold">{% if r.form == "P-1" %}П-1{% else %}П-2{% endif %} · {{ r.title }}</h1>
-    <p class="mt-1 font-mono text-xs text-slate-500">{{ r.access_name }}</p>
+    <h1 class="page-title">{{ r.title }}</h1>
+    <p class="page-sub">Листови {% if r.form == "P-1" %}П-1{% else %}П-2{% endif %}. Во Access: {{ r.access_name }}</p>
   </div>
-  <form method="get" class="flex items-end gap-2">
+  <form method="get" class="flex flex-wrap items-end gap-2">
     <label class="block"><span class="label">Година</span>
       <select name="godina" class="input w-32"><option value="">сите</option>{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
     <button class="btn-secondary">Прикажи</button>
-    <a class="btn" href="{% url 'statistika:excel' r.key %}{% if year %}?godina={{ year }}{% endif %}">Преглед во Excel</a>
+    <a class="btn" href="{% url 'statistika:excel' r.key %}{% if year %}?godina={{ year }}{% endif %}">{% icon "excel" %}Преглед во Excel</a>
   </form>
 </div>
-{% if r.note %}<p class="mt-3 text-sm text-slate-600">{{ r.note }}</p>{% endif %}
-<p class="mt-4 text-sm text-slate-600">{{ rows|length }} ред{{ rows|length|pluralize:"ови" }}{% if year %}, година {{ year }}{% endif %}.</p>
-<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+{% if r.note %}<p class="note-box mb-3">{{ r.note }}</p>{% endif %}
+<p class="mb-2 text-sm text-slate-600">{{ rows|length }} ред{{ rows|length|pluralize:"ови" }}{% if year %}, година {{ year }}{% endif %}.</p>
+<div class="table-wrap">
 <table class="table">
   <thead><tr>{% for col in r.columns %}<th class="{% if col.kind != 'text' %}text-right{% endif %} whitespace-nowrap">{{ col.label }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for row in rows %}
     <tr>{% for v in row %}{% with col=r.columns|index:forloop.counter0 %}
       <td class="{% if col.kind != 'text' %}text-right tabular-nums{% endif %} whitespace-nowrap">
-        {% if col.kind == "link" %}<a class="link" href="{{ link_base }}{{ v }}/">отвори</a>
+        {% if col.kind == "link" %}<a class="link font-medium" href="{{ link_base }}{{ v }}/">отвори</a>
         {% elif col.kind == "dt" %}{{ v|date:"d.m.Y H:i"|default:"—" }}
         {% elif forloop.counter0 == month_col %}{{ v }} <span class="text-slate-400">{{ months|index:v }}</span>
         {% elif col.kind == "int" %}{{ v|default_if_none:"—" }}

@@ -5,7 +5,7 @@
 </head>
 <body class="landscape">
 {% if not pdf %}<div class="toolbar"><button type="button" data-print>Печати</button> <a href="{% url 'smeni:casovi_pdf' %}?godina={{ y }}&mesec={{ m }}&smena={{ smena.broj }}">PDF</a> <a href="{% url 'smeni:casovi' %}?godina={{ y }}&mesec={{ m }}&smena={{ smena.broj }}">Назад</a></div>{% endif %}
-<div class="page wide">
+{% if DEMO_MODE %}<div class="demo-mark">ДЕМО</div>{% endif %}<div class="page wide">
   <div class="org">ГРАД СКОПЈЕ<br>ТЕРИТОРИЈАЛНА ПРОТИВ ПОЖАРНА ЕДИНИЦА НА ГРАД СКОПЈЕ</div>
   <h1 class="left">ЕВИДЕНЦИЈА НА РАБОТНИ ЧАСОВИ · {{ smena|upper }} · {{ month_name|upper }} {{ y }}</h1>
   <p class="legend">Д денска 07–19 (12ч) · Н ноќна 19–07 (12ч, 8ч ноќни 22–06) · ГО годишен одмор · Б боледување · ПО платено отсуство (по 8ч во работен ден){% if smena.komandir %} · Командир на смена: {{ smena.komandir.polno_ime }}{% endif %}</p>

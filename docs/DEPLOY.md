@@ -1,0 +1,94 @@
+# Deployment
+
+Two ways, same code. The **demo** runs on a free cloud plan with fake data. **Production** runs on a
+server chosen by the brigade/city (PLAN.md decision 1) with docker compose.
+
+## A. Test / demo site on Render (about 10 minutes, free)
+
+1. Put this repository on GitHub as a **private** repository.
+2. Create a free account at render.com and connect GitHub.
+3. Render: **New → Blueprint**, choose the repository. It reads `render.yaml` and creates the web service
+   `bppz-demo` (Docker) and the database `bppz-demo-db`.
+4. Wait for the first deploy (5–10 min). The site is at `https://bppz-demo-XXXX.onrender.com`.
+5. In Render → bppz-demo → Environment, read `DEMO_PASSWORD`. Give testers that password,
+   the address and `docs/DEMO.md`.
+
+Free plan limits: the site sleeps after 15 min without visitors (first page then takes about a minute),
+the free database is deleted after 30 days (create a new one, or pay ~7 USD/month), uploaded scans are lost
+on each redeploy. Fine for testing, not for real data.
+
+Reset the demo: Render → bppz-demo → Shell: `python manage.py flush --noinput && python manage.py setup_demo`.
+
+## B. Production with docker compose
+
+Requirements: a Linux server (Ubuntu 24.04 LTS or similar) with Docker, a domain name, ports 80/443 open.
+
+```bash
+git clone <repo> /opt/bppz && cd /opt/bppz
+```
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`: leave `DJANGO_DEBUG` and `DEMO_MODE` unset; set `DJANGO_SECRET_KEY` (50+ random characters),
+`POSTGRES_PASSWORD`, `DJANGO_ALLOWED_HOSTS=pozari.example.mk`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://pozari.example.mk`,
+`ORG_NAME`.
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker compose exec web python manage.py create_admin admin --first-name Име --last-name Презиме
+```
+
+HTTPS in front, e.g. Caddy (gets the certificate automatically), `/etc/caddy/Caddyfile`:
+
+```
+pozari.example.mk {
+    reverse_proxy 127.0.0.1:8000
+    request_body max_size 500MB
+}
+```
+
+Optional extra gate before the login page: Cloudflare Access or a VPN (PLAN.md).
+
+### Backups (required before real data)
+
+`deploy/backup.sh` dumps the database and the scans, encrypts both with GPG and keeps 30 days.
+Run nightly from cron and copy `BACKUP_DIR` to a second location. Test `deploy/restore.sh` monthly on a
+test server. Without a tested restore there is no backup.
+
+```bash
+sudo crontab -e   # 15 2 * * * BACKUP_DIR=/srv/backup BACKUP_PASSPHRASE_FILE=/root/.bppz-backup-pass /opt/bppz/deploy/backup.sh
+```
+
+### Updates
+
+```bash
+cd /opt/bppz && git pull && docker compose up -d --build
+```
+
+Migrations run automatically at start (`deploy/start.sh`).
+
+### Importing the real Access data (go-live)
+
+```bash
+docker compose cp TPPE_Pozari_Data.accdb web:/tmp/
+```
+
+```bash
+docker compose exec web python manage.py import_access_p1 /tmp/TPPE_Pozari_Data.accdb --dry-run
+```
+
+Without `--dry-run` it saves; repeat with `import_access_p2`. Add `--documents-dir` with a copy of the
+Access `Dokumenti` folder to bring the scans.
+
+### Checklist before real data
+
+- [ ] HTTPS works, `http://` redirects to `https://`
+- [ ] `docker compose exec web python manage.py check --deploy` shows only the two HSTS notes
+- [ ] Administrator logged in with 2-step, demo accounts do not exist (`DEMO_MODE` unset)
+- [ ] Nightly backup runs, restore tested once
+- [ ] Data protection officer informed (staff and health data)

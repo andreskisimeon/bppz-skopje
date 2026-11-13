@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  {% if DEMO_MODE %}<div class="bg-amber-300 px-4 py-1.5 text-center text-sm font-medium text-amber-950 print:hidden">ДЕМО верзија за тестирање. Не внесувајте вистински податоци. Податоците може да се избришат во секое време.</div>{% endif %}
   {% if user.is_authenticated and user.is_verified %}
   <header class="bg-red-800 text-white print:hidden">
     <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">

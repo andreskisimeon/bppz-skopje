@@ -1,0 +1,41 @@
+# Open questions for the brigade
+
+Answers change code or settings; until then the system uses the default shown.
+
+## Hosting and go-live
+1. **Where does the real system run?** City/brigade server, or a hosting provider in Macedonia/EU? Who maintains it?
+   *Default: docker compose on any Linux server (docs/DEPLOY.md).*
+2. **Domain**, e.g. a subdomain of the city's domain. *Needed for HTTPS.*
+3. **Demo site:** may I put the demo on Render (free, US/EU cloud, fake data only)? It needs a private GitHub
+   repository and a Render account in the brigade's name. *Ready: render.yaml.*
+4. **Data protection officer** informed before real staff and health (sick leave) data is entered?
+5. **Backups:** where is the second copy kept (other server, NAS, cloud)? Who tests the restore monthly?
+
+## Names and roles
+6. **Official name on screens:** "ТППЕ Скопје" or "БППЗ Скопје"? *Default: ТППЕ Скопје (setting ORG_NAME).*
+7. **Who gets which role?** List of people per role.
+8. **Who may see the reason for sick leave?** *Default: Administrator and Commander only.*
+9. Should **shift leaders** manage absences of all shifts, or only their own? *Default: all shifts.*
+10. Should **Read-only (statistics)** users see the hours matrix? *Default: no, only the schedule.*
+
+## Fire report sheets
+11. Keep the two checks that Access did not have? (P-1: the fire cannot start after the report was received;
+    P-2: 2.1 started ≤ 2.2 discovered ≤ 2.3 reported; P-1 10.V/10.VI area only when "Да".) *Default: yes.*
+12. Are sheet numbers always whole numbers (never "12а")? *Default: whole numbers.*
+13. Code lists for P-2 5.2 експозиција / наклон, 10.1 пасишта, 10.2.1 намена (1–10), 10.2.2 фитоценоза,
+    10.2.4 вид на шумата (1–5): are there official lists? *Default: plain numbers, as in Access (left for later).*
+14. Does the brigade have **real sheets in the Access database** to import at go-live?
+
+## Shift schedule
+15. **Cycle start:** is 01.01.2027 with shift 1 on day duty correct (as in the commander's demo)? For November 2026
+    this gives today's duty shown on the Распоред page. *Wrong anchor = every day shifted.*
+16. **Annual leave on a public holiday:** the demo counts 8 h for every weekday of leave, also on public holidays.
+    By the Law on labour relations, holidays are not leave days. Change it? *Default: as in the demo.*
+17. **Sunday and holiday hours** are counted for the shift that *starts* on that day (a Saturday night shift ending
+    Sunday 07:00 gives no Sunday hours). Is that how payroll counts them? *Default: as in the demo.*
+18. Is the **night hours rule** 8 h (22:00–06:00) per night shift right for payroll? *Default: yes.*
+19. **Holidays list** (from the commander's demo): check it with HR, especially movable dates 2027–2028.
+20. **Real staff list:** who sends it (name, badge number, shift, position, station)? Religion and community are
+    only needed for holidays; store them only with consent?
+21. Is the commander's demo already holding **real absence data**? Its database accepts reads and writes without
+    login and should be closed.

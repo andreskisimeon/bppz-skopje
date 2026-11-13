@@ -1,0 +1,30 @@
+# Render.com blueprint for the TEST / DEMO site (fake data only).
+# Render dashboard > New > Blueprint > pick this repository. Free plan: the site sleeps when
+# unused (first page takes ~1 min) and the free database expires after 30 days.
+services:
+  - type: web
+    name: bppz-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /robots.txt
+    envVars:
+      - key: DEMO_MODE
+        value: "1"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DEMO_PASSWORD
+        generateValue: true
+      - key: PROXY_COUNT
+        value: "1"
+      - key: WEB_WORKERS
+        value: "2"
+      - key: POSTGRES_SSLMODE
+        value: require
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bppz-demo-db
+          property: connectionString
+databases:
+  - name: bppz-demo-db
+    plan: free
+    postgresMajorVersion: "16"

@@ -138,6 +138,12 @@ def setup(request):
     )
 
 
+def is_shared_demo_account(user):
+    from django.conf import settings
+
+    return settings.DEMO_MODE and user.username.startswith("demo-")
+
+
 class PasswordChangeView(auth_views.PasswordChangeView):
     template_name = "accounts/password_change.html"
     success_url = reverse_lazy("core:home")
@@ -147,6 +153,9 @@ class PasswordChangeView(auth_views.PasswordChangeView):
             return redirect("accounts:login")
         if not request.user.is_verified():
             return redirect(next_login_step(request.user))
+        if is_shared_demo_account(request.user):
+            messages.info(request, "Демо сметките се заеднички: лозинката не може да се менува.")
+            return redirect("core:home")
         return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):

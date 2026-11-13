@@ -70,3 +70,5 @@ table.two > tbody > tr > td:first-child, table.two > tr > td:first-child { paddi
 .landscape table.matrix th, .landscape table.matrix td { padding: .5mm .4mm; }
 .landscape table.matrix .name { min-width: 0; }
 @media print { .landscape .page.wide { width: auto; min-height: 0; padding: 0; } }
+
+.demo-mark { position: fixed; top: 40%; left: 0; right: 0; text-align: center; font-size: 110pt; font-weight: bold; color: rgba(220, 38, 38, .12); transform: rotate(-25deg); pointer-events: none; z-index: 10; }

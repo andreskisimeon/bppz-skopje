@@ -3,7 +3,7 @@
 Internal operations system for the Skopje fire brigade: fire report sheets P-1 / P-2
 (replacing the MS Access `TPPE_Pozari` database) and the shift schedule.
 
-Start with [`docs/PLAN.md`](docs/PLAN.md). Current status: **Phase 2 done** (foundation, P-1 and P-2 sheets).
+Start with [`docs/PLAN.md`](docs/PLAN.md). Current status: **Phases 0–4 done**; Phase 5 (go-live) prepared: see `docs/DEPLOY.md`, `docs/DEMO.md`, `docs/UPATSTVO.md` (user guide, Macedonian) and `docs/QUESTIONS.md`.
 
 This repository must stay **private**. Do not commit real fire reports, staff data or scans.
 
@@ -17,6 +17,8 @@ This repository must stay **private**. Do not commit real fire reports, staff da
 | `p1` | Fire report sheet П-1: list and search (year, number, municipality, dates, text, "without document"), new sheet with the next free number, the 7 tabs of the paper form, 7 fixed participant rows, difficulties, print layout like the paper and PDF, import from Access. |
 | `p2` | Fire report sheet П-2 (open spaces): same features as P-1 with its own numbering, the 9 tabs of the paper form and the six fixed-row tables (7.1 = 8 rows, 7.2 = 7, 9.3 = 4, 10.1 = 8, 10.2.3 = 4, 10.2.4 = 8) created with the sheet; rows cannot be added or removed, totals are calculated, never stored. |
 | `dokumenti` | Scans and photos attached to a sheet. Stored under `DOCUMENTS_ROOT` as `<year>/<number>/` for P-1 and `P2/<year>/<number>/` for P-2 (same layout as Access), outside the web root, and served only to logged-in users with permission. PDF, JPG, PNG and TIFF only, content checked. |
+| `statistika` | The 19 Access queries as screens (year filter, totals) with Excel export. |
+| `smeni` | Shift schedule: 4 shifts, 12 h day/night cycle, employees, absences (ГО, Б, ПО), holidays per religion/community, monthly hours matrix with print, PDF and Excel. Same calculation as the commander's demo (verified against its code). |
 | `core` | Home page, security headers (CSP, no indexing, no caching), `robots.txt`, admin site that also needs 2-step. |
 
 Security settings: account (username + IP) locked for 30 min after 5 wrong passwords,
@@ -104,6 +106,12 @@ saving; `--documents-dir` points at a copy of the Access `Dokumenti` folder to b
 | Администратор | view, add, change, print, **delete** | view, add, **delete** |
 | Командир, Раководител на смена, Внесувач на податоци | view, add, change, print | view, add |
 | Само читање (статистика) | view, print | view |
+
+## Demo and deployment
+
+- Demo with fake data: `DEMO_MODE=1` + `manage.py setup_demo` (5 demo accounts, one per role). See `docs/DEMO.md`.
+- Docker image (`Dockerfile`), `docker-compose.yml` for a server, `render.yaml` for a free test site, backup and
+  restore scripts in `deploy/`. See `docs/DEPLOY.md`.
 
 ## Production notes
 

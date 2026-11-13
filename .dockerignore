@@ -1,0 +1,15 @@
+.git
+.venv
+node_modules
+__pycache__
+*.pyc
+.env
+Dokumenti
+media
+staticfiles
+*.zip
+reference/commander-demo
+analysis/*.sql
+analysis/*.csv
+reference/access-tppe/App
+reference/access-tppe/Obrasci

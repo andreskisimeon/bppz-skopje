@@ -9,7 +9,7 @@
 <body>
 {% if not pdf %}<div class="toolbar"><button type="button" data-print>Печати</button> <a href="{% url 'p1:pdf' s.pk %}">PDF</a> <a href="{% url 'p1:uredi' s.pk %}">Назад кон листот</a></div>{% endif %}
 
-<div class="page">
+{% if DEMO_MODE %}<div class="demo-mark">ДЕМО</div>{% endif %}<div class="page">
   <header class="head">
     <div class="org">ГРАД СКОПЈЕ<br>ТЕРИТОРИЈАЛНА ПРОТИВ ПОЖАРНА ЕДИНИЦА НА ГРАД СКОПЈЕ<br>БРИГАДА ЗА ПРОТИВ ПОЖАРНА ЗАШТИТА НА ГРАД СКОПЈЕ</div>
     <div class="kind">(за објекти)</div>

@@ -35,6 +35,13 @@ SECRET_KEY = env("DJANGO_SECRET_KEY", "dev-only-insecure-key" if DEBUG else None
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1" if DEBUG else "")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
+# Hosting platforms that publish the public host name (Render).
+if env("RENDER_EXTERNAL_HOSTNAME"):
+    ALLOWED_HOSTS.append(env("RENDER_EXTERNAL_HOSTNAME"))
+    CSRF_TRUSTED_ORIGINS.append(f"https://{env('RENDER_EXTERNAL_HOSTNAME')}")
+
+# Demo installation: banner on every page, demo accounts, no real data (see docs/DEMO.md).
+DEMO_MODE = env_bool("DEMO_MODE")
 
 # Name shown on screens. Still to be decided by the brigade (PLAN.md, decision 4).
 ORG_NAME = env("ORG_NAME", "ТППЕ Скопје")
@@ -99,14 +106,29 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
+def _database():
+    url = env("DATABASE_URL")
+    if url:  # postgres://user:password@host:port/name (hosting platforms)
+        from urllib.parse import unquote, urlparse
+
+        u = urlparse(url)
+        return {
+            "NAME": u.path.lstrip("/"), "USER": unquote(u.username or ""), "PASSWORD": unquote(u.password or ""),
+            "HOST": u.hostname or "", "PORT": str(u.port or 5432),
+        }
+    return {
         "NAME": env("POSTGRES_DB", "bppz"),
         "USER": env("POSTGRES_USER", "bppz"),
         "PASSWORD": env("POSTGRES_PASSWORD", "bppz-dev" if DEBUG else None, required=True),
         "HOST": env("POSTGRES_HOST", "localhost"),
         "PORT": env("POSTGRES_PORT", "5432"),
+    }
+
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        **_database(),
         "CONN_MAX_AGE": 60,
         "OPTIONS": {"sslmode": env("POSTGRES_SSLMODE", "prefer")},
     }

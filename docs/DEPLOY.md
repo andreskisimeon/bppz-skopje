@@ -20,16 +20,18 @@ on each redeploy. Fine for testing, not for real data.
 ### Move the demo database to Neon (do this before testers enter data)
 
 Render's free database expires 30 days after it was created and is deleted 14 days later. Neon's free database
-does not expire. Data entered by testers stays in the old database (the free plan has no shell to copy it);
-the demo data itself is recreated automatically.
+does not expire. On the first start with Neon the site copies everything from the Render database into Neon by
+itself (sheets, users, audit log; see `deploy/copy_db.sh`). It copies only while Neon is still empty, so later
+restarts never overwrite Neon. Scanned documents are not in the database and are not copied.
 
 1. Create a free account at neon.tech and a project (region: Europe, e.g. Frankfurt). Postgres 16 or newer.
 2. In Neon → **Connect**, choose the **direct** connection (turn "Connection pooling" off) and copy the string
    `postgresql://...@ep-....neon.tech/neondb?sslmode=require`.
 3. Render → bppz-demo → **Environment** → **Add environment variable**: key `EXTERNAL_DATABASE_URL`, value = that
    string → **Save, rebuild and deploy**.
-4. When the site is up again, log in (the demo accounts are recreated). The Render database `bppz-demo-db` is then
-   unused and can be deleted, or left to expire.
+4. In Render → bppz-demo → **Logs**, look for `copy_db: done.` Then log in and check that the sheets are there.
+   Only after that delete the Render database `bppz-demo-db` (or let it expire). If the log says
+   `copy FAILED`, the site runs on Neon with fresh demo data and the old data is still in Render.
 
 Reset the demo: Render → bppz-demo → Shell: `python manage.py flush --noinput && python manage.py setup_demo`.
 

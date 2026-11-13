@@ -1,6 +1,7 @@
 #!/bin/sh
 # Container start: apply migrations (and demo data in a demo installation), then serve.
 set -e
+sh deploy/copy_db.sh
 python manage.py migrate --noinput
 python manage.py import_codebooks
 if [ "$DEMO_MODE" = "1" ]; then

@@ -41,6 +41,21 @@
     f.addEventListener("submit", function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
   });
 
+  // Live "вкупно" row for the fixed-row tables.
+  document.querySelectorAll("table[data-totals]").forEach(function (table) {
+    function recalc() {
+      table.querySelectorAll("[data-total]").forEach(function (cell) {
+        var col = cell.dataset.total, sum = 0;
+        table.querySelectorAll('tbody td[data-col="' + col + '"] input').forEach(function (i) {
+          var v = parseFloat((i.value || "").replace(",", "."));
+          if (!isNaN(v)) sum += v;
+        });
+        cell.textContent = (Math.round(sum * 100) / 100).toLocaleString("mk-MK");
+      });
+    }
+    table.addEventListener("input", recalc);
+  });
+
   // Warn before leaving with unsaved changes.
   var form = document.getElementById("sheet-form");
   if (form) {

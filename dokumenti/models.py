@@ -21,7 +21,10 @@ class Dokument(models.Model):
         "p1.Pozar", verbose_name="лист П-1", on_delete=models.CASCADE, null=True, blank=True,
         related_name="dokumenti", db_column="pozarid",
     )
-    # A P-2 foreign key is added in phase 2; the check below then becomes "exactly one".
+    pozar2 = models.ForeignKey(
+        "p2.Pozar2", verbose_name="лист П-2", on_delete=models.CASCADE, null=True, blank=True,
+        related_name="dokumenti", db_column="p2id",
+    )
     tip = models.ForeignKey(
         TipDokument, verbose_name="вид", on_delete=models.PROTECT, null=True, blank=True,
         db_column="tipdokumentsifra", related_name="+",
@@ -43,7 +46,11 @@ class Dokument(models.Model):
         verbose_name_plural = "документи"
         ordering = ["created_at", "id"]
         constraints = [
-            models.CheckConstraint(condition=Q(pozar__isnull=False), name="dokument_belongs_to_sheet"),
+            models.CheckConstraint(
+                condition=Q(pozar__isnull=False, pozar2__isnull=True) | Q(pozar__isnull=True, pozar2__isnull=False),
+                name="dokument_exactly_one_sheet",
+                violation_error_message="Документот мора да припаѓа на точно еден лист (П-1 или П-2).",
+            ),
         ]
 
     def __str__(self):
@@ -51,7 +58,16 @@ class Dokument(models.Model):
 
     @property
     def sheet(self):
-        return self.pozar
+        return self.pozar or self.pozar2
+
+    @property
+    def sheet_app(self):
+        return "p1" if self.pozar_id else "p2"
+
+    def sheet_url(self):
+        from django.urls import reverse
+
+        return reverse(f"{self.sheet_app}:uredi", args=[self.sheet.pk])
 
     @property
     def is_image(self):

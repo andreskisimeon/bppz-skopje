@@ -9,6 +9,7 @@ urlpatterns = [
     path("", include("core.urls")),
     path("sifrarnici/", include("codebooks.urls")),
     path("p1/", include("p1.urls")),
+    path("p2/", include("p2.urls")),
     path("dokumenti/", include("dokumenti.urls")),
     path("admin/", admin.site.urls),
 ]

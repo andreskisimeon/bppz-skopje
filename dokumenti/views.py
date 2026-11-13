@@ -2,7 +2,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
-from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from audit.log import log
@@ -13,7 +12,8 @@ from .models import Dokument
 
 
 def _can_see(user, doc):
-    return user.has_perm("dokumenti.view_dokument") and user.has_perm("p1.view_pozar")
+    sheet_perm = "p1.view_pozar" if doc.pozar_id else "p2.view_pozar2"
+    return user.has_perm("dokumenti.view_dokument") and user.has_perm(sheet_perm)
 
 
 @login_required
@@ -40,9 +40,8 @@ def otvori(request, pk):
 @require_POST
 def izbrisi(request, pk):
     doc = get_object_or_404(Dokument, pk=pk)
-    sheet = doc.sheet
     rel = doc.pateka
     doc.delete()
     storage.absolute(rel).unlink(missing_ok=True)
     messages.success(request, f"Избришан е документот „{doc.ime_datoteka}“.")
-    return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#t7")
+    return redirect(f"{doc.sheet_url()}#{'t7' if doc.pozar_id else 't9'}")

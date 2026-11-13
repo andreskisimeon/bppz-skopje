@@ -1,26 +1,28 @@
 from datetime import datetime, time
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from audit.log import log
+from core.pdf import render_pdf
 from audit.models import AuditEntry
 from codebooks.models import Opstina
 from dokumenti import storage
-from dokumenti.models import SCAN_P1, Dokument
+from dokumenti.models import SCAN_P1
 
-from .forms import DokumentUploadForm, PozarForm, ucesnik_formset
+from dokumenti.forms import DokumentUploadForm
+from dokumenti.upload import handle_upload
+
+from .forms import PozarForm, ucesnik_formset
 from .layout import TABS, tab_of_field
 from .models import Pozar
 
@@ -107,6 +109,7 @@ def _render_form(request, form, formset, sheet, read_only):
         "read_only": read_only,
         "documents": documents,
         "upload_form": DokumentUploadForm(default_tip=SCAN_P1),
+        "upload_url": reverse("p1:dokumenti", args=[sheet.pk]) if sheet.pk else "",
         "can_upload": request.user.has_perm("dokumenti.add_dokument"),
         "can_delete_doc": request.user.has_perm("dokumenti.delete_dokument"),
     })
@@ -226,61 +229,11 @@ def pdf(request, pk):
     return response
 
 
-def render_pdf(template, context, request):
-    """
-    HTML print layout -> PDF. The print CSS is inlined and every external URL is
-    refused, so the PDF renderer never reads files or the network.
-    """
-    import weasyprint
-    from django.contrib.staticfiles import finders
-
-    with open(finders.find("css/print.css"), encoding="utf-8") as fh:
-        css = fh.read()
-    html = render_to_string(template, {**context, "pdf": True, "print_css": css}, request=request)
-
-    def refuse(url, *args, **kwargs):
-        raise ValueError(f"External resource blocked in PDF: {url}")
-
-    return weasyprint.HTML(string=html, url_fetcher=refuse).write_pdf()
-
-
 @login_required
 @permission_required("dokumenti.add_dokument", raise_exception=True)
 @require_POST
 def dodadi_dokumenti(request, pk):
     sheet = get_object_or_404(Pozar, pk=pk)
     form = DokumentUploadForm(request.POST, request.FILES, default_tip=SCAN_P1)
-    back = f"{reverse('p1:uredi', args=[sheet.pk])}#t7"
-    if not form.is_valid():
-        for errors in form.errors.values():
-            for e in errors:
-                messages.error(request, e)
-        return redirect(back)
-    files = form.cleaned_data["datoteki"]
-    if len(files) > settings.DOCUMENT_MAX_FILES:
-        messages.error(request, f"Најмногу {settings.DOCUMENT_MAX_FILES} датотеки одеднаш.")
-        return redirect(back)
-    try:
-        checked = [(f, storage.validate_upload(f)) for f in files]
-    except ValidationError as exc:
-        for m in exc.messages:
-            messages.error(request, m)
-        return redirect(back)
-    folder = storage.folder_for("", sheet.godina, sheet.reden_broj)
-    saved = []
-    try:
-        with transaction.atomic():
-            for upload, content_type in checked:
-                rel, size, digest = storage.save(upload, folder)
-                saved.append(rel)
-                Dokument.objects.create(
-                    pozar=sheet, tip=form.cleaned_data["tip"], opis=form.cleaned_data["opis"],
-                    ime_datoteka=rel.rsplit("/", 1)[-1], pateka=rel, golemina=size,
-                    content_type=content_type, sha256=digest, created_by=request.user,
-                )
-    except Exception:
-        for rel in saved:  # keep disk and database in step
-            storage.absolute(rel).unlink(missing_ok=True)
-        raise
-    messages.success(request, f"Додадени датотеки: {len(saved)}")
-    return redirect(back)
+    handle_upload(request, form, sheet, "pozar", "")
+    return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#t7")

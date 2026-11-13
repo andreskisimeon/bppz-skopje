@@ -37,3 +37,26 @@ table.grid tr.sum td { font-weight: bold; }
   .page { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; page-break-after: always; }
   .page:last-child { page-break-after: auto; }
 }
+
+/* P-2: labelled rows and small tables */
+.p2 h2 { font-size: 9pt; margin: 2.5mm 0 1mm; }
+.p2 h2 .plain { font-weight: normal; }
+.p2 .sub { margin: 3mm 0 1.5mm; font-weight: bold; }
+table.kv { width: 100%; border-collapse: collapse; margin-bottom: 1mm; }
+table.kv td { border-bottom: 1px dotted #777; padding: .9mm 1.5mm; vertical-align: top; }
+table.kv td.box, .boxinline { width: 12mm; text-align: center; font-family: "DejaVu Sans Mono", monospace; border: 1px solid #000; }
+.boxinline { display: inline-block; min-width: 10mm; padding: 0 1mm; font-weight: normal; }
+table.two { width: 100%; border-collapse: collapse; }
+table.two > tbody > tr > td, table.two > tr > td { width: 50%; vertical-align: top; padding: 0; }
+table.two > tbody > tr > td:first-child, table.two > tr > td:first-child { padding-right: 3mm; }
+.p2 { font-size: 8.5pt; }
+.p2 table.grid { margin-bottom: 1.5mm; font-size: 8pt; }
+.p2 table.grid th, .p2 table.grid td { padding: .5mm 1.5mm; }
+.p2 table.kv td { padding: .6mm 1.5mm; }
+.p2 .head { margin-bottom: 3mm; }
+.p2 h1 { margin: 3mm 0 1mm; }
+.p2 .sign { margin-top: 5mm; }
+.p2 .sign div { gap: 4mm; }
+.p2 table.grid td { text-align: right; }
+.p2 table.grid td.l, .p2 table.grid th.l { text-align: left; }
+.total-line { margin: 1mm 0 2mm; }

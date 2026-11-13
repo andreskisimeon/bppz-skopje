@@ -35,20 +35,43 @@ Not done in Phase 0: no hosted test server (hosting is still an open decision); 
 - Two people editing the same sheet: the second save is refused with a message (no silent overwrite).
 - 76 tests pass.
 
-## For Phase 2 (P-2)
+## Phase 2 (P-2), done 2026-11-13
+
+- App `p2`: `tbl_pozar2` and the six fixed-row tables with the Access names. `p2.models.GRIDS` describes each
+  table (row keys from the codebooks, value columns, which columns get a total) and drives the form, the
+  print layout and row creation, like Access `P2KreirajRedovi`.
+- Database constraints: unique year + number (own numbering, separate from P-1), section-2 times in order,
+  altitude "до" >= "од", drops only for aircraft/helicopters (codes 6, 7), percentages 0–100, hour 0–24,
+  намена 1–10, вид 1–5, no negative values, each table row once per sheet.
+  Added beyond Access, as on P-1: 2.1 настанување <= 2.2 откривање <= 2.3 пријавување.
+- `dokumenti.Dokument` belongs to exactly one P-1 or P-2 sheet (DB check); P-2 files in `P2/<year>/<no>/`.
+- Shared code: `core/sheetforms.py` (codebook fields, time-order check), `core/pdf.py`, `dokumenti/upload.py`,
+  `templates/dokumenti/_blok.html`, `static/js/p1.js` (tabs, live totals).
+- Checklist items on the web (browser run against the DEMO data): 5 sheet 1 has 9 tabs, rows 8/7/4/8/4/8, no
+  add/delete: PASS. 6 new sheet gets number 4, all six tables filled after save, values kept: PASS.
+  7 drops = 2 on tractors refused in Macedonian: PASS. 8 liquidation before localisation refused: PASS.
+  9 print + PDF of sheet 1 (2 A4 pages) shows 15,50 ha, 850 and blocks 7.1, 7.2, 9.3, 10.2.3, 10.2.4: PASS.
+  P-2 scan to `Dokumenti/P2/2026/1/` with type "Скениран лист П-2": PASS.
+- The DEMO import already reproduces checklist item 12 for P-2 (overview values; 66 professional firefighters,
+  12 special vehicles, 2 helicopters with 42 drops) in the tests; the statistics screens are Phase 3.
+- 102 tests pass.
+
+## Open: P-2 code lists
 
 - Paper form photos are now in `reference/access-tppe/Obrasci/` (blank forms, 2 pages each). All 43 codebooks
   were checked against them and match. Units printed on paper: P-1 damage in denars; P-2 9.3 losses in
   **thousands** of denars ("x 1.000 ден"), areas in ha; P-2 times have month/day/hour/min but no year.
 - P-2 fields that take a code but have no labels on paper or codebook in Access: 4.5 Намера / 4.6 Неутврдено
   (Да/Не in Access), 5.2 експозиција and наклон, 10.1 пасишта type, 10.2.1 намена на шумата (1–10),
-  10.2.2 фитоценоза, 10.2.4 вид на шумата (1–5). Ask the brigade for the code lists before Phase 2.
-- Add `p2` app with `tbl_pozar2` + the six fixed-row tables; numbering separate from P-1.
-- `dokumenti.Dokument`: add the P-2 foreign key and change the check constraint to "exactly one of P-1 / P-2";
-  P-2 files go to `DOCUMENTS_ROOT/P2/<year>/<no>/`, default type 6 "Скениран лист П-2".
-- Reuse `p1/forms.py` patterns (codebook fields, fixed-row formsets), `static/js/p1.js` (tabs), `static/css/print.css`
-  and `p1.views.render_pdf`.
-- Add P-2 permissions to `accounts/roles.py`.
-- Still needed from the brigade: the code lists for the P-2 fields listed in this section, decisions at the end of PLAN.md.
+  10.2.2 фитоценоза, 10.2.4 вид на шумата (1–5). Ask the brigade for the code lists.
+  Left for later (user decision 2026-11-13); they stay plain numbers with the Access ranges.
+
+## For Phase 3 (statistics)
+
+- The 19 Access queries are in `reference/access-tppe/Source/build_fe.py` (full SQL; `analysis/access_queries.sql`
+  drops the JOINs). Build each as a screen + Excel export; expected values in checklist item 12 of
+  `reference/access-tppe/README_HANDOFF.md`.
+- "Листови без документ" already exists as a filter on both lists (checklist item 13).
+- Still needed from the brigade: decisions at the end of PLAN.md.
 - Environment: PostgreSQL is pre-installed but stopped (`pg_ctlcluster 16 main start`); create the role/DB per README.
   `mdbtools` is not installed in a fresh container (`apt-get install mdbtools`).

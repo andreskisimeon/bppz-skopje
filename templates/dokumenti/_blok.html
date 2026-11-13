@@ -1,0 +1,29 @@
+{# Separate form (forms cannot be nested); moved into tab 7 by p1.js, shown below without JavaScript. #}
+<div id="dokumenti-blok" class="card mt-6">
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Датотека</th><th class="w-48">Вид</th><th class="hidden md:table-cell">Опис</th><th class="w-40 hidden sm:table-cell">Внесено</th>{% if can_delete_doc %}<th class="w-20"></th>{% endif %}</tr></thead>
+    <tbody>
+    {% for d in documents %}
+      <tr>
+        <td><a class="link" href="{% url 'dokumenti:otvori' d.pk %}" target="_blank" rel="noopener">{{ d.ime_datoteka }}</a> <span class="text-xs text-slate-500">{{ d.golemina|filesizeformat }}</span></td>
+        <td>{{ d.tip.naziv|default:"—" }}</td>
+        <td class="hidden md:table-cell">{{ d.opis|default:"—" }}</td>
+        <td class="hidden sm:table-cell text-xs text-slate-600">{{ d.created_at|date:"d.m.Y H:i" }}<br>{{ d.created_by|default:"" }}</td>
+        {% if can_delete_doc %}<td><form method="post" action="{% url 'dokumenti:izbrisi' d.pk %}" data-confirm="Да се избрише документот „{{ d.ime_datoteka }}“?">{% csrf_token %}<button class="text-sm text-red-700 hover:underline">Избриши</button></form></td>{% endif %}
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="text-amber-700">Листот нема документ.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if can_upload %}
+  <form method="post" action="{{ upload_url }}" enctype="multipart/form-data" class="mt-4 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-3">{% csrf_token %}
+    <label class="block sm:col-span-3"><span class="label">Додади датотека(и)… (PDF, JPG, PNG, TIFF, до 25 MB)</span>{{ upload_form.datoteki }}</label>
+    <label class="block"><span class="label">{{ upload_form.tip.label }}</span>{{ upload_form.tip }}</label>
+    <label class="block"><span class="label">{{ upload_form.opis.label }}</span>{{ upload_form.opis }}</label>
+    <div class="flex items-end"><button class="btn">Прикачи</button></div>
+  </form>
+  {% endif %}
+</div>

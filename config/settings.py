@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "audit",
     "codebooks",
     "p1",
+    "p2",
     "dokumenti",
 ]
 

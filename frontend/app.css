@@ -31,5 +31,7 @@
   .choice input { @apply accent-red-800; }
   .has-error .input { @apply border-red-500; }
   .input:disabled, .input[disabled] { @apply bg-slate-50 text-slate-700; }
+  .input-cell { @apply w-24 px-2 py-1 text-right; }
+  .grid-table td { @apply py-1; }
   .qr svg { @apply h-auto w-full; }
 }

@@ -27,3 +27,42 @@ def broj(value, decimals=0):
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return number_format(value, decimal_pos=None if isinstance(value, int) else int(decimals or 2), force_grouping=True)
+
+
+@register.filter
+def bound(form, name):
+    return form[name]
+
+
+@register.filter
+def errors_of(form, name):
+    return form[name].errors
+
+
+@register.filter
+def label_of(form, name):
+    return form[name].label
+
+
+ZEMJ = ["drz_pov", "drz_kol", "priv_pov", "priv_kol", "drug_pov", "drug_kol"]
+SUMA = ["g1_drz", "g1_priv", "g2_drz", "g2_priv", "g3_drz", "g3_priv"]
+
+
+@register.filter
+def zemj_values(row):
+    return [getattr(row, n) for n in ZEMJ]
+
+
+@register.filter
+def suma_values(row):
+    return [getattr(row, n) for n in SUMA]
+
+
+@register.filter
+def grid_totals(block):
+    return [block["totals"].get(n, 0) for n in block["grid"].values]
+
+
+@register.filter
+def suma_totals(totals):
+    return [totals.get(n, 0) for n in SUMA]

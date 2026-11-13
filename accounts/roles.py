@@ -21,9 +21,13 @@ def _codebook_perms(*actions):
     return [f"codebooks.{action}_{m._meta.model_name}" for m in CODEBOOK_MODELS for action in actions]
 
 
-P1_READ = ["p1.view_pozar", "p1.print_pozar", "dokumenti.view_dokument"]
-P1_WRITE = P1_READ + ["p1.add_pozar", "p1.change_pozar", "dokumenti.add_dokument"]
-P1_ALL = P1_WRITE + ["p1.delete_pozar", "dokumenti.delete_dokument"]
+SHEETS_READ = [
+    "p1.view_pozar", "p1.print_pozar", "p2.view_pozar2", "p2.print_pozar2", "dokumenti.view_dokument",
+]
+SHEETS_WRITE = SHEETS_READ + [
+    "p1.add_pozar", "p1.change_pozar", "p2.add_pozar2", "p2.change_pozar2", "dokumenti.add_dokument",
+]
+SHEETS_ALL = SHEETS_WRITE + ["p1.delete_pozar", "p2.delete_pozar2", "dokumenti.delete_dokument"]
 
 
 def role_definitions():
@@ -31,7 +35,7 @@ def role_definitions():
     return {
         ADMINISTRATOR: (
             _codebook_perms("view", "add", "change", "delete")
-            + P1_ALL
+            + SHEETS_ALL
             + [
                 "accounts.view_user",
                 "accounts.add_user",
@@ -40,10 +44,10 @@ def role_definitions():
                 "audit.view_auditentry",
             ]
         ),
-        COMMANDER: view_codebooks + P1_WRITE + ["audit.view_auditentry"],
-        SHIFT_LEADER: view_codebooks + P1_WRITE,
-        DATA_ENTRY: view_codebooks + P1_WRITE,
-        READ_ONLY: view_codebooks + P1_READ,
+        COMMANDER: view_codebooks + SHEETS_WRITE + ["audit.view_auditentry"],
+        SHIFT_LEADER: view_codebooks + SHEETS_WRITE,
+        DATA_ENTRY: view_codebooks + SHEETS_WRITE,
+        READ_ONLY: view_codebooks + SHEETS_READ,
     }
 
 

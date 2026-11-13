@@ -1,6 +1,6 @@
 # Fire brigade operations system: plan
 
-Status: draft 1 (2026-11-13). Phases 0 and 1 done 2026-11-13 (see README). To be reviewed by the commander and the IT administrator.
+Status: draft 1 (2026-11-13). Phases 0, 1 and 2 done 2026-11-13 (see README). To be reviewed by the commander and the IT administrator.
 
 ## Goal
 

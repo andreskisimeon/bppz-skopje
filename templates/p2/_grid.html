@@ -1,0 +1,27 @@
+{% load p1_print %}
+<h3 class="section-title">{{ grid.title }}</h3>
+{{ fs.management_form }}
+{% for e in fs.non_form_errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+<div class="overflow-x-auto">
+<table class="table grid-table" data-totals>
+  <thead><tr>
+    {% for h in grid.key_headers %}<th>{{ h|capfirst }}</th>{% endfor %}
+    {% for h in grid.headers %}<th class="text-right">{{ h|capfirst }}</th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for f in fs %}
+    <tr>
+      {% for key in f.row_keys %}<td class="whitespace-nowrap">{% if forloop.first %}{{ f.id }}{% for h in f.hidden_fields %}{% if h.name != "id" %}{{ h }}{% endif %}{% endfor %}{% endif %}{{ key.naziv }}</td>{% endfor %}
+      {% for c in grid.values %}<td class="text-right" {% if c in grid.totals %}data-col="{{ forloop.counter }}"{% endif %}>{{ f|bound:c }}{% for e in f|errors_of:c %}<p class="field-error">{{ e }}</p>{% endfor %}</td>{% endfor %}
+    </tr>
+    {% for e in f.non_field_errors %}<tr><td colspan="99" class="field-error">{{ e }}</td></tr>{% endfor %}
+  {% endfor %}
+  </tbody>
+  {% if grid.totals %}
+  <tfoot><tr class="font-semibold">
+    <td colspan="{{ grid.keys|length }}">Вкупно</td>
+    {% for t in fs.column_totals %}<td class="text-right tabular-nums" {% if t is not None %}data-total="{{ forloop.counter }}"{% endif %}>{% if t is not None %}{{ t|broj:2 }}{% endif %}</td>{% endfor %}
+  </tr></tfoot>
+  {% endif %}
+</table>
+</div>

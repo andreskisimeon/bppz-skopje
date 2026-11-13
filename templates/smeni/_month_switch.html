@@ -1,0 +1,5 @@
+<div class="flex items-center gap-2 text-sm">
+  <a class="btn-secondary px-3" href="?godina={{ prev.0 }}&mesec={{ prev.1 }}{% if smena %}&smena={{ smena.broj|default:smena }}{% endif %}" aria-label="Претходен месец">←</a>
+  <span class="min-w-36 text-center font-semibold capitalize">{{ month_name }} {{ y }}</span>
+  <a class="btn-secondary px-3" href="?godina={{ nxt.0 }}&mesec={{ nxt.1 }}{% if smena %}&smena={{ smena.broj|default:smena }}{% endif %}" aria-label="Следен месец">→</a>
+</div>

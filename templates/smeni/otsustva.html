@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Отсуства · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-semibold">Распоред на смени</h1>
+{% include "smeni/_nav.html" %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <form method="get" class="flex flex-wrap items-end gap-2">
+    <label class="block"><span class="label">Смена</span><select name="smena" class="input w-40"><option value="">сите</option>{% for s in smeni %}<option value="{{ s.broj }}" {% if s.broj == smena %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <label class="block"><span class="label">Вид</span><select name="vid" class="input w-48"><option value="">сите</option><option value="GO" {% if vid == 'GO' %}selected{% endif %}>Годишен одмор</option><option value="B" {% if vid == 'B' %}selected{% endif %}>Боледување</option><option value="PO" {% if vid == 'PO' %}selected{% endif %}>Платено отсуство</option></select></label>
+    <label class="block"><span class="label">Вработен</span><input name="q" value="{{ q }}" class="input w-48"></label>
+    <button class="btn-secondary">Најди</button>
+  </form>
+  {% if perms.smeni.add_otsustvo %}<a class="btn" href="{% url 'smeni:otsustvo_novo' %}">Ново отсуство</a>{% endif %}
+</div>
+<div class="mt-4 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<table class="table">
+  <thead><tr><th class="w-14">Вид</th><th>Вработен</th><th class="w-16">Смена</th><th class="w-44">Период</th><th class="w-28 text-right">Раб. денови / ч</th><th class="hidden md:table-cell">Основ / забелешка</th>{% if perms.smeni.change_otsustvo %}<th class="w-16"></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td><span class="pill pill-{{ r.o.vid|lower }}">{{ r.o.kratko }}</span></td><td>{{ r.o.vraboten.prezime }} {{ r.o.vraboten.ime }} <span class="text-xs text-slate-500">{{ r.o.vraboten.sluzben_broj }}</span></td>
+      <td>{{ r.o.vraboten.smena_id }}</td><td class="tabular-nums">{{ r.o.od|date:"d.m.Y" }} – {{ r.o.do|date:"d.m.Y" }}</td>
+      <td class="text-right tabular-nums">{{ r.denovi }} / {% widthratio r.denovi 1 8 %}</td><td class="hidden text-sm md:table-cell">{{ r.note|default:"—" }}</td>
+      {% if perms.smeni.change_otsustvo %}<td><a class="link text-sm" href="{% url 'smeni:otsustvo_uredi' r.o.pk %}">Уреди</a></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="7" class="text-slate-500">Нема внесени отсуства.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.paginator.num_pages > 1 %}<nav class="mt-4 flex gap-3 text-sm">{% if page.has_previous %}<a class="link" href="?{{ query }}&page={{ page.previous_page_number }}">← Претходна</a>{% endif %}<span class="text-slate-500">Страна {{ page.number }} од {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="link" href="?{{ query }}&page={{ page.next_page_number }}">Следна →</a>{% endif %}</nav>{% endif %}
+{% endblock %}

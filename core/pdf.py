@@ -9,8 +9,10 @@ def render_pdf(template, context, request):
     import weasyprint
     from django.contrib.staticfiles import finders
 
-    with open(finders.find("css/print.css"), encoding="utf-8") as fh:
-        css = fh.read()
+    css = ""
+    for name in ("css/print.css", "css/matrix.css"):
+        with open(finders.find(name), encoding="utf-8") as fh:
+            css += fh.read() + "\n"
     html = render_to_string(template, {**context, "pdf": True, "print_css": css}, request=request)
 
     def refuse(url, *args, **kwargs):

@@ -1,0 +1,28 @@
+<table class="matrix">
+  <thead>
+    <tr>
+      <th class="l">Бр.</th><th class="l name">Презиме и име</th>
+      {% for d in days %}<th class="{% if d.p.date.weekday == 6 %}sun{% endif %}{% if d.hol %} hol{% endif %}">{{ d.p.date.day }}<br><span class="wd">{{ d.wd|slice:":2" }}</span></th>{% endfor %}
+      <th title="Одработени часови">Одр.</th><th title="Ноќни часови 22–06">Ноќ.</th><th title="Часови во недела">Нед.</th><th title="Часови на празник">Праз.</th>
+      <th>ГО</th><th>Б</th><th>ПО</th><th>Вк.</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in rep.rows %}
+    <tr>
+      <td class="l">{{ forloop.counter }}</td>
+      <td class="l name">{{ r.employee.prezime }} {{ r.employee.ime }}{% if not pdf %} <span class="badge">{{ r.employee.sluzben_broj }}</span>{% endif %}</td>
+      {% for c in r.cells %}<td class="{{ c.1 }}" title="{{ c.2 }}">{{ c.0 }}</td>{% endfor %}
+      <td>{{ r.worked }}</td><td>{{ r.night }}</td><td>{{ r.sunday }}</td><td>{{ r.holiday }}</td>
+      <td>{{ r.vacation }}</td><td>{{ r.sick }}</td><td>{{ r.paid }}</td><td class="tot">{{ r.total }}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="99" class="l">Нема активни вработени во оваа смена.</td></tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr>
+    <td class="l" colspan="2">Вкупно смена</td>{% for d in days %}<td></td>{% endfor %}
+    <td>{{ rep.totals.worked }}</td><td>{{ rep.totals.night }}</td><td>{{ rep.totals.sunday }}</td><td>{{ rep.totals.holiday }}</td>
+    <td>{{ rep.totals.vacation }}</td><td>{{ rep.totals.sick }}</td><td>{{ rep.totals.paid }}</td><td class="tot">{{ rep.totals.total }}</td>
+  </tr></tfoot>
+</table>

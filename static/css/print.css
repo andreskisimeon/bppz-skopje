@@ -1,5 +1,7 @@
 /* Print layout of the paper sheets P-1 / P-2 (A4). Hand-written, not Tailwind. */
 @page { size: A4; margin: 12mm 12mm 14mm 14mm; }
+@page wide { size: A4 landscape; margin: 7mm; }
+.landscape .page { page: wide; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: "DejaVu Sans", Arial, sans-serif; font-size: 9.5pt; color: #000; background: #e5e7eb; }
 .toolbar { position: sticky; top: 0; padding: 8px 16px; background: #1e293b; color: #fff; font-family: system-ui, sans-serif; font-size: 14px; }
@@ -60,3 +62,11 @@ table.two > tbody > tr > td:first-child, table.two > tr > td:first-child { paddi
 .p2 table.grid td { text-align: right; }
 .p2 table.grid td.l, .p2 table.grid th.l { text-align: left; }
 .total-line { margin: 1mm 0 2mm; }
+
+.landscape .page.wide { width: 297mm; min-height: 210mm; padding: 8mm; }
+.landscape h1.left { text-align: left; font-size: 11pt; font-weight: bold; margin: 3mm 0 1mm; }
+.landscape .legend { font-size: 7.5pt; margin: 0 0 2mm; }
+.landscape table.matrix { font-size: 6.6pt; }
+.landscape table.matrix th, .landscape table.matrix td { padding: .5mm .4mm; }
+.landscape table.matrix .name { min-width: 0; }
+@media print { .landscape .page.wide { width: auto; min-height: 0; padding: 0; } }

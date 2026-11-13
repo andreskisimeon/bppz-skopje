@@ -1,0 +1,54 @@
+from django import forms
+
+from .models import Otsustvo, Vraboten
+
+
+class VrabotenForm(forms.ModelForm):
+    class Meta:
+        model = Vraboten
+        fields = ["sluzben_broj", "ime", "prezime", "smena", "rabotno_mesto", "stanica", "telefon",
+                  "veroispoved", "nacionalnost", "redosled", "aktiven"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name, f in self.fields.items():
+            if not isinstance(f.widget, forms.CheckboxInput):
+                f.widget.attrs.setdefault("class", "input")
+            f.label = f.label[:1].upper() + f.label[1:]
+
+
+class OtsustvoForm(forms.ModelForm):
+    class Meta:
+        model = Otsustvo
+        fields = ["vraboten", "vid", "od", "do", "zabeleska"]
+        widgets = {
+            "od": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "do": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, show_sick_note=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["vraboten"].queryset = Vraboten.objects.filter(aktiven=True).select_related("smena")
+        self.fields["vraboten"].label_from_instance = lambda v: f"{v.prezime} {v.ime} ({v.sluzben_broj}, смена {v.smena_id})"
+        for name, f in self.fields.items():
+            f.widget.attrs.setdefault("class", "input")
+            f.label = f.label[:1].upper() + f.label[1:]
+        self.show_sick_note = show_sick_note
+        if not show_sick_note and self.instance.pk and self.instance.vid == "B":
+            # Users without the permission can't read the sick-leave note, so they can't edit it either.
+            self.fields["zabeleska"].disabled = True
+            self.initial["zabeleska"] = "(скриено)"
+
+    def clean(self):
+        cleaned = super().clean()
+        od, do = cleaned.get("od"), cleaned.get("do")
+        if od and do and do < od:
+            self.add_error("do", "Датумот „до“ не може да е пред „од“.")
+        if od and do and (do - od).days > 366:
+            self.add_error("do", "Отсуството е подолго од една година. Проверете ги датумите.")
+        return cleaned
+
+    def save(self, commit=True):
+        if self.fields["zabeleska"].disabled:
+            self.instance.zabeleska = Otsustvo.objects.get(pk=self.instance.pk).zabeleska
+        return super().save(commit)

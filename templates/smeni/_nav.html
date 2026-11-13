@@ -1,0 +1,8 @@
+<nav class="mb-6 flex flex-wrap gap-1 border-b border-slate-200 text-sm print:hidden">
+  {% url 'smeni:pregled' as u1 %}{% url 'smeni:casovi' as u2 %}{% url 'smeni:vraboteni' as u3 %}{% url 'smeni:otsustva' as u4 %}{% url 'smeni:praznici' as u5 %}
+  <a class="tab {% if request.path == u1 %}tab-active{% endif %}" href="{{ u1 }}">Распоред</a>
+  {% if perms.smeni.view_casovi %}<a class="tab {% if u2 in request.path %}tab-active{% endif %}" href="{{ u2 }}">Пресметка на часови</a>{% endif %}
+  {% if perms.smeni.view_vraboten %}<a class="tab {% if u3 in request.path %}tab-active{% endif %}" href="{{ u3 }}">Вработени</a>{% endif %}
+  {% if perms.smeni.view_otsustvo %}<a class="tab {% if u4 in request.path %}tab-active{% endif %}" href="{{ u4 }}">Отсуства</a>{% endif %}
+  <a class="tab {% if u5 in request.path %}tab-active{% endif %}" href="{{ u5 }}">Празници</a>
+</nav>

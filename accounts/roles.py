@@ -31,12 +31,27 @@ SHEETS_WRITE = SHEETS_READ + [
 SHEETS_ALL = SHEETS_WRITE + ["p1.delete_pozar", "p2.delete_pozar2", "dokumenti.delete_dokument"]
 
 
+SHIFTS_VIEW = ["smeni.view_raspored", "smeni.view_praznik"]
+SHIFTS_LEADER = SHIFTS_VIEW + [
+    "smeni.view_casovi", "smeni.view_vraboten", "smeni.view_otsustvo", "smeni.add_otsustvo", "smeni.change_otsustvo",
+    "smeni.delete_otsustvo",
+]
+SHIFTS_COMMANDER = SHIFTS_LEADER + [
+    "smeni.add_vraboten", "smeni.change_vraboten", "smeni.view_bolovanje_detali", "smeni.view_smena",
+]
+SHIFTS_ADMIN = SHIFTS_COMMANDER + [
+    "smeni.change_smena", "smeni.add_praznik", "smeni.change_praznik", "smeni.delete_praznik",
+    "smeni.view_postavki", "smeni.change_postavki",
+]
+
+
 def role_definitions():
     view_codebooks = _codebook_perms("view")
     return {
         ADMINISTRATOR: (
             _codebook_perms("view", "add", "change", "delete")
             + SHEETS_ALL
+            + SHIFTS_ADMIN
             + [
                 "accounts.view_user",
                 "accounts.add_user",
@@ -45,10 +60,10 @@ def role_definitions():
                 "audit.view_auditentry",
             ]
         ),
-        COMMANDER: view_codebooks + SHEETS_WRITE + ["audit.view_auditentry"],
-        SHIFT_LEADER: view_codebooks + SHEETS_WRITE,
-        DATA_ENTRY: view_codebooks + SHEETS_WRITE,
-        READ_ONLY: view_codebooks + SHEETS_READ,
+        COMMANDER: view_codebooks + SHEETS_WRITE + SHIFTS_COMMANDER + ["audit.view_auditentry"],
+        SHIFT_LEADER: view_codebooks + SHEETS_WRITE + SHIFTS_LEADER,
+        DATA_ENTRY: view_codebooks + SHEETS_WRITE + SHIFTS_VIEW,
+        READ_ONLY: view_codebooks + SHEETS_READ + SHIFTS_VIEW,
     }
 
 

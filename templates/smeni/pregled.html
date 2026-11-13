@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Распоред на смени · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-2xl font-semibold">Распоред на смени</h1>
+{% include "smeni/_nav.html" %}
+<div class="grid gap-4 sm:grid-cols-2">
+  <div class="card {% if duty.phase == 'DAY' %}border-amber-300 bg-amber-50{% else %}border-indigo-300 bg-indigo-50{% endif %}">
+    <p class="text-sm text-slate-600">Сега дежура</p>
+    <p class="mt-1 text-2xl font-semibold">{{ duty_shift }}</p>
+    <p class="text-sm">{% if duty.phase == 'DAY' %}Денска 07:00–19:00{% else %}Ноќна 19:00–07:00{% endif %}{% if duty_shift.komandir %} · командир {{ duty_shift.komandir.polno_ime }}{% endif %}</p>
+  </div>
+  <div class="card">
+    <p class="text-sm text-slate-600">Следна смена ({{ duty.next_at }})</p>
+    <p class="mt-1 text-2xl font-semibold">{{ next_shift }}</p>
+    <p class="text-sm">{% if duty.next_phase == 'DAY' %}Денска 07:00–19:00{% else %}Ноќна 19:00–07:00{% endif %}</p>
+  </div>
+</div>
+
+<div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+  <h2 class="text-lg font-semibold">Месечен распоред</h2>
+  {% include "smeni/_month_switch.html" %}
+</div>
+<p class="mt-1 text-xs text-slate-500">Циклус од 4 дена: денска (12ч) → ноќна (12ч) → 24ч одмор → 48ч одмор. Почетен датум на циклусот: {{ anchor|date:"d.m.Y" }}.</p>
+<div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<table class="table">
+  <thead><tr><th class="w-28">Датум</th><th class="w-16">Ден</th><th>Денска 07–19</th><th>Ноќна 19–07</th><th class="hidden sm:table-cell">Слободни</th><th class="hidden md:table-cell">Празник</th></tr></thead>
+  <tbody>
+  {% for d in days %}
+    <tr class="{% if d.today %}bg-red-50 font-semibold{% elif d.p.date.weekday == 6 %}bg-slate-50{% endif %}">
+      <td class="tabular-nums">{{ d.p.date|date:"d.m.Y" }}</td><td>{{ d.wd }}</td>
+      <td><span class="pill pill-day">Смена {{ d.p.day }}</span></td>
+      <td><span class="pill pill-night">Смена {{ d.p.night }}</span></td>
+      <td class="hidden text-slate-500 sm:table-cell">Смена {{ d.p.off.0 }}, {{ d.p.off.1 }}</td>
+      <td class="hidden text-xs md:table-cell">{% for h in d.hol %}{{ h.naziv }}{% if h.vid != 'state' %} <span class="text-slate-500">({{ h.veroispoved|default:h.nacionalnost }})</span>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="mt-8 text-lg font-semibold">Смени во месецот</h2>
+<div class="mt-3 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<table class="table">
+  <thead><tr><th>Смена</th><th class="text-right">Денски</th><th class="text-right">Ноќни</th><th class="text-right">Часови</th><th class="text-right">Ноќни часови (22–06)</th><th class="text-right">Недела (ч)</th><th class="text-right">Слободни денови</th></tr></thead>
+  <tbody>{% for broj, s in stats.items %}<tr><td>{% for k, sh in shifts.items %}{% if k == broj %}{{ sh }}{% endif %}{% endfor %}</td><td class="text-right">{{ s.day }}</td><td class="text-right">{{ s.night }}</td><td class="text-right">{{ s.hours }}</td><td class="text-right">{{ s.night_hours }}</td><td class="text-right">{{ s.sunday }}</td><td class="text-right">{{ s.off }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endblock %}

@@ -141,6 +141,9 @@ DATABASES = {
         "ENGINE": "django.db.backends.postgresql",
         **_database(),
         "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,  # a connection the database closed meanwhile (Neon pauses) is reopened
+        # Server-side cursors cost extra round trips per list and do not work through connection poolers.
+        "DISABLE_SERVER_SIDE_CURSORS": True,
         "OPTIONS": {"sslmode": env("POSTGRES_SSLMODE", "prefer")},
     }
 }

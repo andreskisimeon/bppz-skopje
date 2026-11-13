@@ -18,18 +18,57 @@ def codebook_queryset(model, current_pk=None):
     return model.objects.filter(q).order_by("sifra")
 
 
+class LoadedChoiceIterator(forms.models.ModelChoiceIterator):
+    """Choices from rows already loaded for this form, instead of a COUNT plus a cursor query per render."""
+
+    def __iter__(self):
+        if self.field.empty_label is not None:
+            yield ("", self.field.empty_label)
+        for obj in self.field.rows:
+            yield self.choice(obj)
+
+    def __len__(self):
+        return len(self.field.rows) + (self.field.empty_label is not None)
+
+    def __bool__(self):
+        return self.field.empty_label is not None or bool(self.field.rows)
+
+
 class CodeChoiceField(forms.ModelChoiceField):
+    def __init__(self, queryset, *args, rows=None, **kwargs):
+        if rows is not None:  # choices already loaded by setup_sheet_fields
+            self.rows = rows
+            self.iterator = LoadedChoiceIterator
+        super().__init__(queryset, *args, **kwargs)
+
     def label_from_instance(self, obj):
         return f"{obj.sifra:02d} {obj.naziv}"
 
 
 class CodeMultipleChoiceField(forms.ModelMultipleChoiceField):
+    def __init__(self, queryset, *args, rows=None, **kwargs):
+        if rows is not None:  # choices already loaded by setup_sheet_fields
+            self.rows = rows
+            self.iterator = LoadedChoiceIterator
+        super().__init__(queryset, *args, **kwargs)
+
     def label_from_instance(self, obj):
         return f"{obj.sifra:02d} {obj.naziv}"
 
 
 def setup_sheet_fields(form, model, read_only=False):
     """Labels, codebook widgets (radio for small lists), date/number inputs, read-only mode."""
+    active_rows = {}  # codebook model -> active rows; several fields share one codebook (e.g. Да / Не)
+
+    def rows_for(model, extra_pks):
+        if model not in active_rows:
+            active_rows[model] = list(model.objects.filter(aktiven=True).order_by("sifra"))
+        rows = active_rows[model]
+        missing = [pk for pk in extra_pks if pk is not None and pk not in {r.pk for r in rows}]
+        if missing:  # a code stored on this sheet that was deactivated since
+            rows = sorted(rows + list(model.objects.filter(pk__in=missing)), key=lambda r: r.sifra)
+        return rows
+
     for name, field in list(form.fields.items()):
         try:
             model_field = model._meta.get_field(name)
@@ -40,12 +79,17 @@ def setup_sheet_fields(form, model, read_only=False):
         if model_field.many_to_many:
             current = list(getattr(form.instance, name).values_list("pk", flat=True)) if form.instance.pk else []
             qs = model_field.related_model.objects.filter(Q(aktiven=True) | Q(pk__in=current)).order_by("sifra")
-            form.fields[name] = CodeMultipleChoiceField(qs, required=False, label=field.label, widget=forms.CheckboxSelectMultiple)
+            form.fields[name] = CodeMultipleChoiceField(
+                qs, rows=rows_for(model_field.related_model, current), required=False, label=field.label,
+                widget=forms.CheckboxSelectMultiple,
+            )
         elif model_field.is_relation and issubclass(model_field.related_model, Codebook):
-            qs = codebook_queryset(model_field.related_model, getattr(form.instance, model_field.attname, None))
-            small = qs.count() <= RADIO_MAX
+            current_pk = getattr(form.instance, model_field.attname, None)
+            qs = codebook_queryset(model_field.related_model, current_pk)
+            rows = rows_for(model_field.related_model, [current_pk])
+            small = len(rows) <= RADIO_MAX
             form.fields[name] = CodeChoiceField(
-                qs, required=False, label=field.label, empty_label=None if small else "— (не е пополнето)",
+                qs, rows=rows, required=False, label=field.label, empty_label=None if small else "— (не е пополнето)",
                 widget=forms.RadioSelect if small else forms.Select(attrs={"class": "input"}),
             )
         elif model_field.get_internal_type() == "DateTimeField":

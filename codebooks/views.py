@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Value
 from django.http import Http404
 from django.shortcuts import render
 
@@ -15,6 +16,7 @@ def _visible(user):
 @login_required
 def index(request):
     models = _visible(request.user)
+    counts = _counts(models)
     groups = []
     for form, title in FORM_TITLES:
         items = [
@@ -22,7 +24,7 @@ def index(request):
                 "model": m,
                 "slug": m.access_table.lower(),
                 "name": m._meta.verbose_name.replace("П-2: ", ""),
-                "count": m.objects.count(),
+                "count": counts[m],
                 "admin_url": f"admin:codebooks_{m._meta.model_name}_changelist",
                 "can_edit": request.user.has_perm(f"codebooks.change_{m._meta.model_name}"),
             }
@@ -32,6 +34,16 @@ def index(request):
         if items:
             groups.append((title, items))
     return render(request, "codebooks/index.html", {"groups": groups, "total": len(models)})
+
+
+def _counts(models):
+    """Row count of every codebook in one query (one UNION ALL) instead of one query per table."""
+    if not models:
+        return {}
+    qs = [m.objects.order_by().annotate(t=Value(i)).values("t").annotate(n=Count("pk")).values("t", "n")
+          for i, m in enumerate(models)]
+    by_index = {row["t"]: row["n"] for row in qs[0].union(*qs[1:], all=True)}
+    return {m: by_index.get(i, 0) for i, m in enumerate(models)}
 
 
 @login_required

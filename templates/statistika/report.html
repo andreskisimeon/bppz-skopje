@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load p1_print %}
+{% block title %}{{ r.title }} · Статистика · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<p class="text-sm"><a class="link" href="{% url 'statistika:index' %}">← Статистика</a></p>
+<div class="mt-2 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold">{% if r.form == "P-1" %}П-1{% else %}П-2{% endif %} · {{ r.title }}</h1>
+    <p class="mt-1 font-mono text-xs text-slate-500">{{ r.access_name }}</p>
+  </div>
+  <form method="get" class="flex items-end gap-2">
+    <label class="block"><span class="label">Година</span>
+      <select name="godina" class="input w-32"><option value="">сите</option>{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <button class="btn-secondary">Прикажи</button>
+    <a class="btn" href="{% url 'statistika:excel' r.key %}{% if year %}?godina={{ year }}{% endif %}">Excel</a>
+  </form>
+</div>
+{% if r.note %}<p class="mt-3 text-sm text-slate-600">{{ r.note }}</p>{% endif %}
+<p class="mt-4 text-sm text-slate-600">{{ rows|length }} ред{{ rows|length|pluralize:"ови" }}{% if year %}, година {{ year }}{% endif %}.</p>
+<div class="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+<table class="table">
+  <thead><tr>{% for col in r.columns %}<th class="{% if col.kind != 'text' %}text-right{% endif %} whitespace-nowrap">{{ col.label }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>{% for v in row %}{% with col=r.columns|index:forloop.counter0 %}
+      <td class="{% if col.kind != 'text' %}text-right tabular-nums{% endif %} whitespace-nowrap">
+        {% if col.kind == "link" %}<a class="link" href="{{ link_base }}{{ v }}/">отвори</a>
+        {% elif col.kind == "dt" %}{{ v|date:"d.m.Y H:i"|default:"—" }}
+        {% elif forloop.counter0 == month_col %}{{ v }} <span class="text-slate-400">{{ months|index:v }}</span>
+        {% elif col.kind == "int" %}{{ v|default_if_none:"—" }}
+        {% elif col.kind == "num1" %}{% if v is None %}—{% else %}{{ v|broj:1 }}{% endif %}
+        {% elif col.kind == "num" %}{{ v|broj:2 }}
+        {% else %}{{ v|default:"—" }}{% endif %}
+      </td>{% endwith %}{% endfor %}</tr>
+  {% empty %}
+    <tr><td colspan="{{ r.columns|length }}" class="text-slate-500">Нема податоци.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if totals and rows %}
+  <tfoot><tr class="font-semibold">{% for t in totals %}<td class="{% if not forloop.first %}text-right tabular-nums{% endif %}">{% if forloop.first %}Вкупно{% elif t is not None %}{{ t|broj:2 }}{% endif %}</td>{% endfor %}</tr></tfoot>
+  {% endif %}
+</table>
+</div>
+{% endblock %}

@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "p1",
     "p2",
     "dokumenti",
+    "statistika",
 ]
 
 MIDDLEWARE = [

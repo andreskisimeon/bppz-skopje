@@ -22,6 +22,7 @@ def _codebook_perms(*actions):
 
 
 SHEETS_READ = [
+    "statistika.view_statistika",
     "p1.view_pozar", "p1.print_pozar", "p2.view_pozar2", "p2.print_pozar2", "dokumenti.view_dokument",
 ]
 SHEETS_WRITE = SHEETS_READ + [

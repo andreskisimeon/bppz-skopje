@@ -22,7 +22,12 @@
     {% if perms.p2.add_pozar2 %}<p class="mt-3 text-sm"><span class="link">+ Нов лист П-2</span></p>{% endif %}
   </a>
   {% endif %}
-  <div class="card opacity-60"><h2 class="font-semibold">Статистика</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 3).</p></div>
+  {% if perms.statistika.view_statistika %}
+  <a href="{% url 'statistika:index' %}" class="card block hover:border-red-300">
+    <h2 class="font-semibold">Статистика</h2>
+    <p class="mt-1 text-sm text-slate-600">19 прегледи како во Access (П-1 и П-2), по година, со извоз во Excel.</p>
+  </a>
+  {% endif %}
   <div class="card opacity-60"><h2 class="font-semibold">Распоред на смени</h2><p class="mt-1 text-sm text-slate-600">Во изработка (фаза 4).</p></div>
 </div>
 {% endblock %}

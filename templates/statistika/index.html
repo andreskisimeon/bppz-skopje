@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Статистика · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold">Статистика</h1>
+<p class="mt-1 text-sm text-slate-600">Истите 19 прашалници како во Access. Секој може да се ограничи на една година и да се извезе во Excel.</p>
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+{% for title, reports in groups %}
+  <section class="card">
+    <h2 class="mb-3 font-semibold">{{ title }}</h2>
+    <ul class="divide-y divide-slate-100">
+      {% for r in reports %}<li class="flex items-baseline justify-between gap-3 py-2"><a class="link" href="{% url 'statistika:report' r.key %}">{{ r.title }}</a><span class="font-mono text-xs text-slate-400">{{ r.access_name }}</span></li>{% endfor %}
+    </ul>
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

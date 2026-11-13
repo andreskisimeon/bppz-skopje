@@ -66,3 +66,11 @@ def grid_totals(block):
 @register.filter
 def suma_totals(totals):
     return [totals.get(n, 0) for n in SUMA]
+
+
+@register.filter
+def index(seq, i):
+    try:
+        return seq[i]
+    except (IndexError, TypeError, KeyError):
+        return None

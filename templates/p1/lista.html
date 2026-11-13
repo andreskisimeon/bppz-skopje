@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load icons %}
-{% block title %}Листови П-1 · {{ ORG_NAME }}{% endblock %}
+{% block title %}Лист П-1 · {{ ORG_NAME }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Листови П-1</h1><p class="page-sub">Пожари во објекти, возила и друго</p></div>
+  <div><h1 class="page-title">Лист П-1</h1><p class="page-sub">Пожари во објекти, возила и друго</p></div>
   {% if perms.p1.add_pozar %}<a class="btn" href="{% url 'p1:nov' %}">{% icon "plus" %}Нов лист П-1</a>{% endif %}
 </div>
 {% url 'p1:lista' as list_url %}

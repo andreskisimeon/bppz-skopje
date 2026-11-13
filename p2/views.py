@@ -303,7 +303,7 @@ def excel(request):
     sheets = list(qs.order_by("godina", "reden_broj").select_related(*_fk_fields(Pozar2)))
     ids = [s.pk for s in sheets]
     key = {s.pk: (s.godina, s.reden_broj) for s in sheets}
-    tabs = [("Листови П-2", sheet_columns(), [sheet_row(s) for s in sheets])]
+    tabs = [("Лист П-2", sheet_columns(), [sheet_row(s) for s in sheets])]
     tabs += [grid_tab(g, ids, key) for g in GRIDS]
     tabs.append(("Документи", ["Година", "Реден број", "Датотека", "Вид", "Опис", "Внесено на"],
                  [[*key[d.pozar2_id], d.ime_datoteka, d.tip.naziv if d.tip else "", d.opis, d.created_at]
@@ -311,4 +311,4 @@ def excel(request):
                   .order_by("pozar2__godina", "pozar2__reden_broj")]))
     log(AuditEntry.Action.EXPORT, None, changes={"excel": "p2", "listovi": len(sheets)})
     return workbook_response(tabs, f"P2_listovi_{len(sheets)}.xlsx",
-                             title=f"Листови П-2 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")
+                             title=f"Лист П-2 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")

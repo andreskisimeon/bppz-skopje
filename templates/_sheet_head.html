@@ -1,5 +1,5 @@
 {% load icons %}
-<a class="crumb" href="{{ list_url }}">{% icon "back" "h-4 w-4" %}Листови {{ kind }}</a>
+<a class="crumb" href="{{ list_url }}">{% icon "back" "h-4 w-4" %}Лист {{ kind }}</a>
 <div class="page-head mb-4">
   <div>
     <h1 class="page-title">{% if sheet.pk %}Лист {{ kind }} бр. {{ sheet.reden_broj }}/{{ sheet.godina }}{% else %}Нов лист {{ kind }}{% endif %}</h1>

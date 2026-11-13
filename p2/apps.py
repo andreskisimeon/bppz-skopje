@@ -4,7 +4,7 @@ from django.apps import AppConfig
 class P2Config(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "p2"
-    verbose_name = "Листови П-2"
+    verbose_name = "Лист П-2"
 
     def ready(self):
         from audit.log import track

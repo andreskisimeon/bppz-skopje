@@ -1,7 +1,7 @@
 {% load icons %}<nav class="nav">
   <a class="nav-item" href="{% url 'core:home' %}" {% if app == 'core' %}aria-current="page"{% endif %}>{% icon "home" %}Почетна</a>
-  {% if perms.p1.view_pozar %}<a class="nav-item" href="{% url 'p1:lista' %}" {% if app == 'p1' %}aria-current="page"{% endif %}>{% icon "p1" %}Листови П-1</a>{% endif %}
-  {% if perms.p2.view_pozar2 %}<a class="nav-item" href="{% url 'p2:lista' %}" {% if app == 'p2' %}aria-current="page"{% endif %}>{% icon "p2" %}Листови П-2</a>{% endif %}
+  {% if perms.p1.view_pozar %}<a class="nav-item" href="{% url 'p1:lista' %}" {% if app == 'p1' %}aria-current="page"{% endif %}>{% icon "p1" %}Лист П-1</a>{% endif %}
+  {% if perms.p2.view_pozar2 %}<a class="nav-item" href="{% url 'p2:lista' %}" {% if app == 'p2' %}aria-current="page"{% endif %}>{% icon "p2" %}Лист П-2</a>{% endif %}
   {% if perms.statistika.view_statistika %}<a class="nav-item" href="{% url 'statistika:index' %}" {% if app == 'statistika' %}aria-current="page"{% endif %}>{% icon "stat" %}Статистика</a>{% endif %}
   <a class="nav-item" href="{% url 'codebooks:index' %}" {% if app == 'codebooks' %}aria-current="page"{% endif %}>{% icon "codes" %}Шифри</a>
   {% if user.is_staff %}<a class="nav-item" href="{% url 'admin:index' %}">{% icon "admin" %}Администрација</a>{% endif %}

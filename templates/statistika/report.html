@@ -6,7 +6,7 @@
 <div class="page-head">
   <div>
     <h1 class="page-title">{{ r.title }}</h1>
-    <p class="page-sub">Листови {% if r.form == "P-1" %}П-1{% else %}П-2{% endif %}. Во Access: {{ r.access_name }}</p>
+    <p class="page-sub">Лист {% if r.form == "P-1" %}П-1{% else %}П-2{% endif %}. Во Access: {{ r.access_name }}</p>
   </div>
   <form method="get" class="flex flex-wrap items-end gap-2">
     <label class="block"><span class="label">Година</span>

@@ -121,10 +121,10 @@ class ExcelTests(Base):
         complete_p1(reden_broj=2, godina=2025)
         login_fully(self.client, self.citac)
         wb = self.wb("/p1/excel/?godina=2026")
-        self.assertEqual(wb.sheetnames, ["Листови П-1", "11 Учесници", "10.VII Тешкотии", "Документи"])
-        rows = list(wb["Листови П-1"].iter_rows(min_row=4, values_only=True))
+        self.assertEqual(wb.sheetnames, ["Лист П-1", "11 Учесници", "10.VII Тешкотии", "Документи"])
+        rows = list(wb["Лист П-1"].iter_rows(min_row=4, values_only=True))
         self.assertEqual(len(rows), 1)  # the year filter of the list applies
-        head = [c.value for c in wb["Листови П-1"][3]]
+        head = [c.value for c in wb["Лист П-1"][3]]
         self.assertEqual(rows[0][head.index("Општина")], "Центар")
         self.assertEqual(rows[0][head.index("Командант")], "Марко")
         self.assertEqual(len(list(wb["11 Учесници"].iter_rows(min_row=4))), 7)
@@ -136,7 +136,7 @@ class ExcelTests(Base):
         login_fully(self.client, self.citac)
         wb = self.wb("/p2/excel/")
         self.assertEqual(len(wb.sheetnames), 8)  # sheet + 6 tables + documents
-        main = list(wb["Листови П-2"].iter_rows(min_row=3, values_only=True))
+        main = list(wb["Лист П-2"].iter_rows(min_row=3, values_only=True))
         head = main[0]
         self.assertEqual(main[1][head.index("Опожарено вкупно (ha)")], 12.5)
         counts = [len(list(wb[n].iter_rows(min_row=4))) for n in wb.sheetnames[1:7]]

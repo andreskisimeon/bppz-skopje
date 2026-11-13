@@ -4,7 +4,7 @@ from django.apps import AppConfig
 class P1Config(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "p1"
-    verbose_name = "Листови П-1"
+    verbose_name = "Лист П-1"
 
     def ready(self):
         from django.db.models.signals import m2m_changed

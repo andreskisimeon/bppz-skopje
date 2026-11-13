@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% load icons %}
-{% block title %}Листови П-2 · {{ ORG_NAME }}{% endblock %}
+{% block title %}Лист П-2 · {{ ORG_NAME }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Листови П-2</h1><p class="page-sub">Пожари на отворени простори: шуми, ниви, пасишта</p></div>
+  <div><h1 class="page-title">Лист П-2</h1><p class="page-sub">Пожари на отворени простори: шуми, ниви, пасишта</p></div>
   {% if perms.p2.add_pozar2 %}<a class="btn" href="{% url 'p2:nov' %}">{% icon "plus" %}Нов лист П-2</a>{% endif %}
 </div>
 {% url 'p2:lista' as list_url %}

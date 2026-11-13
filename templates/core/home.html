@@ -19,7 +19,7 @@
     <header class="flex items-center gap-3 border-b border-rule px-5 py-4">
       <span class="flex h-9 w-9 items-center justify-center rounded bg-garnet-50 text-garnet-700">{% if s.app == 'p1' %}{% icon "p1" "h-5 w-5" %}{% else %}{% icon "p2" "h-5 w-5" %}{% endif %}</span>
       <div>
-        <h2 class="font-cond text-xl font-semibold leading-tight">Листови {{ s.label }} во {{ s.year }}</h2>
+        <h2 class="font-cond text-xl font-semibold leading-tight">Лист {{ s.label }} во {{ s.year }}</h2>
         <p class="text-sm text-slate-600">{% if s.app == 'p1' %}Пожари во објекти, возила и друго{% else %}Пожари на отворени простори{% endif %}</p>
       </div>
     </header>

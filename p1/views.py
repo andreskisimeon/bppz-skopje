@@ -305,7 +305,7 @@ def excel(request):
     ids = [s.pk for s in sheets]
     key = {s.pk: (s.godina, s.reden_broj) for s in sheets}
     tabs = [
-        ("Листови П-1", sheet_columns(), [sheet_row(s) for s in sheets]),
+        ("Лист П-1", sheet_columns(), [sheet_row(s) for s in sheets]),
         ("11 Учесници", ["Година", "Реден број", "Учесници", "ПП возила", "Учесници (број)", "Работни часови"],
          [[*key[u.pozar_id], u.tip_ucesnik.naziv, u.broj_pp_vozila, u.broj_ucesnici, u.broj_rabotni_casovi]
           for u in PozarUcesnik.objects.filter(pozar_id__in=ids).select_related("tip_ucesnik")
@@ -320,7 +320,7 @@ def excel(request):
     ]
     log(AuditEntry.Action.EXPORT, None, changes={"excel": "p1", "listovi": len(sheets)})
     return workbook_response(tabs, f"P1_listovi_{len(sheets)}.xlsx",
-                             title=f"Листови П-1 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")
+                             title=f"Лист П-1 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")
 
 
 def _fk_fields(model):

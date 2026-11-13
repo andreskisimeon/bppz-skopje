@@ -85,3 +85,35 @@ class DemoWithoutTwoStepTests(TestCase):
         response = self.client.post("/login/", {"username": "demo-x", "password": "Tocna-Lozinka-2026!"})
         self.assertRedirects(response, "/login/setup/", fetch_redirect_response=False)
         self.assertEqual(self.client.get("/").status_code, 302)
+
+
+class NamedDemoAccountTests(TestCase):
+    @override_settings(DEMO_MODE=True)
+    def test_three_named_accounts(self):
+        call_command("setup_demo", stdout=open("/dev/null", "w"))
+        expected = {"admin": ("admin123", "Администратор"), "Komandant": ("Komandant123", "Командант"),
+                    "Komandir": ("Komandir123", "Командир на смена")}
+        for username, (password, role) in expected.items():
+            user = User.objects.get(username=username)
+            self.assertTrue(user.check_password(password), username)
+            self.assertEqual([g.name for g in user.groups.all()], [role])
+            self.assertFalse(user.is_superuser)
+        # A password changed in the demo survives the next start.
+        u = User.objects.get(username="Komandir")
+        u.set_password("Nova-Lozinka-12345")
+        u.save()
+        call_command("setup_demo", stdout=open("/dev/null", "w"))
+        u.refresh_from_db()
+        self.assertTrue(u.check_password("Nova-Lozinka-12345"))
+
+    @override_settings(DEMO_MODE=True, TWO_STEP_REQUIRED=False)
+    def test_login_with_simple_password(self):
+        call_command("setup_demo", stdout=open("/dev/null", "w"))
+        response = self.client.post("/login/", {"username": "Komandant", "password": "Komandant123"})
+        self.assertRedirects(response, "/", fetch_redirect_response=False)
+        self.assertEqual(self.client.get("/admin/audit/auditentry/").status_code, 200)
+
+    def test_not_created_outside_demo(self):
+        with self.assertRaises(CommandError):
+            call_command("setup_demo", stdout=open("/dev/null", "w"))
+        self.assertFalse(User.objects.filter(username__in=["admin", "Komandant", "Komandir"]).exists())

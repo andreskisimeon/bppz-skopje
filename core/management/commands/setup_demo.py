@@ -31,6 +31,15 @@ DEMO_USERS = [
 ]
 
 
+# Named test accounts with simple passwords, requested by the brigade for the demo (2026-11-13).
+# Created once; a password changed later in the demo is kept. Never created outside DEMO_MODE.
+NAMED_USERS = [
+    ("admin", "admin123", "Админ", "", roles.ADMINISTRATOR, True),
+    ("Komandant", "Komandant123", "Командант", "", roles.COMMANDER, True),
+    ("Komandir", "Komandir123", "Командир", "на смена", roles.SHIFT_LEADER, False),
+]
+
+
 def demo_password():
     return os.environ.get("DEMO_PASSWORD", "Demo-Pozari-2026")
 
@@ -63,6 +72,16 @@ class Command(BaseCommand):
                 user.save()
                 user.groups.set([Group.objects.get(name=role)])
                 TOTPDevice.objects.update_or_create(user=user, name="demo", defaults={"key": key, "confirmed": True})
+            for username, password, first, last, role, staff in NAMED_USERS:
+                user, created = User.objects.get_or_create(
+                    username=username, defaults={"first_name": first, "last_name": last}
+                )
+                if created:
+                    user.set_password(password)
+                user.is_staff = staff
+                user.must_change_password = False
+                user.save()
+                user.groups.set([Group.objects.get(name=role)])
         self.stdout.write(self.style.SUCCESS("Demo ready."))
         self.stdout.write(f"Accounts: {', '.join(u[0] for u in DEMO_USERS)}; password from DEMO_PASSWORD")
         self.stdout.write(f"Authenticator secret (same for all demo accounts): {DEMO_SECRET_B32}")

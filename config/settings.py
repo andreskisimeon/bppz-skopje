@@ -39,6 +39,10 @@ CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 if env("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(env("RENDER_EXTERNAL_HOSTNAME"))
     CSRF_TRUSTED_ORIGINS.append(f"https://{env('RENDER_EXTERNAL_HOSTNAME')}")
+    # Free custom address of the demo (eu.org, DNS at Cloudflare). DEMO_DOMAIN="" turns it off.
+    if env_bool("DEMO_MODE") and env("DEMO_DOMAIN", "bppz-skopje.eu.org"):
+        ALLOWED_HOSTS.append(env("DEMO_DOMAIN", "bppz-skopje.eu.org"))
+        CSRF_TRUSTED_ORIGINS.append(f"https://{env('DEMO_DOMAIN', 'bppz-skopje.eu.org')}")
 
 # Behind a reverse proxy that passes the public host name in X-Forwarded-Host.
 USE_X_FORWARDED_HOST = env_bool("DJANGO_USE_X_FORWARDED_HOST")

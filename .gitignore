@@ -8,3 +8,4 @@ DemoRun/
 media/
 node_modules/
 staticfiles/
+*.zip

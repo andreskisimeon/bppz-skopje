@@ -23,6 +23,12 @@ Not done in Phase 0: no hosted test server (hosting is still an open decision); 
 - Foreign keys from sheets to codebooks must use `on_delete=PROTECT` ("a code in use cannot be deleted").
 - Offer only `aktiven=True` codes in new-sheet dropdowns, but keep showing inactive codes on old sheets.
 - Add P-1 permissions to `accounts/roles.py`.
-- Still needed from the user: `Obrasci/` photos of the paper forms, decisions at the end of PLAN.md.
+- Paper form photos are now in `reference/access-tppe/Obrasci/` (blank forms, 2 pages each). All 43 codebooks
+  were checked against them and match. Units printed on paper: P-1 damage in denars; P-2 9.3 losses in
+  **thousands** of denars ("x 1.000 ден"), areas in ha; P-2 times have month/day/hour/min but no year.
+- P-2 fields that take a code but have no labels on paper or codebook in Access: 4.5 Намера / 4.6 Неутврдено
+  (Да/Не in Access), 5.2 експозиција and наклон, 10.1 пасишта type, 10.2.1 намена на шумата (1–10),
+  10.2.2 фитоценоза, 10.2.4 вид на шумата (1–5). Ask the brigade for the code lists before Phase 2.
+- Still needed from the user: decisions at the end of PLAN.md.
 - Environment: PostgreSQL is pre-installed but stopped (`pg_ctlcluster 16 main start`); create the role/DB per README.
   `mdbtools` is not installed in a fresh container (`apt-get install mdbtools` if the .accdb files must be read again).

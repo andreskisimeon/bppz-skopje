@@ -66,14 +66,14 @@ each table row once per sheet, altitude "to" ≥ "from", percentages 0–100.
 1. **Hosting**: city/brigade server, or a provider in Macedonia/EU. Who maintains it?
 2. **Personal data**: inform the city's data protection officer before real staff or health data is entered.
 3. **Domain**, for example a subdomain of the city's domain.
-4. **Official name** on screens: the Access system says "ТППЕ Скопје", the demo says "БППЗ Скопје".
+4. **Official name** on screens: the Access system says "ТППЕ Скопје", the demo says "БППЗ Скопје". The paper forms print both under "Град Скопје": "Територијална противпожарна единица на Град Скопје" and "Бригада за противпожарна заштита на Град Скопје".
 5. **Who gets which role**, and who may see sick leave.
 6. Is the commander's demo already holding real data? Its database currently accepts reads and writes without login.
 
 ## What is in this repository
 
 - `reference/access-tppe/`: the Access package as received (empty production DB + demo DB with 3+3 DEMO sheets).
-  The `Obrasci/` photos of the paper forms were not in the archive and are still needed.
+  `Obrasci/` holds photos of the blank paper forms P-1 and P-2 (added 2026-11-13).
 - `reference/commander-demo/`: copy of the published demo (compiled; original source still to be exported from AI Studio).
 - `analysis/`: schema exported as PostgreSQL, all codebooks as CSV, form layout (`sys_Polinja`), UI texts (`sys_Tekst`),
   and the queries (note: the exporter drops the JOIN clauses; the full SQL is in `reference/access-tppe/Source/build_fe.py`).

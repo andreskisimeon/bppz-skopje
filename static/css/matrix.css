@@ -15,3 +15,4 @@ table.matrix td.c-b { background: #fda4af; font-weight: 700; }
 table.matrix td.c-po { background: #7dd3fc; font-weight: 700; }
 table.matrix td.tot, table.matrix tfoot td { font-weight: 700; }
 table.matrix tfoot td { background: #f1f5f9; }
+table.matrix td.c-free { opacity: .45; text-decoration: line-through; }

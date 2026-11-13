@@ -4,7 +4,7 @@
 <p class="text-sm"><a class="link" href="{% url 'smeni:otsustva' %}">← Отсуства</a></p>
 <h1 class="mb-4 mt-2 text-2xl font-semibold">{% if obj.pk %}Измена на отсуство{% else %}Ново отсуство{% endif %}</h1>
 {% url 'smeni:otsustva' as back %}{% include "smeni/_simple_form.html" %}
-<p class="mt-3 max-w-3xl text-xs text-slate-500">Се пресметува по 8 часа за секој работен ден (понеделник–петок) во периодот. Во тие денови вработениот не работи смена. Едно лице не може да има две отсуства во ист ден.</p>
+<p class="mt-3 max-w-3xl text-xs text-slate-500">Се пресметува по 8 часа за секој работен ден (понеделник–петок) во периодот. Кај годишен одмор и платено отсуство не се бројат празниците на вработениот (Закон за работните односи). Во тие денови вработениот не работи смена. Едно лице не може да има две отсуства во ист ден.</p>
 {% if obj.pk and perms.smeni.delete_otsustvo %}
 <form method="post" action="{% url 'smeni:otsustvo_izbrisi' obj.pk %}" class="mt-6" data-confirm="Да се избрише отсуството?">{% csrf_token %}<button class="btn-danger">Избриши го отсуството</button></form>
 <script src="{% load static %}{% static 'js/p1.js' %}"></script>

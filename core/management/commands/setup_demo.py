@@ -25,7 +25,7 @@ DEMO_SECRET_B32 = "BPPZDEMOTESTPOZARIPPPPDEMOSKOPJE"  # 32 base32 chars = 20 byt
 DEMO_USERS = [
     ("demo-admin", "Демо", "Администратор", roles.ADMINISTRATOR, True),
     ("demo-komandant", "Демо", "Командант", roles.COMMANDER, True),
-    ("demo-smena", "Демо", "Раководител на смена", roles.SHIFT_LEADER, False),
+    ("demo-smena", "Демо", "Командир на смена 1", roles.SHIFT_LEADER, False),
     ("demo-vnes", "Демо", "Внесувач", roles.DATA_ENTRY, False),
     ("demo-citac", "Демо", "Само читање", roles.READ_ONLY, False),
 ]
@@ -62,6 +62,7 @@ class Command(BaseCommand):
                     user.set_password(demo_password())
                 user.is_staff = staff
                 user.must_change_password = False
+                user.smena_id = 1 if role == roles.SHIFT_LEADER else None
                 user.save()
                 user.groups.set([Group.objects.get(name=role)])
                 TOTPDevice.objects.update_or_create(user=user, name="demo", defaults={"key": key, "confirmed": True})

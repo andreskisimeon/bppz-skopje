@@ -96,7 +96,8 @@ saving; `--documents-dir` points at a copy of the Access `Dokumenti` folder to b
 - Administrators create accounts in **Администрација → Корисници** with a temporary password,
   and hand it over in person. The user sets up 2-step and a new password at first login.
   Whoever knows the temporary password before first login can enrol their own phone, so do not send it by email or chat.
-- Tick **is_staff** for administrators and commanders (they use the admin panel; commanders only read the log).
+- Tick **is_staff** for administrators and the commandant (the commandant only reads the log there).
+- A **Командир на смена** account needs its shift set (field "смена"); it then sees hours, staff, absences and sick-leave notes of that shift only.
 - Lost phone: select the user and run the action **Ресетирај ја апликацијата за автентикација**.
 - Accounts are deactivated, never deleted, so the log keeps its references.
 - Role permissions live in `accounts/roles.py` and are re-applied on every `migrate`.
@@ -104,7 +105,7 @@ saving; `--documents-dir` points at a copy of the Access `Dokumenti` folder to b
 | Role | П-1 and П-2 sheets | Documents |
 |---|---|---|
 | Администратор | view, add, change, print, **delete** | view, add, **delete** |
-| Командир, Раководител на смена, Внесувач на податоци | view, add, change, print | view, add |
+| Командант, Командир на смена, Внесувач на податоци | view, add, change, print | view, add |
 | Само читање (статистика) | view, print | view |
 
 ## Demo and deployment

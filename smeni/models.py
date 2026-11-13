@@ -5,10 +5,13 @@ AI Studio demo. Same rules as the demo:
 - 4 shifts in a 4-day cycle: day 07:00–19:00 (12 h), night 19:00–07:00 (12 h, of
   which 8 h are statutory night hours 22:00–06:00), then 24 h and 48 h off.
 - The cycle is fixed by an anchor date (demo: 2027-01-01, shift 1 on day duty).
-- Sunday and holiday hours: the 12 h of a shift that starts on that day.
+- Hours belong to the calendar day they are worked: night shift = 5 h on its start date
+  (2 h of them 22–24) and 7 h on the next date (6 h of them 00–06). Sunday, holiday and
+  monthly totals follow that split.
 - Holidays: state holidays for everyone, religious ones by the employee's religion,
   community ones by nationality (Macedonian law on holidays).
 - Absences ГО / Б / ПО: 8 h per weekday (Mon–Fri) and the shift that day is not worked.
+  ГО and ПО do not count on the employee's public holidays (Labour Relations Act).
 """
 
 from django.conf import settings
@@ -16,6 +19,17 @@ from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateRangeField, RangeOperators
 from django.db import models
 from django.db.models import F, Func, Q
+
+
+def visible_shifts(user):
+    """Shift numbers whose hours, staff and absences this user may see."""
+    if user.has_perm("smeni.view_site_smeni"):
+        return [1, 2, 3, 4]
+    return [user.smena_id] if getattr(user, "smena_id", None) else []
+
+
+def can_see_sick_note(user, otsustvo):
+    return user.has_perm("smeni.view_bolovanje_detali") and otsustvo.vraboten.smena_id in visible_shifts(user)
 
 
 class Smena(models.Model):
@@ -35,6 +49,7 @@ class Smena(models.Model):
         permissions = [
             ("view_raspored", "Може да го гледа распоредот на смени"),
             ("view_casovi", "Може да ги гледа пресметките на часови"),
+            ("view_site_smeni", "Ги гледа сите смени (без ова: само својата смена)"),
         ]
 
     def __str__(self):

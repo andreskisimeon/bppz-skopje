@@ -3,6 +3,7 @@ from io import BytesIO
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
@@ -16,7 +17,7 @@ from core.pdf import render_pdf
 
 from . import raspored
 from .forms import OtsustvoForm, VrabotenForm
-from .models import Otsustvo, Postavki, Praznik, Smena, Vraboten
+from .models import Otsustvo, Postavki, Smena, Vraboten, can_see_sick_note, visible_shifts
 
 
 def _month(request):
@@ -55,17 +56,27 @@ def pregled(request):
     return render(request, "smeni/pregled.html", {
         "y": y, "m": m, "prev": prev, "nxt": nxt, "month_name": raspored.MONTHS[m], "days": days, "duty": duty,
         "shifts": shifts, "duty_shift": shifts.get(duty["shift"]), "next_shift": shifts.get(duty["next"]),
-        "stats": raspored.shift_stats(plan), "anchor": anchor,
+        "stats": raspored.shift_stats(plan, anchor), "anchor": anchor,
     })
+
+
+def _allowed(request):
+    allowed = visible_shifts(request.user)
+    if not allowed:
+        raise PermissionDenied("Корисникот нема доделена смена.")
+    return allowed
 
 
 def _report_context(request):
     y, m, prev, nxt = _month(request)
-    smena = _smena(request) or 1
+    allowed = _allowed(request)
+    smena = _smena(request)
+    if smena not in allowed:
+        smena = allowed[0]
     rep = raspored.month_report(y, m, smena)
     return {
         "y": y, "m": m, "prev": prev, "nxt": nxt, "month_name": raspored.MONTHS[m], "smena": Smena.objects.get(pk=smena),
-        "smeni": Smena.objects.all(), "rep": rep,
+        "smeni": Smena.objects.filter(pk__in=allowed), "rep": rep,
         "days": [{"p": p, "wd": raspored.WEEKDAYS[p.date.weekday()], "hol": bool(rep["holidays"].get(p.date))} for p in rep["plan"]],
         "printed_at": timezone.localtime(),
     }
@@ -152,7 +163,8 @@ def casovi_excel(request):
 @login_required
 @permission_required("smeni.view_vraboten", raise_exception=True)
 def vraboteni(request):
-    qs = Vraboten.objects.select_related("smena")
+    allowed = _allowed(request)
+    qs = Vraboten.objects.select_related("smena").filter(smena_id__in=allowed)
     smena = _smena(request)
     q = (request.GET.get("q") or "").strip()
     if smena:
@@ -164,7 +176,8 @@ def vraboteni(request):
     page = Paginator(qs, 60).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
-    return render(request, "smeni/vraboteni.html", {"page": page, "smena": smena, "q": q, "smeni": Smena.objects.all(),
+    return render(request, "smeni/vraboteni.html", {"page": page, "smena": smena, "q": q,
+                                                    "smeni": Smena.objects.filter(pk__in=allowed),
                                                     "query": params.urlencode(), "site": request.GET.get("site")})
 
 
@@ -191,14 +204,11 @@ def vraboten_uredi(request, pk):
 
 # ------------------------------------------------------------------ absences
 
-def _can_see_sick(user):
-    return user.has_perm("smeni.view_bolovanje_detali")
-
-
 @login_required
 @permission_required("smeni.view_otsustvo", raise_exception=True)
 def otsustva(request):
-    qs = Otsustvo.objects.select_related("vraboten", "vraboten__smena", "created_by")
+    allowed = _allowed(request)
+    qs = Otsustvo.objects.select_related("vraboten", "vraboten__smena", "created_by").filter(vraboten__smena_id__in=allowed)
     smena, vid = _smena(request), request.GET.get("vid")
     q = (request.GET.get("q") or "").strip()
     if smena:
@@ -213,26 +223,27 @@ def otsustva(request):
         last = raspored.month_days(int(y), int(m))[-1]
         qs = qs.filter(od__lte=last, do__gte=first)
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
-    rows = [{"o": o, "denovi": raspored.working_days(o.od, o.do), "note": o.zabeleska if (o.vid != "B" or _can_see_sick(request.user)) else "•••"}
+    rows = [{"o": o, "denovi": raspored.leave_days(o.vraboten, o.vid, o.od, o.do), "note": o.zabeleska if (o.vid != "B" or can_see_sick_note(request.user, o)) else "•••"}
             for o in page]
     params = request.GET.copy()
     params.pop("page", None)
     return render(request, "smeni/otsustva.html", {"page": page, "rows": rows, "smena": smena, "vid": vid, "q": q,
-                                                   "smeni": Smena.objects.all(), "query": params.urlencode()})
+                                                   "smeni": Smena.objects.filter(pk__in=allowed), "query": params.urlencode()})
 
 
 def _otsustvo_form(request, obj):
     initial = {}
     if not obj.pk and request.GET.get("vraboten"):
         initial = {"vraboten": request.GET.get("vraboten"), "od": request.GET.get("od"), "do": request.GET.get("od")}
-    form = OtsustvoForm(request.POST or None, instance=obj, initial=initial, show_sick_note=_can_see_sick(request.user))
+    show = request.user.has_perm("smeni.view_bolovanje_detali") and (not obj.pk or can_see_sick_note(request.user, obj))
+    form = OtsustvoForm(request.POST or None, instance=obj, initial=initial, show_sick_note=show)
     if request.method == "POST" and form.is_valid():
         o = form.save(commit=False)
         if not o.pk:
             o.created_by = request.user
         o.save()
-        messages.success(request, f"Зачувано: {o.kratko} {o.vraboten.polno_ime}, {raspored.working_days(o.od, o.do)} работни дена "
-                                  f"({raspored.working_days(o.od, o.do) * raspored.LEAVE_HOURS} ч).")
+        n = raspored.leave_days(o.vraboten, o.vid, o.od, o.do)
+        messages.success(request, f"Зачувано: {o.kratko} {o.vraboten.polno_ime}, {n} работни дена ({n * raspored.LEAVE_HOURS} ч).")
         return redirect("smeni:otsustva")
     return render(request, "smeni/otsustvo_forma.html", {"form": form, "obj": obj})
 

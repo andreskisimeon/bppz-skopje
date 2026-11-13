@@ -47,7 +47,7 @@ USE_X_FORWARDED_HOST = env_bool("DJANGO_USE_X_FORWARDED_HOST")
 DEMO_MODE = env_bool("DEMO_MODE")
 
 # Name shown on screens. Still to be decided by the brigade (PLAN.md, decision 4).
-ORG_NAME = env("ORG_NAME", "ТППЕ Скопје")
+ORG_NAME = env("ORG_NAME", "БППЗ Скопје")
 
 INSTALLED_APPS = [
     "core.admin_site.BrigadeAdminConfig",

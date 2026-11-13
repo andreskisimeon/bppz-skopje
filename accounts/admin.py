@@ -17,13 +17,13 @@ if admin.site.is_registered(TOTPDevice):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ("username", "first_name", "last_name", "roles", "two_step", "is_active", "last_login")
+    list_display = ("username", "first_name", "last_name", "roles", "smena", "two_step", "is_active", "last_login")
     list_filter = ("groups", "is_active", "is_staff")
     actions = ["reset_two_step"]
     fieldsets = (
         (None, {"fields": ("username", "password", "must_change_password")}),
         ("Лични податоци", {"fields": ("first_name", "last_name", "email")}),
-        ("Улоги и пристап", {"fields": ("is_active", "groups", "is_staff", "is_superuser", "user_permissions")}),
+        ("Улоги и пристап", {"fields": ("is_active", "groups", "smena", "is_staff", "is_superuser", "user_permissions")}),
         ("Датуми", {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
@@ -31,7 +31,7 @@ class UserAdmin(BaseUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("username", "first_name", "last_name", "password1", "password2", "groups", "is_staff"),
+                "fields": ("username", "first_name", "last_name", "password1", "password2", "groups", "smena", "is_staff"),
                 "description": (
                     "Внесете привремена лозинка и предајте ја лично. При првата најава корисникот "
                     "поставува апликација за автентикација и мора да ја смени лозинката."

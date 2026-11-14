@@ -20,6 +20,8 @@ from core.pdf import render_pdf
 from dokumenti import storage
 from dokumenti.forms import DokumentUploadForm
 from dokumenti.models import SCAN_P2
+
+from .completeness import check_tables
 from dokumenti.upload import handle_upload
 from p1.views import PAGE_SIZE, PDF_MAX_SHEETS, _date, _int, _fk_fields, last_signatures
 
@@ -131,6 +133,8 @@ def _render_form(request, form, formsets, sheet, read_only):
         "upload_form": DokumentUploadForm(default_tip=SCAN_P2),
         "upload_url": reverse("p2:dokumenti", args=[sheet.pk]) if sheet.pk else "",
         "missing": sheet.missing_for_stats() if sheet.pk else [],
+        "missing_required": (getattr(form, "missing_required", []) + getattr(form, "missing_tables", []))
+        if form.is_bound else [],
         "can_upload": request.user.has_perm("dokumenti.add_dokument"),
         "can_delete_doc": request.user.has_perm("dokumenti.delete_dokument"),
         "docs_tab": DOCS_TAB,
@@ -139,7 +143,10 @@ def _render_form(request, form, formsets, sheet, read_only):
 
 def _valid(form, formsets):
     ok = form.is_valid()
-    return all([fs.is_valid() for fs in formsets.values()]) and ok
+    ok = all([fs.is_valid() for fs in formsets.values()]) and ok
+    # Tables that must have a row filled, and section 10 (agricultural or forest).
+    form.missing_tables = check_tables(form, formsets) if not formsets["g71"].read_only else []
+    return ok and not form.missing_tables
 
 
 def _save(request, form, formsets, creating):

@@ -18,16 +18,34 @@ from p2.access_import import import_p2
 from p2.forms import grid_formsets
 from p2.models import GRIDS, Pozar2, Steta, Vozila
 
-from .helpers import login_fully, make_user
+from p2.completeness import RULES as P2_RULES
+
+from .helpers import complete_fields, login_fully, make_user
 from .test_p1 import DEMO, HAS_MDBTOOLS, dt
 
 EXPECTED_ROWS = {"g71": 8, "g72": 7, "g93": 4, "g101": 8, "g1023": 4, "g1024": 8}  # checklist item 5
 
 
+P2_TIMES = {
+    "vreme_nastanuvanje": "2026-08-14T13:10", "vreme_otkrivanje": "2026-08-14T13:20",
+    "vreme_prijavuvanje": "2026-08-14T13:25", "vreme_pristignuvanje": "2026-08-14T13:47",
+    "vreme_lokaliziranje": "2026-08-14T17:00", "vreme_likvidiranje": "2026-08-14T19:10",
+}
+
+
+def complete_p2():
+    """Every field and table row the completeness rules require (p2/completeness.py), with valid values.
+    Section 10 is answered as agricultural land (10.1 пасишта)."""
+    data = complete_fields(Pozar2, P2_RULES, P2_TIMES)
+    data.update({"pasista_sifra": "1", "pricinitel": "1", "g71-0-broj_lugje": "5",
+                 f"g93-{row_index('g93', kategorija=1)}-drzavni_ha": "1"})
+    return data
+
+
 def new_sheet_post(**overrides):
-    """POST data exactly as the browser sends a new P-2 sheet (all paper rows, empty values)."""
+    """POST data as the browser sends a new, complete P-2 sheet (all paper rows)."""
     sheet = Pozar2()
-    data = {"reden_broj": "1", "godina": "2026", "naseleno_mesto_ime": "Водно", "opstina": "8"}
+    data = {**complete_p2(), "reden_broj": "1", "godina": "2026", "naseleno_mesto_ime": "Водно", "opstina": "8"}
     for prefix, fs in grid_formsets(sheet).items():
         data.update({f"{prefix}-TOTAL_FORMS": str(len(fs.forms)), f"{prefix}-INITIAL_FORMS": "0",
                      f"{prefix}-MIN_NUM_FORMS": "0", f"{prefix}-MAX_NUM_FORMS": str(len(fs.forms))})
@@ -68,7 +86,8 @@ class P2Base(TestCase):
         """POST data for editing, built from the page as served."""
         page = self.client.get(f"/p2/{sheet.pk}/")
         form = page.context["form"]
-        data = {"loaded_version": form["loaded_version"].value(), "reden_broj": str(sheet.reden_broj), "godina": str(sheet.godina)}
+        data = {**complete_p2(), "loaded_version": form["loaded_version"].value(), "reden_broj": str(sheet.reden_broj),
+                "godina": str(sheet.godina)}
         for key, _, sections, grids in page.context["tabs"]:
             for grid, fs in grids:
                 n = len(fs.forms)
@@ -334,3 +353,40 @@ class AccessImportTests(P2Base):
         heli = Vozila.objects.filter(vozilo_id=7).aggregate(n=Sum("broj"), d=Sum("broj_isfrluvanja"))
         self.assertEqual((heli["n"], heli["d"]), (2, 42))
         self.assertEqual(import_p2(DEMO, log=lambda *a: None)["skipped"], 3)
+
+
+class CompletenessTests(P2Base):
+    """A sheet is saved only when every field that applies is filled (decision of 14.11.2026)."""
+
+    def post(self, **overrides):
+        login_fully(self.client, self.writer)
+        return self.client.post("/p2/nov/", new_sheet_post(**overrides))
+
+    def test_complete_sheet_saves(self):
+        self.assertEqual(self.post().status_code, 302)
+
+    def test_empty_fields_listed_with_tabs(self):
+        response = self.post(korisnik="", meteo_cas="")
+        self.assertFalse(Pozar2.objects.exists())
+        self.assertEqual({"t1", "t4"} & response.context["error_tabs"], {"t1", "t4"})
+        self.assertContains(response, "Листот не е зачуван: 2 полиња не се пополнети")
+
+    def test_a_cause_is_needed_and_unknown_counts(self):
+        response = self.post(prirodno="")
+        self.assertIn("prirodno", response.context["form"].errors)
+        self.assertEqual(self.post(prirodno="", neutvrdeno="1", pricinitel="").status_code, 302)
+
+    def test_gasnaci_and_damage_need_a_row(self):
+        response = self.post(**{"g71-0-broj_lugje": "", f"g93-{row_index('g93', kategorija=1)}-drzavni_ha": ""})
+        self.assertTrue({"t5", "t6"} <= response.context["error_tabs"])
+        self.assertContains(response, "Внесете барем еден ред (7.1 гасначи)")
+
+    def test_section_10_agricultural_or_forest(self):
+        response = self.post(pasista_sifra="")
+        self.assertIn("namena_suma", response.context["form"].errors)
+        forest = self.post(pasista_sifra="", namena_suma="2")
+        self.assertIn("fitocenoza", forest.context["form"].errors)
+        self.assertContains(forest, "10.2.4 структура на опожарената шума")
+        ok = self.post(pasista_sifra="", namena_suma="2", fitocenoza="Fagetum", sumskostopanska_edinica="Водно",
+                       vid_suma="1", **{"g1023-0-oddel": "41", f"g1024-{row_index('g1024', merka=1, starost=2)}-g1_drz": "2"})
+        self.assertEqual(ok.status_code, 302)

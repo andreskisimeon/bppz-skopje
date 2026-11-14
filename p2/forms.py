@@ -1,9 +1,11 @@
 from django import forms
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
+from core.completeness import mark
 from core.sheetforms import check_order, setup_sheet_fields
 
-from .layout import FORM_FIELDS
+from .completeness import RULES
+from .layout import FORM_FIELDS, tab_of_field
 from .models import AIRCRAFT, DROPS_MESSAGE, GRIDS, TIME_ORDER, TIME_ORDER_MESSAGE, Pozar2
 
 
@@ -25,6 +27,8 @@ class Pozar2Form(forms.ModelForm):
         od, do = cleaned.get("nadmorska_od"), cleaned.get("nadmorska_do")
         if od is not None and do is not None and do < od:
             self.add_error("nadmorska_do", "Надморска височина „до“ не може да е помала од „од“.")
+        # Everything that applies must be filled (core/completeness.py); the list is shown above the form.
+        self.missing_required = mark(self, RULES, tab_of_field())
         return cleaned
 
 

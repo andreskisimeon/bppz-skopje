@@ -127,6 +127,8 @@ def _render_form(request, form, formset, sheet, read_only):
             for key, title, sections in TABS
         ],
         "error_tabs": _error_tabs(form, formset) if form.is_bound else set(),
+        "missing_required": (getattr(form, "missing_required", []) + getattr(formset, "missing_required", []))
+        if form.is_bound else [],
         "read_only": read_only,
         "documents": documents,
         "upload_form": DokumentUploadForm(default_tip=SCAN_P1),
@@ -157,7 +159,7 @@ def nov(request):
     if request.method == "POST":
         form = PozarForm(request.POST, instance=sheet)
         formset = ucesnik_formset(sheet, request.POST)
-        if form.is_valid() and formset.is_valid():
+        if all([form.is_valid(), formset.is_valid()]):  # both checked: every empty field is shown at once
             try:
                 with transaction.atomic():
                     sheet = _save(request, form, formset, creating=True)
@@ -188,7 +190,7 @@ def uredi(request, pk):
             sheet = Pozar.objects.select_for_update().get(pk=pk)
             form = PozarForm(request.POST, instance=sheet)
             formset = ucesnik_formset(sheet, request.POST)
-            if form.is_valid() and formset.is_valid():
+            if all([form.is_valid(), formset.is_valid()]):  # both checked: every empty field is shown at once
                 if form.cleaned_data.get("loaded_version") != sheet.updated_at.isoformat():
                     form.add_error(None, "Листот е изменет од друг корисник откако го отворивте. "
                                          "Отворете го повторно и внесете ги промените пак.")

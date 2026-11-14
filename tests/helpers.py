@@ -32,3 +32,32 @@ def login_fully(client, user):
     session[DEVICE_ID_SESSION_KEY] = device.persistent_id
     session.save()
     return device
+
+
+def complete_fields(model, rules, times):
+    """POST values that satisfy every completeness rule of a sheet: the first field of each rule gets a valid value.
+    `times` gives the date-times (they must follow each other). Да / Не answers are "Не" (2), so no extra field
+    becomes required."""
+    from django.db import models as m
+
+    data = dict(times)
+    for rule in rules:
+        if rule.conditions:
+            continue
+        name = rule.fields[0]
+        if name in data:
+            continue
+        f = model._meta.get_field(name)
+        if isinstance(f, m.ForeignKey):
+            target = f.related_model
+            data[name] = "2" if target.__name__ == "DaNe" else str(
+                target.objects.filter(aktiven=True).order_by("sifra").values_list("pk", flat=True).first())
+        elif isinstance(f, m.DateTimeField):
+            raise KeyError(f"time for {name}")
+        elif isinstance(f, m.DateField):
+            data[name] = "2026-05-02"
+        elif isinstance(f, (m.CharField, m.TextField)):
+            data[name] = "Тест"
+        else:
+            data[name] = "1"
+    return data

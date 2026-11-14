@@ -20,7 +20,9 @@ from dokumenti.models import Dokument
 from p1.access_import import import_p1
 from p1.models import Pozar
 
-from .helpers import login_fully, make_user
+from p1.completeness import RULES as P1_RULES
+
+from .helpers import complete_fields, login_fully, make_user
 
 TZ = ZoneInfo("Europe/Skopje")
 DEMO = Path(settings.BASE_DIR) / "reference/access-tppe/Demo/TPPE_Pozari_Data_DEMO.accdb"
@@ -32,12 +34,27 @@ def dt(s):
     return datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=TZ)
 
 
+P1_TIMES = {
+    "pozar_nastanal": "2026-05-01T09:50", "prijava_primena": "2026-05-01T10:00", "dojdeno_na_mesto": "2026-05-01T10:08",
+    "pozar_lokaliziran": "2026-05-01T10:30", "pozar_likvidiran": "2026-05-01T11:00",
+    "intervencija_zavrsena": "2026-05-01T11:30",
+}
+
+
+def complete_p1():
+    """Every field the completeness rules require (p1/completeness.py), with valid values."""
+    data = complete_fields(Pozar, P1_RULES, P1_TIMES)
+    data.update({"polozba": "1", "stepen_ostetuvanje": "1"})  # section 4 is answered as a building (Iа)
+    return data
+
+
 def form_data(**overrides):
-    """A valid POST for a new sheet, as the browser sends it."""
+    """A valid, complete POST for a new sheet, as the browser sends it."""
     data = {
+        **complete_p1(),
         "reden_broj": "1", "godina": "2026", "ulica_broj": "ул. Тест 1", "opstina": "8",
-        "prijava_primena": "2026-05-01T10:00", "dojdeno_na_mesto": "2026-05-01T10:08",
         "uc-TOTAL_FORMS": "7", "uc-INITIAL_FORMS": "0", "uc-MIN_NUM_FORMS": "0", "uc-MAX_NUM_FORMS": "7",
+        "uc-0-broj_ucesnici": "1",
     }
     for i, tip in enumerate(TipUcesnik.objects.order_by("sifra")):
         data[f"uc-{i}-tip_ucesnik"] = str(tip.pk)
@@ -178,7 +195,8 @@ class EditSheetTests(P1Base):
     def edit_data(self, **overrides):
         page = self.client.get(f"/p1/{self.sheet.pk}/")
         form, formset = page.context["form"], page.context["formset"]
-        data = {"loaded_version": form["loaded_version"].value(), "reden_broj": "5", "godina": "2026", "opstina": "99"}
+        data = {**complete_p1(), "loaded_version": form["loaded_version"].value(), "reden_broj": "5", "godina": "2026",
+                "opstina": "99", "uc-0-broj_ucesnici": "1"}
         data.update({f"uc-{k}": v for k, v in [("TOTAL_FORMS", "7"), ("INITIAL_FORMS", "7"), ("MIN_NUM_FORMS", "0"), ("MAX_NUM_FORMS", "7")]})
         for i, f in enumerate(formset.forms):
             data[f"uc-{i}-id"] = str(f.instance.pk)
@@ -431,3 +449,68 @@ class DocumentsOnDiskOnlyTests(P1Base):
                          {"datoteki": [SimpleUploadedFile("a.pdf", b"%PDF-1.4 x")], "tip": "1", "opis": ""})
         self.assertTrue(Dokument.objects.exists())
         self.assertFalse(SodrzinaDokument.objects.exists())
+
+
+class CompletenessTests(P1Base):
+    """A sheet is saved only when every field that applies is filled (decision of 14.11.2026)."""
+
+    def post(self, **overrides):
+        login_fully(self.client, self.writer)
+        return self.client.post("/p1/nov/", form_data(**overrides))
+
+    def test_complete_sheet_saves(self):
+        self.assertEqual(self.post().status_code, 302)
+
+    def test_empty_field_blocks_save_and_is_listed(self):
+        response = self.post(oddalecenost_km="", klasa="")
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Pozar.objects.exists())
+        errors = response.context["form"].errors
+        self.assertIn("oddalecenost_km", errors)
+        self.assertIn("klasa", errors)
+        self.assertEqual({"t1", "t4"} & response.context["error_tabs"], {"t1", "t4"})
+        self.assertContains(response, "Листот не е зачуван: 2 полиња не се пополнети")
+        self.assertContains(response, 'data-goto-tab="t4"')
+
+    def test_zero_counts_as_filled(self):
+        self.assertEqual(self.post(poginati_pozarnikari="0", voda_l="0").status_code, 302)
+
+    def test_one_of_object_vehicle_or_other(self):
+        response = self.post(gradezen_objekt="", polozba="", stepen_ostetuvanje="")
+        errors = response.context["form"].errors
+        for name in ("gradezen_objekt", "soobrakjajno_sredstvo", "ostanato"):
+            self.assertIn("барем едно од", errors[name][0])
+        self.assertEqual(self.post(gradezen_objekt="", polozba="", stepen_ostetuvanje="",
+                                   soobrakjajno_sredstvo="1").status_code, 302)
+
+    def test_building_needs_its_details(self):
+        response = self.post(polozba="")
+        self.assertIn("polozba", response.context["form"].errors)
+
+    def test_area_required_when_fire_spread(self):
+        response = self.post(sirenje_vo_sektor="1")
+        self.assertIn("sirenje_vo_sektor_m2", response.context["form"].errors)
+        self.assertEqual(self.post(sirenje_vo_sektor="1", sirenje_vo_sektor_m2="40").status_code, 302)
+
+    def test_optional_fields_stay_optional(self):
+        self.assertEqual(self.post(napomena="", ostetena_oprema="", ostanato_opis="", komandir_na_ceta="",
+                                   komandant="").status_code, 302)
+
+    def test_at_least_one_participant(self):
+        response = self.post(**{"uc-0-broj_ucesnici": ""})
+        self.assertIn("t5", response.context["error_tabs"])
+        self.assertContains(response, "Внесете барем еден ред")
+        self.assertFalse(Pozar.objects.exists())
+
+    def test_old_incomplete_sheet_must_be_completed_on_edit(self):
+        sheet = Pozar.objects.create(godina=2026, reden_broj=9)
+        sheet.create_participant_rows()
+        login_fully(self.client, self.writer)
+        page = self.client.get(f"/p1/{sheet.pk}/")
+        response = self.client.post(f"/p1/{sheet.pk}/", {
+            "loaded_version": page.context["form"]["loaded_version"].value(), "reden_broj": "9", "godina": "2026",
+            "uc-TOTAL_FORMS": "7", "uc-INITIAL_FORMS": "7", "uc-MIN_NUM_FORMS": "0", "uc-MAX_NUM_FORMS": "7",
+            **{f"uc-{i}-id": str(f.instance.pk) for i, f in enumerate(page.context["formset"].forms)},
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(len(response.context["missing_required"]), 30)

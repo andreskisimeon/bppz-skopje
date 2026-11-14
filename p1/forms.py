@@ -2,9 +2,11 @@ from django import forms
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
 from codebooks.models import TipUcesnik
+from core.completeness import grid_has_values, mark
 from core.sheetforms import check_order, setup_sheet_fields
 
-from .layout import HEADER_FIELDS, TABS
+from .completeness import RULES
+from .layout import HEADER_FIELDS, TABS, tab_of_field
 from .models import TIME_ORDER, TIME_ORDER_MESSAGE, Pozar, PozarUcesnik
 
 FORM_FIELDS = HEADER_FIELDS + [f for _, _, sections in TABS for _, fields in sections for f in fields]
@@ -33,6 +35,8 @@ class PozarForm(forms.ModelForm):
         for flag, area in (("sirenje_vo_sektor", "sirenje_vo_sektor_m2"), ("prosiren_nov_sektor", "prosiren_nov_sektor_m2")):
             if cleaned.get(area) and (cleaned.get(flag) is None or cleaned[flag].sifra != 1):
                 self.add_error(area, "Внесете површина само кога одговорот е „Да“.")
+        # Everything that applies must be filled (core/completeness.py); the list is shown above the form.
+        self.missing_required = mark(self, RULES, tab_of_field())
         return cleaned
 
 
@@ -79,6 +83,10 @@ class BaseUcesnikFormSet(BaseInlineFormSet):
         tips = [t.pk for t in tips if t is not None]
         if len(tips) != len(set(tips)):
             raise forms.ValidationError("Секој вид учесник може да се внесе само еднаш.")
+        self.missing_required = []
+        if not self.read_only and not grid_has_values(self, ["broj_pp_vozila", "broj_ucesnici", "broj_rabotni_casovi"]):
+            self.missing_required = [("барем еден ред", "t5")]
+            raise forms.ValidationError("Внесете барем еден ред: кои учествувале во интервенцијата.")
 
 
 def ucesnik_formset(instance, data=None, read_only=False):

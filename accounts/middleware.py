@@ -1,3 +1,4 @@
+from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import redirect
 from django.urls import reverse
 
@@ -45,7 +46,7 @@ class RequireTwoStepMiddleware:
         if not user.is_authenticated:
             if in_flow and path != reverse("accounts:password_change"):
                 return self.get_response(request)
-            return redirect(f"{reverse('accounts:login')}?next={request.get_full_path()}")
+            return redirect_to_login(request.get_full_path(), reverse("accounts:login"))  # keeps ?a=1&b=2
 
         if not user.is_verified():
             if in_flow:

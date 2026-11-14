@@ -1,6 +1,7 @@
 """Saving and reading attached files under DOCUMENTS_ROOT."""
 
 import hashlib
+from contextlib import contextmanager
 import re
 import unicodedata
 from pathlib import Path
@@ -89,6 +90,19 @@ def save(upload, relative_folder):
 
         SodrzinaDokument.objects.create(pateka=rel, sodrzina=target.read_bytes())
     return rel, size, digest.hexdigest()
+
+
+@contextmanager
+def removed_on_error():
+    """Collect the paths of files saved inside a database transaction; if anything fails they are deleted,
+    because a rollback does not undo writes to disk."""
+    saved = []
+    try:
+        yield saved
+    except BaseException:
+        for rel in saved:
+            delete(rel)
+        raise
 
 
 def _checked(relative):

@@ -21,6 +21,17 @@ def cell(value):
     return value
 
 
+def as_text(wb):
+    """User-typed text that starts with "=" must stay text: openpyxl would store it as a live formula
+    (a broken cell, or a HYPERLINK someone typed into a note running on the reader's PC)."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if c.data_type == "f":
+                    c.data_type = "s"
+    return wb
+
+
 def workbook_response(tabs, filename, title=""):
     """tabs: [(sheet name, [column headers], [rows])]. Returns an HttpResponse with the .xlsx."""
     from openpyxl import Workbook
@@ -56,7 +67,7 @@ def workbook_response(tabs, filename, title=""):
         ws.freeze_panes = ws.cell(row=start + 1, column=3)
         ws.auto_filter.ref = f"A{start}:{get_column_letter(len(headers))}{max(start, ws.max_row)}"
     buf = BytesIO()
-    wb.save(buf)
+    as_text(wb).save(buf)
     response = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response

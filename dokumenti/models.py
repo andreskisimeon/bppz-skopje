@@ -69,10 +69,6 @@ class Dokument(models.Model):
 
         return reverse(f"{self.sheet_app}:uredi", args=[self.sheet.pk])
 
-    @property
-    def is_image(self):
-        return self.content_type.startswith("image/")
-
 
 class SodrzinaDokument(models.Model):
     """Copy of a file's bytes in the database (settings.DOCUMENTS_IN_DATABASE).

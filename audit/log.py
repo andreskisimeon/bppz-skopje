@@ -65,9 +65,6 @@ def track(model, exclude=()):
     post_delete.connect(_post_delete, sender=model, dispatch_uid=uid + ".del", weak=False)
 
 
-def is_tracked(model):
-    return model in _tracked
-
 
 def _pre_save(sender, instance, raw=False, **kwargs):
     instance._audit_before = None

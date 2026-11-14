@@ -20,7 +20,9 @@ class BrigadeAdminSite(admin.AdminSite):
             # Logged in, but not allowed in the admin panel: say so instead of a silent redirect.
             raise PermissionDenied
         # One login page for the whole system.
-        return redirect(f"{reverse('accounts:login')}?next={request.GET.get('next', reverse('admin:index'))}")
+        from django.contrib.auth.views import redirect_to_login
+
+        return redirect_to_login(request.GET.get("next", reverse("admin:index")), reverse("accounts:login"))
 
 
     def password_change(self, request, extra_context=None):

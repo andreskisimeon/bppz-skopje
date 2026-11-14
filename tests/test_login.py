@@ -183,6 +183,20 @@ class AdminAccessTests(TestCase):
         self.assertNotContains(page, 'name="is_superuser"')
         self.assertEqual(self.client.get(f"/admin/accounts/user/{other.pk}/delete/").status_code, 403)
 
+    def test_admin_cannot_take_over_a_superuser(self):
+        admin_user = make_user("admin", roles=[roles.ADMINISTRATOR], is_staff=True)
+        root = make_user("root", is_staff=True, is_superuser=True)
+        add_device(root)
+        old_hash = root.password
+        login_fully(self.client, admin_user)
+        response = self.client.post(f"/admin/accounts/user/{root.pk}/password/",
+                                    {"password1": "Novapass-2026!x", "password2": "Novapass-2026!x"})
+        self.assertIn(response.status_code, (302, 403))
+        root.refresh_from_db()
+        self.assertEqual(root.password, old_hash)
+        self.client.post("/admin/accounts/user/", {"action": "reset_two_step", "_selected_action": [root.pk]})
+        self.assertTrue(TOTPDevice.objects.filter(user=root).exists())
+
     def test_reset_two_step(self):
         admin_user = make_user("admin", roles=[roles.ADMINISTRATOR], is_staff=True)
         other = make_user("marko")

@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from audit.log import log
 from audit.models import AuditEntry
+from core.excel import as_text
 from core.pdf import render_pdf
 
 from . import raspored
@@ -171,7 +172,7 @@ def casovi_excel(request):
         ws.column_dimensions[get_column_letter(5 + j)].width = 4
     ws.freeze_panes = ws.cell(row=hr + 1, column=5)
     buf = BytesIO()
-    wb.save(buf)
+    as_text(wb).save(buf)
     response = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response["Content-Disposition"] = f'attachment; filename="casovi_smena{ctx["smena"].broj}_{ctx["y"]}_{ctx["m"]:02d}.xlsx"'
     return response
@@ -237,12 +238,14 @@ def otsustva(request):
     if q:
         qs = qs.filter(Q(vraboten__ime__icontains=q) | Q(vraboten__prezime__icontains=q) | Q(vraboten__sluzben_broj__icontains=q))
     y, m = request.GET.get("godina"), request.GET.get("mesec")
-    if y and m and y.isdigit() and m.isdigit() and 1 <= int(m) <= 12:
+    if y and m and y.isdigit() and m.isdigit() and 1 <= int(m) <= 12 and 1990 <= int(y) <= 2100:
         first = date(int(y), int(m), 1)
         last = raspored.month_days(int(y), int(m))[-1]
         qs = qs.filter(od__lte=last, do__gte=first)
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
-    rows = [{"o": o, "denovi": raspored.leave_days(o.vraboten, o.vid, o.od, o.do), "note": o.zabeleska if (o.vid != "B" or can_see_sick_note(request.user, o)) else "•••"}
+    objs = list(page)
+    hol = raspored.holidays_in(min(o.od for o in objs), max(o.do for o in objs)) if objs else {}  # once per page
+    rows = [{"o": o, "denovi": raspored.leave_days(o.vraboten, o.vid, o.od, o.do, holidays=hol), "note": o.zabeleska if (o.vid != "B" or can_see_sick_note(request.user, o)) else "•••"}
             for o in page]
     params = request.GET.copy()
     params.pop("page", None)
@@ -297,6 +300,8 @@ def otsustvo_izbrisi(request, pk):
 def praznici(request):
     try:
         y = int(request.GET.get("godina", timezone.localdate().year))
+        if not 1990 <= y <= 2100:
+            raise ValueError
     except ValueError:
         y = timezone.localdate().year
     found = raspored.holidays_in(date(y, 1, 1), date(y, 12, 31))

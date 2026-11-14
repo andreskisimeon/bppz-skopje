@@ -251,7 +251,7 @@ def _print_context(sheet):
 @login_required
 @permission_required("p2.print_pozar2", raise_exception=True)
 def pecati(request, pk):
-    sheet = get_object_or_404(Pozar2, pk=pk)
+    sheet = get_object_or_404(Pozar2.objects.select_related(*_fk_fields(Pozar2)), pk=pk)
     log(AuditEntry.Action.VIEW, sheet, changes={"pecatenje": "html"})
     return render(request, "p2/pecati.html", _print_context(sheet))
 
@@ -259,7 +259,7 @@ def pecati(request, pk):
 @login_required
 @permission_required("p2.print_pozar2", raise_exception=True)
 def pdf(request, pk):
-    sheet = get_object_or_404(Pozar2, pk=pk)
+    sheet = get_object_or_404(Pozar2.objects.select_related(*_fk_fields(Pozar2)), pk=pk)
     log(AuditEntry.Action.EXPORT, sheet, changes={"pecatenje": "pdf"})
     response = HttpResponse(render_pdf("p2/pecati.html", _print_context(sheet), request), content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="P2_{sheet.godina}_{sheet.reden_broj}.pdf"'
@@ -289,7 +289,7 @@ def pdf_lista(request):
                        f"Избрани се {n} листа. Во еден PDF може најмногу {PDF_MAX_SHEETS}: стеснете го пребарувањето "
                        f"(на пр. по месец).")
         return redirect(f"{reverse('p2:lista')}?{request.GET.urlencode()}")
-    sheets = list(qs.order_by("godina", "reden_broj"))
+    sheets = list(qs.order_by("godina", "reden_broj").select_related(*_fk_fields(Pozar2)))
     log(AuditEntry.Action.EXPORT, None, changes={"pecatenje": "pdf", "listovi_p2": [s.broj for s in sheets]})
     context = {"sheets": [_print_context(s) for s in sheets], "printed_at": timezone.localtime()}
     response = HttpResponse(render_pdf("p2/pecati_lista.html", context, request), content_type="application/pdf")

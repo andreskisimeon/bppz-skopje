@@ -400,6 +400,61 @@ class AccessImportTests(P1Base):
         self.assertEqual(import_p1(DEMO, log=lambda *a: None)["skipped"], 3)
 
 
+class AccessImportScansTests(P1Base):
+    """Scans copied by the Access import: a dry run copies nothing, a failed import leaves nothing behind."""
+
+    def setUp(self):
+        super().setUp()
+        if not HAS_MDBTOOLS:
+            self.skipTest("mdbtools not installed")
+        import p1.access_import as imp
+
+        self.src = Path(tempfile.mkdtemp())
+        (self.src / "2026" / "1").mkdir(parents=True)
+        shutil.copy(SCAN, self.src / "2026" / "1" / "P1_foto1.jpg")
+        real = imp.read_table
+        first = real(DEMO, "tbl_Pozar")[0]["PozarID"]
+
+        def read_table(accdb, table):
+            if table == "tbl_Dokument":
+                return [{"PozarID": first, "P2ID": "", "TipDokumentSifra": "1", "Opis": "",
+                         "PatekaDatoteka": r"\\SERVER\TPPE\Dokumenti\2026\1\P1_foto1.jpg"}]
+            return real(accdb, table)
+
+        from unittest import mock
+
+        self.patch = mock.patch.object(imp, "read_table", read_table)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        shutil.rmtree(self.src, ignore_errors=True)
+        super().tearDown()
+
+    def files(self):
+        return [p for p in Path(self.docs).rglob("*") if p.is_file()]
+
+    def test_dry_run_copies_nothing(self):
+        stats = import_p1(DEMO, documents_dir=self.src, dry_run=True, log=lambda *a: None)
+        self.assertEqual(stats["documents"], 1)
+        self.assertEqual(self.files(), [])
+        self.assertFalse(Pozar.objects.exists())
+
+    def test_real_run_copies_the_scan(self):
+        stats = import_p1(DEMO, documents_dir=self.src, log=lambda *a: None)
+        self.assertEqual(stats["documents"], 1)
+        self.assertEqual([p.name for p in self.files()], ["P1_foto1.jpg"])
+
+    def test_failed_import_removes_copied_scans(self):
+        from unittest import mock
+
+        with mock.patch("dokumenti.models.Dokument.objects.create", side_effect=RuntimeError("boom")), \
+                self.assertRaises(RuntimeError):
+            import_p1(DEMO, documents_dir=self.src, log=lambda *a: None)
+        self.assertEqual(self.files(), [])
+        self.assertFalse(Pozar.objects.exists())
+
+
 @override_settings(DOCUMENTS_IN_DATABASE=True)
 class DocumentsInDatabaseTests(P1Base):
     """Free Render demo: the disk is wiped on restart, so a copy of every file is kept in the database."""

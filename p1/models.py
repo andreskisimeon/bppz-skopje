@@ -288,10 +288,6 @@ class PozarUcesnik(models.Model):
     def __str__(self):
         return f"{self.pozar} – {self.tip_ucesnik.naziv}"
 
-    @property
-    def is_empty(self):
-        return not (self.broj_pp_vozila or self.broj_ucesnici or self.broj_rabotni_casovi)
-
 
 class PozarTeskotija(models.Model):
     """10.VII Тешкотии при интервенцијата (several per sheet)."""

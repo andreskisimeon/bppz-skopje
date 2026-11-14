@@ -444,9 +444,6 @@ class Grid:
     def headers(self):
         return [self.model._meta.get_field(v).verbose_name for v in self.values]
 
-    def column_label(self, name):
-        return self.model._meta.get_field(name).verbose_name
-
 
 GRIDS = [
     Grid(Gasnaci, "gasnaci", "g71", "7.1 Гасначи (број на луѓе)", ["broj_lugje"], totals=["broj_lugje"]),

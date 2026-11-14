@@ -40,10 +40,6 @@ def errors_of(form, name):
     return form[name].errors
 
 
-@register.filter
-def label_of(form, name):
-    return form[name].label
-
 
 ZEMJ = ["drz_pov", "drz_kol", "priv_pov", "priv_kol", "drug_pov", "drug_kol"]
 SUMA = ["g1_drz", "g1_priv", "g2_drz", "g2_priv", "g3_drz", "g3_priv"]

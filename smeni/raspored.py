@@ -19,8 +19,6 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Europe/Skopje")
 
 DAY, NIGHT, OFF1, OFF2 = "DAY", "NIGHT", "OFF1", "OFF2"
-DAY_HOURS = NIGHT_HOURS = 12
-STATUTORY_NIGHT = 8  # 22:00–06:00 within a night shift
 LEAVE_HOURS = 8  # per weekday of ГО / Б / ПО
 
 # Day of the 4-day cycle -> which shift is on day, night, first and second day off (demo table `st`).
@@ -116,10 +114,6 @@ class EmployeeMonth:
     @property
     def total(self):
         return self.worked + self.vacation + self.sick + self.paid
-
-    @property
-    def leave(self):
-        return self.vacation + self.sick + self.paid
 
     @property
     def difference(self):
@@ -266,14 +260,6 @@ def leave_days(employee, vid, start, end, holidays=None):
     while d <= end:
         if is_weekday(d) and not (vid in LEAVE_SKIPS_HOLIDAYS and holiday_for(employee, holidays.get(d, [])) is not None):
             n += 1
-        d += timedelta(days=1)
-    return n
-
-
-def working_days(start, end):
-    n, d = 0, start
-    while d <= end:
-        n += is_weekday(d)
         d += timedelta(days=1)
     return n
 

@@ -55,7 +55,7 @@ class Command(BaseCommand):
         from p2.access_import import import_p2
         from smeni.demo import create_commander_leaves, create_demo_employees
 
-        compare_or_import(apply=True)
+        compare_or_import(apply=True, rename=False)  # keep names edited in the admin panel
         accdb = Path(settings.BASE_DIR) / "reference/access-tppe/Demo/TPPE_Pozari_Data_DEMO.accdb"
         if shutil.which("mdb-export") and accdb.exists():
             import_p1(accdb, log=lambda *a: None)

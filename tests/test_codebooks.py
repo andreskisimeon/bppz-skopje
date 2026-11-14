@@ -1,3 +1,4 @@
+from io import StringIO
 import csv
 
 from django.core.management import call_command
@@ -83,3 +84,21 @@ class CodebookPageTests(TestCase):
         page = self.client.get("/admin/codebooks/opstina/1/change/")
         self.assertEqual(page.status_code, 200)
         self.assertNotContains(page, 'name="sifra"')
+
+
+class StartupImportKeepsAdminEditsTests(TestCase):
+    """deploy/start.sh runs import_codebooks on every start; it must not undo names edited in the admin panel."""
+
+    def test_renamed_code_survives_restart_but_missing_codes_are_added(self):
+        from django.core.management import call_command
+
+        from codebooks.models import Opstina
+
+        compare_or_import(apply=True)
+        Opstina.objects.filter(sifra=8).update(naziv="Центар (изменето)")
+        Opstina.objects.filter(sifra=99).delete()
+        call_command("import_codebooks", stdout=StringIO())
+        self.assertEqual(Opstina.objects.get(sifra=8).naziv, "Центар (изменето)")
+        self.assertTrue(Opstina.objects.filter(sifra=99).exists())
+        call_command("import_codebooks", "--rename", stdout=StringIO())
+        self.assertEqual(Opstina.objects.get(sifra=8).naziv, "Центар")

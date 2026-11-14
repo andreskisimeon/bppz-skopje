@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from audit.log import log
+from core.excel import as_text
 from audit.models import AuditEntry
 from p1.models import Pozar
 from p2.models import Pozar2
@@ -129,7 +130,7 @@ def excel(request, key):
                 cell.number_format = "#,##0.0#" if col.kind == "num1" else "#,##0.##"
     ws.freeze_panes = ws.cell(row=head + 1, column=1)
     buf = BytesIO()
-    wb.save(buf)
+    as_text(wb).save(buf)
     name = f"{rep.access_name}{'_' + str(year) if year else ''}.xlsx"
     response = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     response["Content-Disposition"] = f'attachment; filename="{name}"'

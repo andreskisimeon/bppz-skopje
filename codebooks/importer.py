@@ -41,7 +41,7 @@ def read_csv(path):
         return rows
 
 
-def compare_or_import(directory=DEFAULT_DIR, apply=False):
+def compare_or_import(directory=DEFAULT_DIR, apply=False, rename=True):
     """
     Compare every codebook with its CSV. With apply=True, add missing codes and
     fix changed names. Codes that exist only in the database are reported, never
@@ -65,7 +65,8 @@ def compare_or_import(directory=DEFAULT_DIR, apply=False):
                         model.objects.create(sifra=sifra, naziv=naziv)
                 elif obj.naziv != naziv:
                     res.renamed.append((sifra, obj.naziv, naziv))
-                    if apply:
+                    # rename=False keeps names edited in the admin panel (container start must not undo them).
+                    if apply and rename:
                         obj.naziv = naziv
                         obj.save()
             res.extra = sorted(set(existing) - set(wanted))

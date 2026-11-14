@@ -124,7 +124,7 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
     dokumenti = read_table(accdb, "tbl_Dokument")
     stats = {"sheets": 0, "skipped": 0, "participants": 0, "difficulties": 0, "documents": 0, "documents_missing": 0}
     id_map = {}
-    with transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
+    with storage.removed_on_error() as saved, transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
         for row in sheets:
             godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
             if Pozar.objects.filter(godina=godina, reden_broj=broj).exists():
@@ -172,7 +172,11 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
             with open(source, "rb") as fh:
                 upload = _FileUpload(fh, source.name)
                 content_type = storage.validate_upload(upload)
+                if dry_run:  # only check the file: a dry run must not copy anything to disk
+                    stats["documents"] += 1
+                    continue
                 rel, size, digest = storage.save(upload, storage.folder_for("", sheet.godina, sheet.reden_broj))
+                saved.append(rel)
             Dokument.objects.create(
                 pozar=sheet, tip=convert(row["TipDokumentSifra"], cb.TipDokument), opis=row.get("Opis") or "",
                 ime_datoteka=rel.rsplit("/", 1)[-1], pateka=rel, golemina=size, content_type=content_type, sha256=digest,

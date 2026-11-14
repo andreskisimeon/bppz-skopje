@@ -59,12 +59,21 @@ class UserAdmin(BaseUserAdmin):
             fields += ["is_superuser", "user_permissions"]
         return fields
 
+    def has_change_permission(self, request, obj=None):
+        # Only a superuser may change a superuser (password, 2-step reset): otherwise an Administrator could
+        # reset the superuser's password and log in as them.
+        if obj is not None and obj.is_superuser and not request.user.is_superuser:
+            return False
+        return super().has_change_permission(request, obj)
+
     def has_delete_permission(self, request, obj=None):
         # Accounts are deactivated, never deleted, so the audit log keeps its references.
         return False
 
     @admin.action(description="Ресетирај ја апликацијата за автентикација (нова поставка при следна најава)")
     def reset_two_step(self, request, queryset):
+        if not request.user.is_superuser:
+            queryset = queryset.filter(is_superuser=False)
         for user in queryset:
             deleted, _ = TOTPDevice.objects.filter(user=user).delete()
             if deleted:

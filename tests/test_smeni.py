@@ -326,3 +326,11 @@ class PreciseHoursTests(TestCase):
         head = [c.value for c in ws[4]]
         self.assertEqual(head[-11:], ["Одработени", "Дневни (06–22)", "Ноќни (22–06)", "Недела", "Празник", "ГО", "Б", "ПО",
                                       "Вкупно", "Норма", "Разлика"])
+
+    def test_bad_year_in_the_address_does_not_crash(self):
+        from accounts import roles
+        from tests.helpers import login_fully, make_user
+
+        login_fully(self.client, make_user("k2", roles=[roles.COMMANDER]))
+        for url in ("/smeni/praznici/?godina=0", "/smeni/praznici/?godina=99999", "/smeni/otsustva/?godina=0&mesec=1"):
+            self.assertEqual(self.client.get(url).status_code, 200, url)

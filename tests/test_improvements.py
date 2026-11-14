@@ -182,3 +182,17 @@ class HomeSummaryTests(Base):
     def test_no_role_no_summary(self):
         login_fully(self.client, make_user("nikoj"))
         self.assertEqual(self.client.get("/").context["summaries"], [])
+
+
+class ExcelTextStaysTextTests(TestCase):
+    def test_text_starting_with_equals_is_not_a_formula(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        from core.excel import workbook_response
+
+        response = workbook_response([("Т", ["Забелешка"], [['=HYPERLINK("http://example.com","клик")'], ["== важно =="]])], "t.xlsx")
+        ws = load_workbook(BytesIO(response.content)).active
+        self.assertEqual([c.data_type for c in ws["A"][1:]], ["s", "s"])
+        self.assertEqual(ws["A2"].value, '=HYPERLINK("http://example.com","клик")')

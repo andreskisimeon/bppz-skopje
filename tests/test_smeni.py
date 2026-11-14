@@ -7,7 +7,9 @@ tests/fixtures/commander_demo_core.js) with tests/fixtures/commander_demo_oracle
   TZ=Europe/Skopje node tests/fixtures/commander_demo_oracle.js tests/fixtures/commander_demo_2026_11.json
 """
 
+import json
 from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -221,3 +223,39 @@ class ShiftScopeTests(TestCase):
         self.assertContains(absences, "Дознака 1")
         self.assertContains(absences, "Дознака 2")
         self.assertEqual(self.client.get("/smeni/otsustva/novo/").status_code, 200)
+
+
+class CommanderLeavesTests(TestCase):
+    """tests/fixtures/commander_leaves_2026_11.json: absences exported from the commander's app (14.11.2026),
+    with the hours the app credited. The same rules here must give the same hours."""
+
+    @classmethod
+    def setUpTestData(cls):
+        create_demo_employees(with_absences=False)
+        cls.leaves = json.loads((Path(__file__).parent / "fixtures" / "commander_leaves_2026_11.json").read_text("utf-8"))
+        staff = {v.sluzben_broj: v for v in Vraboten.objects.all()}
+        cls.by_id = {e["id"]: staff[e["badge"]] for e in load_fixture()["employees"]}
+
+    def test_credited_hours_match_the_app(self):
+        types = {"vacation": "GO", "sick": "B", "paid_leave": "PO"}
+        checked = 0
+        for leave in self.leaves:
+            v = self.by_id.get(leave["employeeId"])
+            if v is None:
+                continue
+            od, do = date.fromisoformat(leave["startDate"]), date.fromisoformat(leave["endDate"])
+            days = leave_days(v, types[leave["type"]], od, do)
+            self.assertEqual((days, days * 8), (leave["workingDaysCount"], leave["creditedHours"]), leave["id"])
+            checked += 1
+        self.assertEqual(checked, 40)
+
+    def test_import_skips_unknown_people_and_overlaps(self):
+        from smeni.demo import create_commander_leaves
+
+        created, skipped = create_commander_leaves()
+        self.assertEqual(created, 39)
+        self.assertEqual(sorted(s[0] for s in skipped),
+                         ["Александар Ристевски", "Беким Исмаили", "Горан Трајковски", "Зоран Стојановски"])
+        goran = Otsustvo.objects.get(vraboten__sluzben_broj="БППЗ-1003", od=date(2026, 11, 11))
+        self.assertEqual((goran.vid, goran.do), ("PO", date(2026, 11, 15)))  # the longer of the two is kept
+        self.assertEqual(create_commander_leaves(), (0, skipped))  # running it again changes nothing

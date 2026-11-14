@@ -44,7 +44,7 @@ class Command(BaseCommand):
         from codebooks.importer import compare_or_import
         from p1.access_import import import_p1
         from p2.access_import import import_p2
-        from smeni.demo import create_demo_employees
+        from smeni.demo import create_commander_leaves, create_demo_employees
 
         compare_or_import(apply=True)
         accdb = Path(settings.BASE_DIR) / "reference/access-tppe/Demo/TPPE_Pozari_Data_DEMO.accdb"
@@ -53,7 +53,8 @@ class Command(BaseCommand):
             import_p2(accdb, log=lambda *a: None)
         else:
             self.stdout.write(self.style.WARNING("mdbtools not installed: DEMO sheets skipped."))
-        create_demo_employees()
+        create_demo_employees(with_absences=False)  # absences: the commander's own export below
+        create_commander_leaves()
         key = base64.b32decode(DEMO_SECRET_B32).hex()
         with acting_as("setup_demo"):
             for username, first, last, role, staff in DEMO_USERS:

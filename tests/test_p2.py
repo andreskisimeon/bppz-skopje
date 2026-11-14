@@ -390,3 +390,13 @@ class CompletenessTests(P2Base):
         ok = self.post(pasista_sifra="", namena_suma="2", fitocenoza="Fagetum", sumskostopanska_edinica="Водно",
                        vid_suma="1", **{"g1023-0-oddel": "41", f"g1024-{row_index('g1024', merka=1, starost=2)}-g1_drz": "2"})
         self.assertEqual(ok.status_code, 302)
+
+
+class BurntAreaRequiredTests(P2Base):
+    def test_losses_without_area_are_refused(self):
+        login_fully(self.client, self.writer)
+        row = row_index("g93", kategorija=1)
+        response = self.client.post("/p2/nov/", new_sheet_post(**{f"g93-{row}-drzavni_ha": "0", f"g93-{row}-zaguba_000den": "50"}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "поголема од 0")
+        self.assertFalse(Pozar2.objects.exists())

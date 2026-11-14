@@ -32,8 +32,9 @@ def as_text(wb):
     return wb
 
 
-def workbook_response(tabs, filename, title=""):
-    """tabs: [(sheet name, [column headers], [rows])]. Returns an HttpResponse with the .xlsx."""
+def workbook_response(tabs, filename, title="", number_formats=None, bold_last_row=False):
+    """tabs: [(sheet name, [column headers], [rows])]. Returns an HttpResponse with the .xlsx.
+    number_formats: {column index: Excel number format} for the first tab; bold_last_row: a totals row."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -56,6 +57,10 @@ def workbook_response(tabs, filename, title=""):
             c.alignment = Alignment(wrap_text=True, vertical="top")
         for row in rows:
             ws.append([cell(v) for v in row])
+        if bold_last_row and rows:
+            for c in ws[ws.max_row]:
+                c.font = Font(bold=True)
+        formats = number_formats if ws.title == wb.sheetnames[0] else None
         for i, h in enumerate(headers, start=1):
             col = get_column_letter(i)
             ws.column_dimensions[col].width = max(10, min(36, len(str(h)) + 2))
@@ -64,6 +69,8 @@ def workbook_response(tabs, filename, title=""):
                     c.number_format = "dd.mm.yyyy hh:mm"
                 elif isinstance(c.value, date):
                     c.number_format = "dd.mm.yyyy"
+                elif formats and (i - 1) in formats:
+                    c.number_format = formats[i - 1]
         ws.freeze_panes = ws.cell(row=start + 1, column=3)
         ws.auto_filter.ref = f"A{start}:{get_column_letter(len(headers))}{max(start, ws.max_row)}"
     buf = BytesIO()

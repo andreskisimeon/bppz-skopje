@@ -334,3 +334,18 @@ class PreciseHoursTests(TestCase):
         login_fully(self.client, make_user("k2", roles=[roles.COMMANDER]))
         for url in ("/smeni/praznici/?godina=0", "/smeni/praznici/?godina=99999", "/smeni/otsustva/?godina=0&mesec=1"):
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_absence_of_inactive_employee_can_still_be_edited(self):
+        from accounts import roles
+        from tests.helpers import login_fully, make_user
+
+        v = Vraboten.objects.filter(smena_id=1).first()
+        a = Otsustvo.objects.create(vraboten=v, vid="B", od=date(2026, 11, 2), do=date(2026, 11, 3))
+        v.aktiven = False
+        v.save()
+        login_fully(self.client, make_user("k3", roles=[roles.COMMANDER]))
+        response = self.client.post(f"/smeni/otsustva/{a.pk}/", {"vraboten": v.pk, "vid": "B", "od": "2026-11-02",
+                                                                "do": "2026-11-04", "zabeleska": ""})
+        self.assertEqual(response.status_code, 302)
+        a.refresh_from_db()
+        self.assertEqual(a.do, date(2026, 11, 4))

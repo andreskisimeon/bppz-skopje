@@ -6,21 +6,19 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from audit.log import log
-from core.pdf import render_pdf
+from core import sheetviews
+from core.sheetviews import PDF_MAX_SHEETS, fk_fields
 from audit.models import AuditEntry
 from codebooks.models import Opstina
-from dokumenti import storage
 from dokumenti.models import SCAN_P1
 
 from dokumenti.forms import DokumentUploadForm
-from dokumenti.upload import handle_upload
 
 from .forms import PozarForm, ucesnik_formset
 from .layout import TABS, tab_of_field
@@ -43,7 +41,6 @@ def _date(value):
         return None
 
 
-PDF_MAX_SHEETS = 50
 
 
 def filtered(request):
@@ -169,7 +166,7 @@ def nov(request):
                                f"{Pozar.next_number(form.cleaned_data['godina'])}.")
             else:
                 messages.success(request, f"Зачуван е {sheet}.")
-                return redirect("p1:uredi", pk=sheet.pk)
+                return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#{request.POST.get('_tab', 't1')}")
     else:
         year = timezone.localdate().year
         form = PozarForm(instance=sheet, initial={"godina": year, "reden_broj": Pozar.next_number(year),
@@ -208,17 +205,7 @@ def uredi(request, pk):
 @login_required
 @permission_required("p1.delete_pozar", raise_exception=True)
 def izbrisi(request, pk):
-    sheet = get_object_or_404(Pozar, pk=pk)
-    if request.method == "POST":
-        name = str(sheet)
-        paths = [d.pateka for d in sheet.dokumenti.all()]
-        with transaction.atomic():
-            sheet.delete()
-        for p in paths:
-            storage.delete(p)
-        messages.success(request, f"Избришан е {name}.")
-        return redirect("p1:lista")
-    return render(request, "p1/izbrisi.html", {"sheet": sheet, "n_dok": sheet.dokumenti.count()})
+    return sheetviews.delete(request, pk, KIND)
 
 
 def last_signatures(model, user):
@@ -248,48 +235,26 @@ def _print_context(sheet):
 @login_required
 @permission_required("p1.print_pozar", raise_exception=True)
 def pecati(request, pk):
-    sheet = get_object_or_404(Pozar.objects.select_related(*_fk_fields(Pozar)), pk=pk)
-    log(AuditEntry.Action.VIEW, sheet, changes={"pecatenje": "html"})
-    return render(request, "p1/pecati.html", _print_context(sheet))
+    return sheetviews.print_page(request, pk, KIND)
 
 
 @login_required
 @permission_required("p1.print_pozar", raise_exception=True)
 def pdf(request, pk):
-    sheet = get_object_or_404(Pozar.objects.select_related(*_fk_fields(Pozar)), pk=pk)
-    log(AuditEntry.Action.EXPORT, sheet, changes={"pecatenje": "pdf"})
-    response = HttpResponse(render_pdf("p1/pecati.html", _print_context(sheet), request), content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="P1_{sheet.godina}_{sheet.reden_broj}.pdf"'
-    return response
+    return sheetviews.pdf(request, pk, KIND)
 
 
 @login_required
 @permission_required("dokumenti.add_dokument", raise_exception=True)
 @require_POST
 def dodadi_dokumenti(request, pk):
-    sheet = get_object_or_404(Pozar, pk=pk)
-    form = DokumentUploadForm(request.POST, request.FILES, default_tip=SCAN_P1)
-    handle_upload(request, form, sheet, "pozar", "")
-    return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#t7")
+    return sheetviews.upload(request, pk, KIND)
 
 
 @login_required
 @permission_required("p1.print_pozar", raise_exception=True)
 def pdf_lista(request):
-    """All sheets of the current list filter in one PDF (at most PDF_MAX_SHEETS)."""
-    qs, _ = filtered(request)
-    n = qs.count()
-    if n == 0 or n > PDF_MAX_SHEETS:
-        messages.error(request, "Нема листови за печатење." if n == 0 else
-                       f"Избрани се {n} листа. Во еден PDF може најмногу {PDF_MAX_SHEETS}: стеснете го пребарувањето "
-                       f"(на пр. по месец).")
-        return redirect(f"{reverse('p1:lista')}?{request.GET.urlencode()}")
-    sheets = list(qs.order_by("godina", "reden_broj").select_related(*_fk_fields(Pozar)))
-    log(AuditEntry.Action.EXPORT, None, changes={"pecatenje": "pdf", "listovi_p1": [s.broj for s in sheets]})
-    context = {"sheets": [_print_context(s) for s in sheets], "printed_at": timezone.localtime()}
-    response = HttpResponse(render_pdf("p1/pecati_lista.html", context, request), content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="P1_listovi_{len(sheets)}.pdf"'
-    return response
+    return sheetviews.pdf_list(request, KIND)
 
 
 @login_required
@@ -297,13 +262,11 @@ def pdf_lista(request):
 def excel(request):
     """Every field of every sheet in the current list filter, plus participants, difficulties and documents."""
     from core.excel import workbook_response
-    from dokumenti.models import Dokument
-
     from .export import sheet_columns, sheet_row
     from .models import PozarTeskotija, PozarUcesnik
 
     qs, _ = filtered(request)
-    sheets = list(qs.order_by("godina", "reden_broj").select_related(*[f for f in _fk_fields(Pozar)]))
+    sheets = list(qs.order_by("godina", "reden_broj").select_related(*fk_fields(Pozar)))
     ids = [s.pk for s in sheets]
     key = {s.pk: (s.godina, s.reden_broj) for s in sheets}
     tabs = [
@@ -316,14 +279,16 @@ def excel(request):
          [[*key[t.pozar_id], t.teskotija.sifra, t.teskotija.naziv]
           for t in PozarTeskotija.objects.filter(pozar_id__in=ids).select_related("teskotija")
           .order_by("pozar__godina", "pozar__reden_broj", "teskotija")]),
-        ("Документи", ["Година", "Реден број", "Датотека", "Вид", "Опис", "Внесено на"],
-         [[*key[d.pozar_id], d.ime_datoteka, d.tip.naziv if d.tip else "", d.opis, timezone.localtime(d.created_at)]
-          for d in Dokument.objects.filter(pozar_id__in=ids).select_related("tip").order_by("pozar__godina", "pozar__reden_broj")]),
+        sheetviews.documents_tab(KIND, ids, key),
     ]
     log(AuditEntry.Action.EXPORT, None, changes={"excel": "p1", "listovi": len(sheets)})
     return workbook_response(tabs, f"P1_listovi_{len(sheets)}.xlsx",
                              title=f"Лист П-1 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")
 
 
-def _fk_fields(model):
-    return [f.name for f in model._meta.concrete_fields if f.is_relation]
+
+
+KIND = sheetviews.Kind(
+    app="p1", model=Pozar, label="П-1", sheet_field="pozar", folder="", scan_tip=SCAN_P1,
+    docs_tab="t7", print_context=_print_context, filtered=filtered,
+)

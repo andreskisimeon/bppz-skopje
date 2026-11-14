@@ -79,11 +79,15 @@ def save(upload, relative_folder):
         n += 1
     digest = hashlib.sha256()
     size = 0
-    with open(target, "xb") as out:
-        for chunk in upload.chunks():
-            digest.update(chunk)
-            size += len(chunk)
-            out.write(chunk)
+    try:
+        with open(target, "xb") as out:
+            for chunk in upload.chunks():
+                digest.update(chunk)
+                size += len(chunk)
+                out.write(chunk)
+    except BaseException:
+        target.unlink(missing_ok=True)  # no half-written file without a database row
+        raise
     rel = target.relative_to(root()).as_posix()
     if in_database():
         from .models import SodrzinaDokument

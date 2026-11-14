@@ -46,7 +46,14 @@ def check_tables(form, formsets):
             missing.append((label, tab))
 
     need("g71", "7.1 гасначи", "t5")
-    need("g93", "9.3 директна материјална штета", "t6")
+    # 9.3: a burnt area above 0 ha (the statistics need it; losses alone are not enough).
+    ha = sum((getattr(f, "cleaned_data", None) or {}).get(c) or 0
+             for f in formsets["g93"].forms for c in ("drzavni_ha", "privatni_ha", "drugi_ha"))
+    if not ha > 0:
+        fs = formsets["g93"]
+        fs._non_form_errors = fs.error_class(list(fs.non_form_errors()) + [
+            "Внесете опожарена површина (ha) поголема од 0 во барем еден ред (9.3)."])
+        missing.append(("9.3 опожарена површина (ha)", "t6"))
     agri = is_filled(data.get("pasista_sifra")) or grid_has_values(formsets["g101"])
     forest = is_filled(data.get("namena_suma"))
     if not (agri or forest):

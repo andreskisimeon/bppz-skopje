@@ -7,7 +7,6 @@ from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Count, DecimalField, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
-from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,14 +15,13 @@ from django.views.decorators.http import require_POST
 from audit.log import log
 from audit.models import AuditEntry
 from codebooks.models import Opstina
-from core.pdf import render_pdf
-from dokumenti import storage
+from core import sheetviews
+from core.sheetviews import PDF_MAX_SHEETS, fk_fields
 from dokumenti.forms import DokumentUploadForm
 from dokumenti.models import SCAN_P2
 
 from .completeness import check_tables
-from dokumenti.upload import handle_upload
-from p1.views import PAGE_SIZE, PDF_MAX_SHEETS, _date, _int, _fk_fields, last_signatures
+from p1.views import PAGE_SIZE, _date, _int, last_signatures
 
 from .forms import Pozar2Form, grid_formsets
 from .layout import TABS, tab_of_field, tab_of_grid
@@ -217,17 +215,7 @@ def uredi(request, pk):
 @login_required
 @permission_required("p2.delete_pozar2", raise_exception=True)
 def izbrisi(request, pk):
-    sheet = get_object_or_404(Pozar2, pk=pk)
-    if request.method == "POST":
-        name = str(sheet)
-        paths = [d.pateka for d in sheet.dokumenti.all()]
-        with transaction.atomic():
-            sheet.delete()
-        for p in paths:
-            storage.delete(p)
-        messages.success(request, f"Избришан е {name}.")
-        return redirect("p2:lista")
-    return render(request, "p2/izbrisi.html", {"sheet": sheet, "n_dok": sheet.dokumenti.count()})
+    return sheetviews.delete(request, pk, KIND)
 
 
 def _print_context(sheet):
@@ -251,50 +239,26 @@ def _print_context(sheet):
 @login_required
 @permission_required("p2.print_pozar2", raise_exception=True)
 def pecati(request, pk):
-    sheet = get_object_or_404(Pozar2.objects.select_related(*_fk_fields(Pozar2)), pk=pk)
-    log(AuditEntry.Action.VIEW, sheet, changes={"pecatenje": "html"})
-    return render(request, "p2/pecati.html", _print_context(sheet))
+    return sheetviews.print_page(request, pk, KIND)
 
 
 @login_required
 @permission_required("p2.print_pozar2", raise_exception=True)
 def pdf(request, pk):
-    sheet = get_object_or_404(Pozar2.objects.select_related(*_fk_fields(Pozar2)), pk=pk)
-    log(AuditEntry.Action.EXPORT, sheet, changes={"pecatenje": "pdf"})
-    response = HttpResponse(render_pdf("p2/pecati.html", _print_context(sheet), request), content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="P2_{sheet.godina}_{sheet.reden_broj}.pdf"'
-    return response
+    return sheetviews.pdf(request, pk, KIND)
 
 
 @login_required
 @permission_required("dokumenti.add_dokument", raise_exception=True)
 @require_POST
 def dodadi_dokumenti(request, pk):
-    sheet = get_object_or_404(Pozar2, pk=pk)
-    if not request.user.has_perm("p2.view_pozar2"):
-        raise PermissionDenied
-    form = DokumentUploadForm(request.POST, request.FILES, default_tip=SCAN_P2)
-    handle_upload(request, form, sheet, "pozar2", "P2")
-    return redirect(f"{reverse('p2:uredi', args=[sheet.pk])}#{DOCS_TAB}")
+    return sheetviews.upload(request, pk, KIND)
 
 
 @login_required
 @permission_required("p2.print_pozar2", raise_exception=True)
 def pdf_lista(request):
-    """All sheets of the current list filter in one PDF (at most PDF_MAX_SHEETS)."""
-    qs, _ = filtered(request)
-    n = qs.count()
-    if n == 0 or n > PDF_MAX_SHEETS:
-        messages.error(request, "Нема листови за печатење." if n == 0 else
-                       f"Избрани се {n} листа. Во еден PDF може најмногу {PDF_MAX_SHEETS}: стеснете го пребарувањето "
-                       f"(на пр. по месец).")
-        return redirect(f"{reverse('p2:lista')}?{request.GET.urlencode()}")
-    sheets = list(qs.order_by("godina", "reden_broj").select_related(*_fk_fields(Pozar2)))
-    log(AuditEntry.Action.EXPORT, None, changes={"pecatenje": "pdf", "listovi_p2": [s.broj for s in sheets]})
-    context = {"sheets": [_print_context(s) for s in sheets], "printed_at": timezone.localtime()}
-    response = HttpResponse(render_pdf("p2/pecati_lista.html", context, request), content_type="application/pdf")
-    response["Content-Disposition"] = f'inline; filename="P2_listovi_{len(sheets)}.pdf"'
-    return response
+    return sheetviews.pdf_list(request, KIND)
 
 
 @login_required
@@ -302,20 +266,23 @@ def pdf_lista(request):
 def excel(request):
     """Every field of every sheet in the current list filter; each paper table on its own tab."""
     from core.excel import workbook_response
-    from dokumenti.models import Dokument
 
     from .export import grid_tab, sheet_columns, sheet_row
 
     qs, _ = filtered(request)
-    sheets = list(qs.order_by("godina", "reden_broj").select_related(*_fk_fields(Pozar2)))
+    sheets = list(qs.order_by("godina", "reden_broj").select_related(*fk_fields(Pozar2)))
     ids = [s.pk for s in sheets]
     key = {s.pk: (s.godina, s.reden_broj) for s in sheets}
     tabs = [("Лист П-2", sheet_columns(), [sheet_row(s) for s in sheets])]
     tabs += [grid_tab(g, ids, key) for g in GRIDS]
-    tabs.append(("Документи", ["Година", "Реден број", "Датотека", "Вид", "Опис", "Внесено на"],
-                 [[*key[d.pozar2_id], d.ime_datoteka, d.tip.naziv if d.tip else "", d.opis, d.created_at]
-                  for d in Dokument.objects.filter(pozar2_id__in=ids).select_related("tip")
-                  .order_by("pozar2__godina", "pozar2__reden_broj")]))
+    tabs.append(sheetviews.documents_tab(KIND, ids, key))
     log(AuditEntry.Action.EXPORT, None, changes={"excel": "p2", "listovi": len(sheets)})
     return workbook_response(tabs, f"P2_listovi_{len(sheets)}.xlsx",
                              title=f"Лист П-2 · {len(sheets)} листови · {timezone.localtime():%d.%m.%Y %H:%M}")
+
+
+
+KIND = sheetviews.Kind(
+    app="p2", model=Pozar2, label="П-2", sheet_field="pozar2", folder="P2", scan_tip=SCAN_P2,
+    docs_tab=DOCS_TAB, print_context=_print_context, filtered=filtered,
+)

@@ -38,5 +38,6 @@
 <div class="strip mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
   <div class="{% if form.reden_broj.errors %}has-error{% endif %}"><label class="block"><span class="label">Реден број на листот</span>{{ form.reden_broj }}</label>{% for e in form.reden_broj.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
   <div class="{% if form.godina.errors %}has-error{% endif %}"><label class="block"><span class="label">Година</span>{{ form.godina }}</label>{% for e in form.godina.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  {% if sheet.pk and form.reden_broj.field.disabled and not read_only %}<p class="pb-2 text-sm text-slate-600">Бројот и годината не може да се сменат: листот има прикачени скенови.</p>{% endif %}
   {% if not sheet.pk %}<p class="pb-2 text-sm text-slate-600">Бројот е следниот слободен за годината{% if kind == "П-2" %}, одделно од П-1{% endif %}. Може да се смени.</p>{% endif %}
 </div>

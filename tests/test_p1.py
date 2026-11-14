@@ -134,7 +134,7 @@ class NewSheetTests(P1Base):
                          teskotii=["2", "5"])
         response = self.client.post("/p1/nov/", data)
         sheet = Pozar.objects.get(godina=2026, reden_broj=1)
-        self.assertRedirects(response, f"/p1/{sheet.pk}/", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/p1/{sheet.pk}/#t1", fetch_redirect_response=False)
         self.assertEqual(sheet.ucesnici.count(), 7)
         row = sheet.ucesnici.get(tip_ucesnik_id=1)
         self.assertEqual((row.broj_pp_vozila, row.broj_ucesnici, row.broj_rabotni_casovi), (2, 6, Decimal("6")))
@@ -569,3 +569,42 @@ class CompletenessTests(P1Base):
         })
         self.assertEqual(response.status_code, 200)
         self.assertGreater(len(response.context["missing_required"]), 30)
+
+
+class AuditFollowUpTests(P1Base):
+    def test_upload_needs_the_right_to_see_p1_sheets(self):
+        from django.contrib.auth.models import Permission
+
+        sheet = Pozar.objects.create(godina=2026, reden_broj=7)
+        user = make_user("samo-dok")
+        user.user_permissions.add(Permission.objects.get(codename="add_dokument"))
+        login_fully(self.client, user)
+        f = SimpleUploadedFile("a.pdf", b"%PDF-1.4 x")
+        self.assertEqual(self.client.post(f"/p1/{sheet.pk}/dokumenti/", {"datoteki": [f], "tip": "1"}).status_code, 403)
+        self.assertFalse(Dokument.objects.exists())
+
+    def test_half_written_file_is_removed(self):
+        from dokumenti import storage
+
+        class Broken(SimpleUploadedFile):
+            def chunks(self, chunk_size=None):
+                yield b"%PDF-1.4 first part"
+                raise OSError("disk full")
+
+        with self.assertRaises(OSError):
+            storage.save(Broken("x.pdf", b""), storage.folder_for("", 2026, 1))
+        self.assertEqual([p for p in Path(self.docs).rglob("*") if p.is_file()], [])
+
+    def test_number_locked_once_a_scan_is_attached(self):
+        login_fully(self.client, self.writer)
+        self.client.post("/p1/nov/", form_data())
+        sheet = Pozar.objects.get()
+        self.client.post(f"/p1/{sheet.pk}/dokumenti/", {"datoteki": [SimpleUploadedFile("a.pdf", b"%PDF-1.4 x")], "tip": "1"})
+        page = self.client.get(f"/p1/{sheet.pk}/")
+        self.assertTrue(page.context["form"].fields["reden_broj"].disabled)
+        self.assertContains(page, "листот има прикачени скенови")
+
+    def test_new_sheet_returns_to_the_open_tab(self):
+        login_fully(self.client, self.writer)
+        response = self.client.post("/p1/nov/", form_data(_tab="t4"))
+        self.assertTrue(response["Location"].endswith("#t4"))

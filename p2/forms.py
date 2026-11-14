@@ -20,6 +20,10 @@ class Pozar2Form(forms.ModelForm):
     def __init__(self, *args, read_only=False, **kwargs):
         super().__init__(*args, **kwargs)
         setup_sheet_fields(self, Pozar2, read_only)
+        if self.instance.pk and self.instance.dokumenti.exists():
+            # Scans are stored in a <year>/<number>/ folder: the number and year stay fixed once a scan is attached.
+            for name in ("reden_broj", "godina"):
+                self.fields[name].disabled = True
 
     def clean(self):
         cleaned = super().clean()

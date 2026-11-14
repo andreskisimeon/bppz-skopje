@@ -1,16 +1,13 @@
 from datetime import datetime
-from decimal import Decimal
-from io import BytesIO
 
 from django.contrib.auth.decorators import login_required, permission_required
 from django.db import connection
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 
 from audit.log import log
-from core.excel import as_text
 from audit.models import AuditEntry
 from p1.models import Pozar
 from p2.models import Pozar2
@@ -83,9 +80,7 @@ def report(request, key):
 @login_required
 @permission_required("statistika.view_statistika", raise_exception=True)
 def excel(request, key):
-    from openpyxl import Workbook
-    from openpyxl.styles import Alignment, Font, PatternFill
-    from openpyxl.utils import get_column_letter
+    from core.excel import workbook_response
 
     rep = BY_KEY.get(key)
     if rep is None:
@@ -93,45 +88,11 @@ def excel(request, key):
     year = _year(request)
     rows, totals = run(rep, year)
     log(AuditEntry.Action.EXPORT, None, changes={"izvestaj": rep.access_name, "godina": year, "redovi": len(rows)})
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = rep.title[:31]
-    ws.append([f"{rep.form} · {rep.title}" + (f" · {year}" if year else "")])
-    ws["A1"].font = Font(bold=True, size=12)
-    ws.append([f"Извезено {timezone.localtime():%d.%m.%Y %H:%M}, {request.user.get_full_name() or request.user.username}"])
-    ws.append([])
-    ws.append([col.label for col in rep.columns])
-    head = ws.max_row
-    for cell in ws[head]:
-        cell.font = Font(bold=True)
-        cell.fill = PatternFill("solid", fgColor="E2E8F0")
-        cell.alignment = Alignment(wrap_text=True, vertical="top")
-    for row in rows:
-        out = []
-        for col, v in zip(rep.columns, row):
-            if isinstance(v, datetime):
-                v = v.replace(tzinfo=None)  # Excel has no time zones; local time
-            elif isinstance(v, Decimal):
-                v = float(v)
-            out.append(v)
-        ws.append(out)
     if totals:
-        ws.append(["Вкупно" if i == 0 else (float(t) if t is not None else None) for i, t in enumerate(totals)])
-        for cell in ws[ws.max_row]:
-            cell.font = Font(bold=True)
-    for i, col in enumerate(rep.columns, start=1):
-        letter = get_column_letter(i)
-        ws.column_dimensions[letter].width = max(10, min(40, len(col.label) + 2))
-        for cell in ws[letter][head:]:
-            if col.kind == "dt":
-                cell.number_format = "dd.mm.yyyy hh:mm"
-            elif col.kind in ("num", "num1"):
-                cell.number_format = "#,##0.0#" if col.kind == "num1" else "#,##0.##"
-    ws.freeze_panes = ws.cell(row=head + 1, column=1)
-    buf = BytesIO()
-    as_text(wb).save(buf)
-    name = f"{rep.access_name}{'_' + str(year) if year else ''}.xlsx"
-    response = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    response["Content-Disposition"] = f'attachment; filename="{name}"'
-    return response
+        rows = rows + [["Вкупно" if i == 0 else t for i, t in enumerate(totals)]]
+    formats = {i: "#,##0.0#" if c.kind == "num1" else "#,##0.##" for i, c in enumerate(rep.columns) if c.kind in ("num", "num1")}
+    title = (f"{rep.form} · {rep.title}" + (f" · {year}" if year else "")
+             + f" · извезено {timezone.localtime():%d.%m.%Y %H:%M}, {request.user.get_full_name() or request.user.username}")
+    return workbook_response([(rep.title, [c.label for c in rep.columns], rows)],
+                             f"{rep.access_name}{'_' + str(year) if year else ''}.xlsx", title=title,
+                             number_formats=formats, bold_last_row=bool(totals))

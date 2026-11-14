@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from .models import Otsustvo, Vraboten
 
@@ -28,7 +29,9 @@ class OtsustvoForm(forms.ModelForm):
 
     def __init__(self, *args, show_sick_note=True, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["vraboten"].queryset = Vraboten.objects.filter(aktiven=True).select_related("smena")
+        # An existing absence keeps its employee even after they were set inactive, so it can still be corrected.
+        self.fields["vraboten"].queryset = Vraboten.objects.filter(
+            Q(aktiven=True) | Q(pk=self.instance.vraboten_id)).select_related("smena")
         self.fields["vraboten"].label_from_instance = lambda v: f"{v.prezime} {v.ime} ({v.sluzben_broj}, смена {v.smena_id})"
         for name, f in self.fields.items():
             f.widget.attrs.setdefault("class", "input")

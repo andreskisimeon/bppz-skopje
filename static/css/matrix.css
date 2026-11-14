@@ -1,27 +1,59 @@
 /* Shift hours matrix: screen (inside the site) and print/PDF. Colours from the brigade emblem palette. */
-table.matrix { border-collapse: collapse; font-size: 12px; width: 100%; font-variant-numeric: tabular-nums; }
-table.matrix th, table.matrix td { border: 1px solid #d3d6db; padding: 3px 4px; text-align: center; white-space: nowrap; }
-table.matrix th { background: #f4f5f7; font-weight: 600; color: #3f434b; }
-table.matrix thead th { position: sticky; top: 0; }
-table.matrix .l { text-align: left; }
+table.matrix { border-collapse: separate; border-spacing: 0; font-size: 12px; width: 100%; font-variant-numeric: tabular-nums; }
+table.matrix th, table.matrix td { border-right: 1px solid #e3e5e8; border-bottom: 1px solid #e3e5e8; padding: 4px 3px; text-align: center; white-space: nowrap; }
+table.matrix th { background: #f4f5f7; font-weight: 600; color: #3f434b; border-bottom-color: #c9cdd3; vertical-align: bottom; }
+table.matrix .l { text-align: left; padding-left: 8px; padding-right: 8px; }
+table.matrix .no { color: #8a8f98; width: 28px; }
 table.matrix .name { min-width: 170px; }
+table.matrix th.day, table.matrix tbody td:not(.l):not(.sum) { width: 27px; min-width: 27px; }
+table.matrix th.day { font-size: 13px; line-height: 1.1; padding-top: 6px; }
 table.matrix .wd { font-weight: normal; color: #6b7079; font-size: 10px; }
-table.matrix th.sun { background: #e6e8eb; }
-table.matrix th.hol { background: #f6e3b4; color: #5c151a; }
+
+/* whole columns: Sunday, holiday, today */
+table.matrix .sun { background: #eef0f2; }
+table.matrix th.sun .wd { color: #7a1e24; font-weight: 600; }
+table.matrix .hol { background: #fbf0d3; }
+table.matrix th.hol { color: #5c151a; }
+/* a holiday only for some (religion / community): marked in the head, not shaded down the column */
+table.matrix th.hol-some { box-shadow: inset 0 -3px 0 #ecc25a; }
+table.matrix th.today { background: #7a1e24; color: #fff; }
+table.matrix th.today .wd { color: #f5e1e2; }
+table.matrix td.today { box-shadow: inset 1px 0 0 rgba(122,30,36,.45), inset -1px 0 0 rgba(122,30,36,.45); }
+
+/* cells */
 table.matrix td.c-day { background: #fdf3d8; color: #7a4a05; font-weight: 700; }
 table.matrix td.c-night { background: #e4e7f7; color: #2b2f6b; font-weight: 700; }
-table.matrix td.c-off { color: #a3a8b0; }
-table.matrix td.c-go { background: #f3d27f; color: #5c151a; font-weight: 700; }
+table.matrix td.c-off { color: #b8bcc3; }
+table.matrix td.c-go { background: #f3d27f; color: #5c151a; font-weight: 700; font-size: 10.5px; }
 table.matrix td.c-b { background: #fbd5d9; color: #8a1d2a; font-weight: 700; }
-table.matrix td.c-po { background: #d4ecf8; color: #0f4a6b; font-weight: 700; }
-table.matrix td.tot, table.matrix tfoot td { font-weight: 700; }
-table.matrix td.tot { background: #faf6f6; color: #5c151a; }
-table.matrix tfoot td { background: #f4f5f7; }
+table.matrix td.c-po { background: #d4ecf8; color: #0f4a6b; font-weight: 700; font-size: 10.5px; }
 table.matrix td.c-free { opacity: .5; text-decoration: line-through; }
-table.matrix tbody tr:hover td.l { background: #faf6f6; }
-/* On screen the name column stays visible while the days scroll sideways. */
+
+/* totals block, set apart from the days */
+table.matrix .sum { min-width: 34px; padding-left: 5px; padding-right: 5px; text-align: right; }
+table.matrix .sum.first { border-left: 2px solid #c9cdd3; }
+table.matrix td.sum { background: #fafafb; }
+table.matrix .tot { font-weight: 700; color: #5c151a; }
+table.matrix td.tot { background: #f8eeee; }
+
+/* rows */
+table.matrix tbody tr:nth-child(even) td.l { background: #fafafb; }
+table.matrix tfoot td { background: #f4f5f7; font-weight: 600; color: #3f434b; }
+table.matrix tfoot tr.count td { font-weight: 500; color: #4b5059; }
+table.matrix tfoot tr.count td.warn { color: #8a1d2a; font-weight: 700; }
+table.matrix tfoot tr.count:first-child td { border-top: 2px solid #c9cdd3; }
+table.matrix tfoot tr.totals td { font-weight: 700; color: #24262b; }
+
 @media screen {
-  table.matrix td.name, table.matrix th.name { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #d3d6db; }
-  table.matrix thead th.name { z-index: 2; background: #f4f5f7; }
-  table.matrix tfoot td.l { position: sticky; left: 0; background: #f4f5f7; }
+  /* The name column stays visible while the days scroll sideways; the hovered row is marked. */
+  table.matrix td.name, table.matrix th.name, table.matrix tfoot td.l { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 #c9cdd3; }
+  table.matrix td.name { background: #fff; }
+  table.matrix tbody tr:nth-child(even) td.name { background: #fafafb; }
+  table.matrix th.name { z-index: 2; }
+  table.matrix tbody tr:hover td.l, table.matrix tbody tr:hover td.c-off, table.matrix tbody tr:hover td.sum { background: #f8eeee; }
+}
+@media print {
+  table.matrix { font-size: 8px; }
+  table.matrix th, table.matrix td { padding: 1px 2px; border-color: #b9bec6; }
+  table.matrix th.day, table.matrix tbody td:not(.l):not(.sum) { width: auto; min-width: 0; }
 }

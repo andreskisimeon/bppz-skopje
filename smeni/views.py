@@ -67,6 +67,21 @@ def _allowed(request):
     return allowed
 
 
+def _matrix_days(rep):
+    """Column heads of the hours matrix, with how many of the shift work / are absent that day."""
+    today = timezone.localdate()
+    days = []
+    for i, p in enumerate(rep["plan"]):
+        codes = [r.cells[i][0] for r in rep["rows"] if i < len(r.cells)]
+        hols = rep["holidays"].get(p.date, [])
+        days.append({"p": p, "wd": raspored.WEEKDAYS[p.date.weekday()], "hol": any(h.vid == "state" for h in hols),
+                     "hol_some": bool(hols), "hol_names": "; ".join(
+                         h.naziv + ("" if h.vid == "state" else f" ({h.veroispoved or h.nacionalnost})") for h in hols),
+                     "today": p.date == today, "working": sum(c in ("Д", "Н") for c in codes),
+                     "absent": sum(c in ("ГО", "Б", "ПО") for c in codes)})
+    return days
+
+
 def _report_context(request):
     y, m, prev, nxt = _month(request)
     allowed = _allowed(request)
@@ -77,7 +92,7 @@ def _report_context(request):
     return {
         "y": y, "m": m, "prev": prev, "nxt": nxt, "month_name": raspored.MONTHS[m], "smena": Smena.objects.get(pk=smena),
         "smeni": Smena.objects.filter(pk__in=allowed), "rep": rep,
-        "days": [{"p": p, "wd": raspored.WEEKDAYS[p.date.weekday()], "hol": bool(rep["holidays"].get(p.date))} for p in rep["plan"]],
+        "days": _matrix_days(rep),
         "printed_at": timezone.localtime(),
     }
 

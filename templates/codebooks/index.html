@@ -11,16 +11,16 @@
 <section>
   <h2 class="mb-2 font-cond text-xl font-semibold">{{ title }}</h2>
   <div class="table-wrap">
-  <table class="table">
-    <thead><tr><th class="w-20">Дел</th><th>Назив</th><th class="w-28 text-right">Број шифри</th><th class="hidden w-56 md:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="w-20"></th>{% endif %}</tr></thead>
+  <table class="table table-tight">
+    <thead><tr><th class="w-20">Дел</th><th>Назив</th><th class="num w-28">Број шифри</th><th class="hidden w-56 md:table-cell">Табела во Access</th>{% if items.0.can_edit %}<th class="act"></th>{% endif %}</tr></thead>
     <tbody>
     {% for i in items %}
       <tr>
         <td>{% if i.model.section %}<span class="code">{{ i.model.section|strip_dot }}</span>{% endif %}</td>
         <td><a class="link font-medium" href="{% url 'codebooks:detail' i.slug %}">{{ i.name }}</a></td>
-        <td class="text-right">{{ i.count }}</td>
+        <td class="num">{{ i.count }}</td>
         <td class="hidden text-sm text-slate-500 md:table-cell">{{ i.model.access_table }}</td>
-        {% if i.can_edit %}<td><a class="link text-sm" href="{% url i.admin_url %}">Уреди</a></td>{% endif %}
+        {% if i.can_edit %}<td class="act"><a class="link text-sm" href="{% url i.admin_url %}">Уреди</a></td>{% endif %}
       </tr>
     {% endfor %}
     </tbody>

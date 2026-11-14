@@ -14,7 +14,7 @@
 <table class="table">
   <thead><tr>
     <th class="w-24">Лист</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Објект</th>
-    <th class="hidden xl:table-cell">Причина</th><th class="w-32 text-right">Штета (ден)</th><th class="w-16 text-center">Скен</th><th class="w-32">Статистика</th>
+    <th class="hidden xl:table-cell">Причина</th><th class="num w-32">Штета (ден)</th><th class="w-16 text-center">Скен</th><th class="w-32">Статистика</th>
   </tr></thead>
   <tbody>
   {% for s in page %}
@@ -24,7 +24,7 @@
       <td><span class="block">{{ s.ulica_broj|default:"—" }}</span>{% if s.opstina %}<span class="text-xs text-slate-500">{{ s.opstina.naziv }}</span>{% endif %}</td>
       <td class="hidden md:table-cell">{{ s.gradezen_objekt.naziv|default:"—" }}</td>
       <td class="hidden xl:table-cell">{{ s.pricina.naziv|default:"—" }}</td>
-      <td class="text-right">{{ s.materijalna_steta_den|floatformat:"0g"|default:"—" }}</td>
+      <td class="num">{{ s.materijalna_steta_den|floatformat:"0g"|default:"—" }}</td>
       <td class="text-center">{% if s.n_dok %}<span class="pill pill-muted">{% icon "clip" "h-3 w-3" %}{{ s.n_dok }}</span>{% else %}<span class="text-slate-400" title="Без скен">—</span>{% endif %}</td>
       <td>{% include "_complete_cell.html" %}</td>
     </tr>

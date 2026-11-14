@@ -65,8 +65,15 @@ def report(request, key):
     year = _year(request)
     rows, totals = run(rep, year)
     sheet_url = "p1:uredi" if rep.form == "P-1" else "p2:uredi"
+    # On screen a sheet link shows as "3/2026", so the separate year and number columns are left out
+    # (the Excel file keeps them).
+    links = bool(rep.columns) and rep.columns[0].kind == "link"
+    shown = [i for i in range(len(rep.columns)) if not (links and i in (1, 2))]
+    table = [[(rep.columns[i], row[i]) for i in shown] for row in rows]
+    foot = [totals[i] for i in shown] if totals and any(t is not None for t in totals) else None
     return render(request, "statistika/report.html", {
-        "r": rep, "rows": rows, "totals": totals, "year": year, "years": _years(),
+        "r": rep, "rows": rows, "table": table, "heads": [rep.columns[i] for i in shown], "foot": foot,
+        "totals": totals, "year": year, "years": _years(),
         "link_base": reverse(sheet_url, args=[0])[:-2], "month_col": [c.label for c in rep.columns].index("Месец")
         if "Месец" in [c.label for c in rep.columns] else -1, "months": MONTHS,
     })

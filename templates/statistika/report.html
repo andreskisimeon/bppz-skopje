@@ -18,26 +18,25 @@
 {% if r.note %}<p class="note-box mb-3">{{ r.note }}</p>{% endif %}
 <p class="mb-2 text-sm text-slate-600">{{ rows|length }} ред{{ rows|length|pluralize:"ови" }}{% if year %}, година {{ year }}{% endif %}.</p>
 <div class="table-wrap">
-<table class="table">
-  <thead><tr>{% for col in r.columns %}<th class="{% if col.kind != 'text' %}text-right{% endif %} whitespace-nowrap">{{ col.label }}</th>{% endfor %}</tr></thead>
+<table class="table table-report">
+  <thead><tr>{% for col in heads %}<th class="{% if col.kind == 'int' or col.kind == 'num' or col.kind == 'num1' %}num{% endif %}">{% if col.kind == "link" %}Лист{% else %}{{ col.label }}{% endif %}</th>{% endfor %}</tr></thead>
   <tbody>
-  {% for row in rows %}
-    <tr>{% for v in row %}{% with col=r.columns|index:forloop.counter0 %}
-      <td class="{% if col.kind != 'text' %}text-right tabular-nums{% endif %} whitespace-nowrap">
-        {% if col.kind == "link" %}<a class="link font-medium" href="{{ link_base }}{{ v }}/">отвори</a>
-        {% elif col.kind == "dt" %}{{ v|date:"d.m.Y H:i"|default:"—" }}
-        {% elif forloop.counter0 == month_col %}{{ v }} <span class="text-slate-400">{{ months|index:v }}</span>
-        {% elif col.kind == "int" %}{{ v|default_if_none:"—" }}
-        {% elif col.kind == "num1" %}{% if v is None %}—{% else %}{{ v|floatformat:"1g" }}{% endif %}
-        {% elif col.kind == "num" %}{{ v|broj:2 }}
-        {% else %}{{ v|default:"—" }}{% endif %}
-      </td>{% endwith %}{% endfor %}</tr>
+  {% for row in table %}
+    <tr>{% for col, v in row %}
+      {% if col.kind == "link" %}<td class="whitespace-nowrap"><a class="sheet-no" href="{{ link_base }}{{ v }}/">{{ rows|index:forloop.parentloop.counter0|index:2 }}/{{ rows|index:forloop.parentloop.counter0|index:1 }}</a></td>
+      {% elif col.kind == "dt" %}<td class="whitespace-nowrap">{{ v|date:"d.m.Y H:i"|default:"—" }}</td>
+      {% elif col.label == "Месец" %}<td class="num">{{ v }} <span class="text-slate-400">{{ months|index:v }}</span></td>
+      {% elif col.kind == "int" %}<td class="num">{{ v|default_if_none:"—" }}</td>
+      {% elif col.kind == "num1" %}<td class="num">{% if v is None %}—{% else %}{{ v|floatformat:"1g" }}{% endif %}</td>
+      {% elif col.kind == "num" %}<td class="num">{{ v|broj:2 }}</td>
+      {% else %}<td class="{% if v|length > 18 %}txt{% endif %}">{{ v|default:"—" }}</td>{% endif %}
+    {% endfor %}</tr>
   {% empty %}
-    <tr><td colspan="{{ r.columns|length }}" class="text-slate-500">Нема податоци.</td></tr>
+    <tr><td colspan="{{ heads|length }}" class="py-8 text-center text-slate-500">Нема податоци за избраната година.</td></tr>
   {% endfor %}
   </tbody>
-  {% if totals and rows %}
-  <tfoot><tr class="font-semibold">{% for t in totals %}<td class="{% if not forloop.first %}text-right tabular-nums{% endif %}">{% if forloop.first %}Вкупно{% elif t is not None %}{{ t|broj:2 }}{% endif %}</td>{% endfor %}</tr></tfoot>
+  {% if foot and rows %}
+  <tfoot><tr>{% for t in foot %}<td class="{% if not forloop.first %}num{% endif %}">{% if forloop.first %}Вкупно{% elif t is not None %}{{ t|broj:2 }}{% endif %}</td>{% endfor %}</tr></tfoot>
   {% endif %}
 </table>
 </div>

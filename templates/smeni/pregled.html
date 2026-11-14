@@ -26,7 +26,7 @@
   {% include "smeni/_month_switch.html" %}
 </div>
 <div class="table-wrap">
-<table class="table">
+<table class="table table-plain">
   <thead><tr><th class="w-28">Датум</th><th class="w-14">Ден</th><th>{% icon "sun" "mr-1 inline h-4 w-4 text-amber-600" %}Денска 07–19</th><th>{% icon "moon" "mr-1 inline h-4 w-4 text-indigo-600" %}Ноќна 19–07</th><th class="hidden sm:table-cell">Слободни</th><th class="hidden md:table-cell">Празник</th></tr></thead>
   <tbody>
   {% for d in days %}
@@ -45,8 +45,8 @@
 <h2 class="mb-3 mt-8 font-cond text-xl font-semibold">Смени во месецот</h2>
 <div class="table-wrap">
 <table class="table">
-  <thead><tr><th>Смена</th><th class="text-right">Денски</th><th class="text-right">Ноќни</th><th class="text-right">Часови</th><th class="text-right">Ноќни часови 22–06</th><th class="text-right">Во недела (ч)</th><th class="text-right">Слободни денови</th></tr></thead>
-  <tbody>{% for broj, s in stats.items %}<tr><td>{% for k, sh in shifts.items %}{% if k == broj %}<span class="shift s{{ k }}">{{ sh }}</span>{% endif %}{% endfor %}</td><td class="text-right">{{ s.day }}</td><td class="text-right">{{ s.night }}</td><td class="text-right">{{ s.hours }}</td><td class="text-right">{{ s.night_hours }}</td><td class="text-right">{{ s.sunday }}</td><td class="text-right">{{ s.off }}</td></tr>{% endfor %}</tbody>
+  <thead><tr><th>Смена</th><th class="num">Денски</th><th class="num">Ноќни</th><th class="num">Часови</th><th class="num">Ноќни часови 22–06</th><th class="num">Во недела (ч)</th><th class="num">Слободни денови</th></tr></thead>
+  <tbody>{% for broj, s in stats.items %}<tr><td>{% for k, sh in shifts.items %}{% if k == broj %}<span class="shift s{{ k }}">{{ sh }}</span>{% endif %}{% endfor %}</td><td class="num">{{ s.day }}</td><td class="num">{{ s.night }}</td><td class="num font-semibold">{{ s.hours }}</td><td class="num">{{ s.night_hours }}</td><td class="num">{{ s.sunday }}</td><td class="num">{{ s.off }}</td></tr>{% endfor %}</tbody>
 </table>
 </div>
 {% endblock %}

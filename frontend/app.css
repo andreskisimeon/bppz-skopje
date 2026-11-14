@@ -99,13 +99,29 @@
   .choice.choice-none:has(input:checked) .code { @apply border-slate-300 bg-slate-50 text-slate-500; }
 
   /* ---------- tables */
-  .table-wrap { @apply sheet overflow-x-auto; }
-  .table { @apply w-full text-left text-sm; }
-  .table th { @apply whitespace-nowrap border-b border-rule bg-slate-50/80 px-4 py-2.5 font-cond text-sm font-semibold text-slate-600; }
-  .table td { @apply border-b border-slate-100 px-4 py-2.5 align-top; }
-  .table tbody tr:hover td { @apply bg-slate-50/70; }
+  /* Tables. A shadow appears at an edge while more columns are hidden there (scroll shadows). */
+  .table-wrap {
+    @apply sheet overflow-x-auto;
+    background:
+      linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) left center / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) right center / 2.5rem 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(36,38,43,.16), rgba(36,38,43,0)) left center / .9rem 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(36,38,43,.16), rgba(36,38,43,0)) right center / .9rem 100% no-repeat scroll,
+      #fff;
+  }
+  .table { @apply w-full border-separate border-spacing-0 text-left text-sm; }
+  .table th { @apply whitespace-nowrap border-b border-slate-300 bg-slate-100/60 px-4 py-2.5 align-bottom font-cond text-sm font-semibold text-slate-700; }
+  .table td { @apply border-b border-slate-100 px-4 py-2.5 align-middle; }
+  /* faint stripes; .table-plain turns them off where rows carry their own shading (the rota) */
+  .table:not(.table-plain) tbody tr:nth-child(even) td { @apply bg-slate-50/60; }
+  .table tbody tr:nth-child(n):hover td { @apply bg-garnet-50/60; }
+  .table-tight td { @apply py-1.5; }
   .table tbody tr:last-child td { @apply border-b-0; }
-  .table tfoot td { @apply border-t border-rule bg-slate-50 font-semibold; }
+  .table tfoot td { @apply border-t-2 border-slate-300 bg-slate-100/60 py-3 font-semibold text-ink; }
+  .table .num { @apply whitespace-nowrap text-right tabular-nums; }
+  .table .act { @apply w-px whitespace-nowrap text-right; }
+  .table-report th, .table-report td { @apply whitespace-nowrap px-3; }
+  .table-report td.txt { @apply min-w-[10rem] whitespace-normal; }
   .sheet-no { @apply font-cond text-lg font-semibold text-garnet-700 hover:underline; }
   .pill { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium; }
   .pill-ok { @apply bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200; }
@@ -173,9 +189,10 @@
   .legend .code { @apply mr-1.5; }
   .matrix-wrap { @apply sheet overflow-x-auto; }
   .badge { @apply ml-1 text-[11px] text-slate-400; }
-  tr.today td { @apply bg-garnet-50/70 font-semibold; }
-  tr.today td:first-child { @apply shadow-[inset_3px_0_0_theme(colors.garnet.700)]; }
-  tr.sunday td { @apply bg-slate-50; }
+  .table tbody tr.sunday td { @apply bg-slate-100/80; }
+  .table tbody tr.sunday td:nth-child(2) { @apply font-semibold text-garnet-800; }
+  .table tbody tr.today td { @apply bg-garnet-50 font-semibold; }
+  .table tbody tr.today td:first-child { @apply shadow-[inset_3px_0_0_theme(colors.garnet.700)]; }
 
   .qr svg { @apply h-auto w-full; }
 }

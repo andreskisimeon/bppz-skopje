@@ -11,11 +11,11 @@
   {% if can_edit %}<a class="btn-secondary" href="{% url admin_url %}">Уреди во администрација</a>{% endif %}
 </div>
 <div class="table-wrap max-w-3xl">
-<table class="table">
-  <thead><tr><th class="w-24">Шифра</th><th>Назив</th><th class="w-28">Статус</th></tr></thead>
+<table class="table table-tight">
+  <thead><tr><th class="w-20">Шифра</th><th>Назив</th><th class="act"></th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr class="{% if not r.aktiven %}text-slate-400{% endif %}"><td><span class="code">{{ r.sifra|stringformat:"02d" }}</span></td><td>{{ r.naziv }}</td><td>{% if r.aktiven %}<span class="pill pill-ok">активна</span>{% else %}<span class="pill pill-muted">неактивна</span>{% endif %}</td></tr>
+    <tr class="{% if not r.aktiven %}text-slate-400{% endif %}"><td><span class="code">{{ r.sifra|stringformat:"02d" }}</span></td><td>{{ r.naziv }}</td><td class="act">{% if not r.aktiven %}<span class="pill pill-muted">неактивна, не се нуди во нов лист</span>{% endif %}</td></tr>
   {% empty %}
     <tr><td colspan="3" class="py-8 text-center text-slate-600">Листата е празна. Шифрите се увезуваат со наредбата import_codebooks.</td></tr>
   {% endfor %}

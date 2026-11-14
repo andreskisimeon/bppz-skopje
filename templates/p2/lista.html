@@ -14,7 +14,7 @@
 <table class="table">
   <thead><tr>
     <th class="w-24">Лист</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Тип на пожар</th>
-    <th class="w-28 text-right">Опожарено (ha)</th><th class="hidden w-32 text-right lg:table-cell">Загуби (x1.000 ден)</th><th class="w-16 text-center">Скен</th><th class="w-32">Статистика</th>
+    <th class="num w-28">Опожарено (ha)</th><th class="num hidden w-32 lg:table-cell">Загуби (x1.000 ден)</th><th class="w-16 text-center">Скен</th><th class="w-32">Статистика</th>
   </tr></thead>
   <tbody>
   {% for s in page %}
@@ -23,8 +23,8 @@
       <td class="whitespace-nowrap">{{ s.vreme_nastanuvanje|date:"d.m.Y H:i"|default:"—" }}</td>
       <td><span class="block">{{ s.naseleno_mesto_ime|default:s.pobliska_lokacija|default:"—" }}</span>{% if s.opstina %}<span class="text-xs text-slate-500">{{ s.opstina.naziv }}</span>{% endif %}</td>
       <td class="hidden md:table-cell">{{ s.tip_pozar.naziv|default:"—" }}</td>
-      <td class="text-right">{{ s.ha|floatformat:"-1g"|default:"—" }}</td>
-      <td class="hidden text-right lg:table-cell">{{ s.zaguba|floatformat:"-0g"|default:"—" }}</td>
+      <td class="num">{{ s.ha|floatformat:"-1g"|default:"—" }}</td>
+      <td class="num hidden lg:table-cell">{{ s.zaguba|floatformat:"-0g"|default:"—" }}</td>
       <td class="text-center">{% if s.n_dok %}<span class="pill pill-muted">{% icon "clip" "h-3 w-3" %}{{ s.n_dok }}</span>{% else %}<span class="text-slate-400" title="Без скен">—</span>{% endif %}</td>
       <td>{% include "_complete_cell.html" %}</td>
     </tr>

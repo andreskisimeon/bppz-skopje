@@ -16,17 +16,17 @@
 </form>
 <div class="table-wrap">
 <table class="table">
-  <thead><tr><th class="w-16">Вид</th><th>Вработен</th><th class="w-24">Смена</th><th class="w-48">Период</th><th class="w-32 text-right">Раб. денови / ч</th><th class="hidden md:table-cell">Основ / забелешка</th>{% if perms.smeni.change_otsustvo %}<th class="w-16"></th>{% endif %}</tr></thead>
+  <thead><tr><th class="w-16">Вид</th><th>Вработен</th><th class="w-24">Смена</th><th class="w-48">Период</th><th class="num w-28">Денови</th><th class="num w-24">Часови</th><th class="hidden md:table-cell">Основ / забелешка</th>{% if perms.smeni.change_otsustvo %}<th class="act"></th>{% endif %}</tr></thead>
   <tbody>
   {% for r in rows %}
     <tr><td><span class="pill pill-{{ r.o.vid|lower }}" title="{{ r.o.get_vid_display }}">{{ r.o.kratko }}</span></td>
-      <td><span class="font-medium">{{ r.o.vraboten.prezime }} {{ r.o.vraboten.ime }}</span> <span class="badge">{{ r.o.vraboten.sluzben_broj }}</span></td>
+      <td><span class="whitespace-nowrap font-medium">{{ r.o.vraboten.prezime }} {{ r.o.vraboten.ime }}</span> <span class="badge">{{ r.o.vraboten.sluzben_broj }}</span></td>
       <td><span class="shift s{{ r.o.vraboten.smena_id }}">{{ r.o.vraboten.smena_id }}</span></td>
-      <td>{{ r.o.od|date:"d.m.Y" }}{% if r.o.do != r.o.od %} – {{ r.o.do|date:"d.m.Y" }}{% endif %}</td>
-      <td class="text-right">{{ r.denovi }} / {% widthratio r.denovi 1 8 %}</td>
+      <td class="whitespace-nowrap">{{ r.o.od|date:"d.m.Y" }}{% if r.o.do != r.o.od %} – {{ r.o.do|date:"d.m.Y" }}{% endif %}</td>
+      <td class="num">{{ r.denovi }}</td><td class="num font-medium">{% widthratio r.denovi 1 8 %}</td>
       <td class="hidden text-sm text-slate-600 md:table-cell">{{ r.note|default:"—" }}</td>
-      {% if perms.smeni.change_otsustvo %}<td><a class="link text-sm" href="{% url 'smeni:otsustvo_uredi' r.o.pk %}">Уреди</a></td>{% endif %}</tr>
-  {% empty %}<tr><td colspan="7" class="py-8 text-center text-slate-500">Нема отсуства за избраното.</td></tr>{% endfor %}
+      {% if perms.smeni.change_otsustvo %}<td class="act"><a class="link text-sm" href="{% url 'smeni:otsustvo_uredi' r.o.pk %}">Уреди</a></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="8" class="py-8 text-center text-slate-500">Нема отсуства за избраното.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

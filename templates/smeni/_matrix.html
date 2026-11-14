@@ -1,10 +1,14 @@
 {% load p1_print %}<table class="matrix">
   <thead>
     <tr>
-      <th class="l no">Бр.</th><th class="l name">Презиме и име</th>
-      {% for d in days %}<th class="day{% if d.p.date.weekday == 6 %} sun{% endif %}{% if d.hol %} hol{% elif d.hol_some %} hol-some{% endif %}{% if d.today and not pdf %} today{% endif %}"{% if d.hol_some %} title="{{ d.hol_names }}"{% endif %}>{{ d.p.date.day }}<br><span class="wd">{{ d.wd|slice:":2" }}</span></th>{% endfor %}
-      <th class="sum first" title="Одработени часови">Одр.</th><th class="sum" title="Ноќни часови 22–06">Ноќ.</th><th class="sum" title="Часови во недела">Нед.</th><th class="sum" title="Часови на празник">Праз.</th>
-      <th class="sum" title="Годишен одмор">ГО</th><th class="sum" title="Боледување">Б</th><th class="sum" title="Платено отсуство">ПО</th><th class="sum tot" title="Вкупно часови">Вк.</th>
+      <th class="l no" rowspan="2">Бр.</th><th class="l name" rowspan="2">Презиме и име</th>
+      {% for d in days %}<th rowspan="2" class="day{% if d.p.date.weekday == 6 %} sun{% endif %}{% if d.hol %} hol{% elif d.hol_some %} hol-some{% endif %}{% if d.today and not pdf %} today{% endif %}"{% if d.hol_some %} title="{{ d.hol_names }}"{% endif %}>{{ d.p.date.day }}<br><span class="wd">{{ d.wd|slice:":2" }}</span></th>{% endfor %}
+      <th class="grp first" colspan="5">Одработени часови</th><th class="grp" colspan="3">Отсуство</th><th class="grp" colspan="3">Месец</th>
+    </tr>
+    <tr>
+      <th class="sum first" title="Сите одработени часови">Вк.</th><th class="sum" title="Од нив дневни (06–22)">Дн.</th><th class="sum" title="Од нив ноќни (22–06)">Ноќ.</th><th class="sum" title="Од нив во недела">Нед.</th><th class="sum" title="Од нив на празник на вработениот">Праз.</th>
+      <th class="sum" title="Годишен одмор">ГО</th><th class="sum" title="Боледување">Б</th><th class="sum" title="Платено отсуство">ПО</th>
+      <th class="sum tot" title="Одработени + отсуство">Вкупно</th><th class="sum" title="Работни денови (пон–пет, без празниците на вработениот) × 8 ч">Норма</th><th class="sum" title="Вкупно − норма: + прекувремени, − недостасуваат">±</th>
     </tr>
   </thead>
   <tbody>
@@ -13,20 +17,22 @@
       <td class="l no">{{ forloop.counter }}</td>
       <td class="l name">{{ r.employee.prezime }} {{ r.employee.ime }}{% if not pdf %} <span class="badge">{{ r.employee.sluzben_broj }}</span>{% endif %}</td>
       {% for c in r.cells %}{% with d=days|index:forloop.counter0 %}<td class="{{ c.1 }}{% if d.p.date.weekday == 6 %} sun{% endif %}{% if d.hol %} hol{% endif %}{% if d.today and not pdf %} today{% endif %}" title="{{ c.2 }}">{{ c.0 }}</td>{% endwith %}{% endfor %}
-      <td class="sum first">{{ r.worked }}</td><td class="sum">{{ r.night }}</td><td class="sum">{{ r.sunday }}</td><td class="sum">{{ r.holiday }}</td>
-      <td class="sum">{{ r.vacation|default:"" }}</td><td class="sum">{{ r.sick|default:"" }}</td><td class="sum">{{ r.paid|default:"" }}</td><td class="sum tot">{{ r.total }}</td>
+      <td class="sum first">{{ r.worked }}</td><td class="sum">{{ r.day }}</td><td class="sum">{{ r.night }}</td><td class="sum">{{ r.sunday|default:"" }}</td><td class="sum">{{ r.holiday|default:"" }}</td>
+      <td class="sum">{{ r.vacation|default:"" }}</td><td class="sum">{{ r.sick|default:"" }}</td><td class="sum">{{ r.paid|default:"" }}</td>
+      <td class="sum tot">{{ r.total }}</td><td class="sum">{{ r.norm }}</td><td class="sum diff {% if r.difference > 0 %}plus{% elif r.difference < 0 %}minus{% endif %}">{% if r.difference > 0 %}+{% endif %}{{ r.difference }}</td>
     </tr>
   {% empty %}
     <tr><td colspan="99" class="l">Нема активни вработени во оваа смена.</td></tr>
   {% endfor %}
   </tbody>
   <tfoot>
-    <tr class="count"><td class="l" colspan="2">Работат (Д / Н)</td>{% for d in days %}<td class="{% if d.p.date.weekday == 6 %}sun{% endif %}">{{ d.working|default:"" }}</td>{% endfor %}<td colspan="8" class="sum first"></td></tr>
-    <tr class="count"><td class="l" colspan="2">Отсутни</td>{% for d in days %}<td class="{% if d.absent %}warn{% endif %}">{{ d.absent|default:"" }}</td>{% endfor %}<td colspan="8" class="sum first"></td></tr>
+    <tr class="count"><td class="l" colspan="2">Работат (Д / Н)</td>{% for d in days %}<td class="{% if d.p.date.weekday == 6 %}sun{% endif %}">{{ d.working|default:"" }}</td>{% endfor %}<td colspan="11" class="sum first"></td></tr>
+    <tr class="count"><td class="l" colspan="2">Отсутни</td>{% for d in days %}<td class="{% if d.absent %}warn{% endif %}">{{ d.absent|default:"" }}</td>{% endfor %}<td colspan="11" class="sum first"></td></tr>
     <tr class="totals">
       <td class="l" colspan="2">Вкупно смена</td><td colspan="{{ days|length }}"></td>
-      <td class="sum first">{{ rep.totals.worked }}</td><td class="sum">{{ rep.totals.night }}</td><td class="sum">{{ rep.totals.sunday }}</td><td class="sum">{{ rep.totals.holiday }}</td>
-      <td class="sum">{{ rep.totals.vacation }}</td><td class="sum">{{ rep.totals.sick }}</td><td class="sum">{{ rep.totals.paid }}</td><td class="sum tot">{{ rep.totals.total }}</td>
+      <td class="sum first">{{ rep.totals.worked }}</td><td class="sum">{{ rep.totals.day }}</td><td class="sum">{{ rep.totals.night }}</td><td class="sum">{{ rep.totals.sunday }}</td><td class="sum">{{ rep.totals.holiday }}</td>
+      <td class="sum">{{ rep.totals.vacation }}</td><td class="sum">{{ rep.totals.sick }}</td><td class="sum">{{ rep.totals.paid }}</td>
+      <td class="sum tot">{{ rep.totals.total }}</td><td class="sum">{{ rep.totals.norm }}</td><td class="sum diff">{% if rep.totals.difference > 0 %}+{% endif %}{{ rep.totals.difference }}</td>
     </tr>
   </tfoot>
 </table>

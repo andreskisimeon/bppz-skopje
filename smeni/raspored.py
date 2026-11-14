@@ -6,11 +6,17 @@ The rotation, the day codes and the holiday-per-employee rule are the commander'
 tests/test_smeni.py. Two rules were changed on the brigade's decision (2026-11-13):
 - hours are counted on the calendar day they are worked (night shift 5 h + 7 h), and
 - ГО / ПО are not counted on the employee's public holidays (Labour Relations Act).
+Since 2026-11-14 every part of a shift is measured in real local time (clock changes: the night shift
+of the last Saturday in October is 13 h, the one of the last Saturday in March 11 h), and each employee
+has a monthly norm (working days x 8 h) and the difference to it.
 """
 
 import calendar
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Europe/Skopje")
 
 DAY, NIGHT, OFF1, OFF2 = "DAY", "NIGHT", "OFF1", "OFF2"
 DAY_HOURS = NIGHT_HOURS = 12
@@ -93,13 +99,19 @@ def holiday_for(employee, holidays_that_day):
 class EmployeeMonth:
     employee: object
     cells: list = field(default_factory=list)  # (code, css, title)
-    worked: int = 0
-    night: int = 0
-    sunday: int = 0
-    holiday: int = 0
+    worked: int = 0      # hours worked, by calendar day
+    night: int = 0       # of them 22:00–06:00
+    sunday: int = 0      # of them on a Sunday
+    holiday: int = 0     # of them on one of the employee's public holidays
     vacation: int = 0
     sick: int = 0
     paid: int = 0
+    norm: int = 0        # working days (Mon–Fri, without the employee's holidays) x 8 h
+
+    @property
+    def day(self):
+        """Hours worked outside 22:00–06:00."""
+        return self.worked - self.night
 
     @property
     def total(self):
@@ -109,15 +121,31 @@ class EmployeeMonth:
     def leave(self):
         return self.vacation + self.sick + self.paid
 
+    @property
+    def difference(self):
+        """Above the norm (overtime) when positive, below it when negative."""
+        return self.total - self.norm
 
-# Hours of each shift by calendar day (brigade rule, 2026-11-13): hours belong to the day on which
-# they are worked. Day shift 07–19: 12 h on its date. Night shift 19–07: 5 h on the start date
-# (19–24, of which 22–24 = 2 h night hours) and 7 h on the next date (00–07, of which 00–06 = 6 h).
-# Sunday / holiday / month totals all follow the calendar date of each part.
-SEGMENTS = {
-    DAY: [(0, 12, 0)],  # (day offset, hours, statutory night hours)
-    NIGHT: [(0, 5, 2), (1, 7, 6)],
-}
+
+def real_hours(d, from_hour, to_hour):
+    """Hours that really pass between two clock times of date d in Skopje (to_hour 24 = midnight after).
+    Differs from to_hour - from_hour only across a clock change (02:00 / 03:00 local)."""
+    start = datetime.combine(d, time(from_hour), TZ)
+    end = datetime.combine(d + timedelta(days=1), time(0), TZ) if to_hour == 24 else datetime.combine(d, time(to_hour), TZ)
+    seconds = (end.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds()
+    return round(seconds / 3600)
+
+
+def shift_segments(phase, start):
+    """Hours of a shift by calendar day (brigade rule, 2026-11-13: hours belong to the day they are worked),
+    as [(date, hours, of them 22:00–06:00)]. Day shift 07–19 on its date. Night shift 19–07: 19–24 on the
+    start date (22–24 are night hours) and 00–07 on the next date (00–06 are night hours). Normally 5 + 7 h
+    with 2 + 6 night hours; across a clock change the 00–07 part is 8 h (October) or 6 h (March)."""
+    if phase == DAY:
+        return [(start, real_hours(start, 7, 19), 0)]
+    nxt = start + timedelta(days=1)
+    return [(start, real_hours(start, 19, 24), real_hours(start, 22, 24)),
+            (nxt, real_hours(nxt, 0, 7), real_hours(nxt, 0, 6))]
 
 
 def shift_stats(plan, anchor=None):
@@ -135,8 +163,7 @@ def shift_stats(plan, anchor=None):
             if in_month:
                 st["day" if phase == DAY else "night"] += 1
                 st["shifts"] += 1
-            for offset, hours, night in SEGMENTS[phase]:
-                d = p.date + timedelta(days=offset)
+            for d, hours, night in shift_segments(phase, p.date):
                 if first <= d <= last:
                     st["hours"] += hours
                     st["night_hours"] += night
@@ -166,8 +193,7 @@ def employee_month(employee, plan, absences, holidays, anchor=None):
         return next((a for a in absences if a.od <= d <= a.do), None)
 
     def add_hours(phase, start):
-        for offset, hours, night in SEGMENTS[phase]:
-            d = start + timedelta(days=offset)
+        for d, hours, night in shift_segments(phase, start):
             if not first <= d <= last:
                 continue
             row.worked += hours
@@ -186,6 +212,8 @@ def employee_month(employee, plan, absences, holidays, anchor=None):
         d = p.date
         absence = absence_on(d)
         hol = holiday_for(employee, holidays.get(d, []))
+        if is_weekday(d) and hol is None:
+            row.norm += LEAVE_HOURS
         if absence is not None:
             counts = is_weekday(d) and not (absence.vid in LEAVE_SKIPS_HOLIDAYS and hol is not None)
             if counts:
@@ -223,7 +251,7 @@ def month_report(year, month, smena=None, anchor=None):
     for a in Otsustvo.objects.filter(od__lte=last, do__gte=first - timedelta(days=1), vraboten__in=employees):
         absences.setdefault(a.vraboten_id, []).append(a)
     rows = [employee_month(e, plan, absences.get(e.pk, []), holidays, anchor) for e in employees]
-    keys = ["worked", "night", "sunday", "holiday", "vacation", "sick", "paid", "total"]
+    keys = ["worked", "day", "night", "sunday", "holiday", "vacation", "sick", "paid", "total", "norm", "difference"]
     totals = {k: sum(getattr(r, k) for r in rows) for k in keys}
     return {"plan": plan, "rows": rows, "totals": totals, "holidays": holidays, "stats": shift_stats(plan, anchor),
             "anchor": anchor}

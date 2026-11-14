@@ -91,3 +91,13 @@ table.matrix tfoot tr.totals td { font-weight: 700; color: #24262b; }
   [data-theme="dark"] table.matrix td.name, [data-theme="dark"] table.matrix th.name, [data-theme="dark"] table.matrix tfoot td.l { box-shadow: 1px 0 0 #484d56; }
   [data-theme="dark"] table.matrix tbody tr:hover td.l, [data-theme="dark"] table.matrix tbody tr:hover td.c-off, [data-theme="dark"] table.matrix tbody tr:hover td.sum { background: #3a1a1e; }
 }
+
+/* column groups above the totals, and the difference to the norm */
+table.matrix th.grp { font-size: 11px; font-weight: 600; color: #5c151a; background: #f8eeee; border-bottom-color: #e3e5e8; }
+table.matrix th.grp.first { border-left: 2px solid #c9cdd3; }
+table.matrix td.diff.plus { color: #8a1d2a; font-weight: 700; }
+table.matrix td.diff.minus { color: #0f4a6b; font-weight: 700; }
+[data-theme="dark"] table.matrix th.grp { background: #33191c; color: #e9a6ab; border-bottom-color: #33363c; }
+[data-theme="dark"] table.matrix th.grp.first { border-left-color: #484d56; }
+[data-theme="dark"] table.matrix td.diff.plus { color: #f19aa1; }
+[data-theme="dark"] table.matrix td.diff.minus { color: #93c5fd; }

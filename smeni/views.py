@@ -136,10 +136,13 @@ def casovi_excel(request):
     ws.title = f"Смена {ctx['smena'].broj} {ctx['m']:02d}-{ctx['y']}"
     ws.append([f"Евиденција на работни часови · {ctx['smena']} · {ctx['month_name']} {ctx['y']}"])
     ws["A1"].font = Font(bold=True, size=12)
-    ws.append(["Д = денска 07–19 (12ч), Н = ноќна 19–07 (12ч, 8ч ноќни 22–06), ГО / Б / ПО = 8ч во работен ден"])
+    ws.append(["Д = денска 07–19, Н = ноќна 19–07 (по календарски ден, реално време: при менување на часовникот 13 или 11 ч), "
+               "ГО / Б / ПО = 8ч во работен ден. Норма = работни денови без празниците на вработениот × 8 ч; "
+               "разлика = вкупно − норма (+ прекувремени, − недостасуваат)."])
     ws.append([])
     head = ["Бр.", "Службен број", "Презиме и име", "Работно место"] + [f"{d['p'].date.day}" for d in ctx["days"]] + [
-        "Одработени", "Ноќни (22–06)", "Недела", "Празник", "ГО", "Б", "ПО", "Вкупно"]
+        "Одработени", "Дневни (06–22)", "Ноќни (22–06)", "Недела", "Празник", "ГО", "Б", "ПО", "Вкупно", "Норма",
+        "Разлика"]
     ws.append(head)
     hr = ws.max_row
     for cell in ws[hr]:
@@ -150,7 +153,7 @@ def casovi_excel(request):
     for i, r in enumerate(rep["rows"], start=1):
         e = r.employee
         ws.append([i, e.sluzben_broj, f"{e.prezime} {e.ime}", e.rabotno_mesto] + [c[0] for c in r.cells] + [
-            r.worked, r.night, r.sunday, r.holiday, r.vacation, r.sick, r.paid, r.total])
+            r.worked, r.day, r.night, r.sunday, r.holiday, r.vacation, r.sick, r.paid, r.total, r.norm, r.difference])
         for j, c in enumerate(r.cells):
             cell = ws.cell(row=ws.max_row, column=5 + j)
             cell.alignment = Alignment(horizontal="center")
@@ -158,7 +161,8 @@ def casovi_excel(request):
                 cell.fill = PatternFill("solid", fgColor=fills[c[1]])
     t = rep["totals"]
     ws.append(["", "", "Вкупно смена", ""] + [""] * len(ctx["days"]) + [
-        t["worked"], t["night"], t["sunday"], t["holiday"], t["vacation"], t["sick"], t["paid"], t["total"]])
+        t["worked"], t["day"], t["night"], t["sunday"], t["holiday"], t["vacation"], t["sick"], t["paid"], t["total"],
+        t["norm"], t["difference"]])
     for cell in ws[ws.max_row]:
         cell.font = Font(bold=True)
     ws.column_dimensions["C"].width = 28

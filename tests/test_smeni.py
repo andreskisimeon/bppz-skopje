@@ -8,7 +8,7 @@ tests/fixtures/commander_demo_core.js) with tests/fixtures/commander_demo_oracle
 """
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
 from django.db import IntegrityError, transaction
@@ -23,25 +23,34 @@ ANCHOR = date(2027, 1, 1)
 
 
 def hour_by_hour(employee, year, month, absent_days=()):
-    """Independent check of the calendar-day rule: walk every hour of the month and ask who is on duty."""
+    """Independent check of the calendar-day rule: walk every real hour of the month (in UTC, so a clock
+    change gives a 23- or 25-hour day) and ask who is on duty at that local time."""
+    from datetime import timezone as dt_tz
+    from zoneinfo import ZoneInfo
+
+    tz = ZoneInfo("Europe/Skopje")
     out = {"worked": 0, "night": 0, "sunday": 0, "holiday": 0}
     days = month_days(year, month)
     holidays = holidays_in(days[0] - timedelta(days=1), days[-1] + timedelta(days=1))
-    for d in days:
-        for h in range(24):
-            if 7 <= h < 19:
-                start, phase = d, "DAY"
-            elif h >= 19:
-                start, phase = d, "NIGHT"
-            else:
-                start, phase = d - timedelta(days=1), "NIGHT"
-            p = day_plan(start, ANCHOR)
-            if (p.day if phase == "DAY" else p.night) != employee.smena_id or start in absent_days:
-                continue
-            out["worked"] += 1
-            out["night"] += h >= 22 or h < 6
-            out["sunday"] += d.weekday() == 6
-            out["holiday"] += holiday_for(employee, holidays.get(d, [])) is not None
+    t = datetime.combine(days[0], time(0), tz).astimezone(dt_tz.utc)
+    end = datetime.combine(days[-1] + timedelta(days=1), time(0), tz).astimezone(dt_tz.utc)
+    while t < end:
+        local = t.astimezone(tz)
+        d, h = local.date(), local.hour
+        t += timedelta(hours=1)
+        if 7 <= h < 19:
+            start, phase = d, "DAY"
+        elif h >= 19:
+            start, phase = d, "NIGHT"
+        else:
+            start, phase = d - timedelta(days=1), "NIGHT"
+        p = day_plan(start, ANCHOR)
+        if (p.day if phase == "DAY" else p.night) != employee.smena_id or start in absent_days:
+            continue
+        out["worked"] += 1
+        out["night"] += h >= 22 or h < 6
+        out["sunday"] += d.weekday() == 6
+        out["holiday"] += holiday_for(employee, holidays.get(d, [])) is not None
     return out
 
 
@@ -259,3 +268,63 @@ class CommanderLeavesTests(TestCase):
         goran = Otsustvo.objects.get(vraboten__sluzben_broj="БППЗ-1003", od=date(2026, 11, 11))
         self.assertEqual((goran.vid, goran.do), ("PO", date(2026, 11, 15)))  # the longer of the two is kept
         self.assertEqual(create_commander_leaves(), (0, skipped))  # running it again changes nothing
+
+
+
+class PreciseHoursTests(TestCase):
+    """Real hours across clock changes, the monthly norm and the difference (brigade request, 14.11.2026)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        create_demo_employees(with_absences=False)
+
+    def test_clock_change_nights(self):
+        from smeni.raspored import NIGHT, shift_segments
+
+        # Clocks go back on Sunday 25.10.2026 at 03:00: the night shift 24/25.10 lasts 13 h, 9 of them 22–06.
+        self.assertEqual(shift_segments(NIGHT, date(2026, 10, 24)), [(date(2026, 10, 24), 5, 2), (date(2026, 10, 25), 8, 7)])
+        # Clocks go forward on Sunday 28.03.2027 at 02:00: the night shift 27/28.03 lasts 11 h, 7 of them 22–06.
+        self.assertEqual(shift_segments(NIGHT, date(2027, 3, 27)), [(date(2027, 3, 27), 5, 2), (date(2027, 3, 28), 6, 5)])
+        self.assertEqual(shift_segments(NIGHT, date(2026, 11, 14)), [(date(2026, 11, 14), 5, 2), (date(2026, 11, 15), 7, 6)])
+
+    def test_every_employee_matches_real_hours_in_clock_change_months(self):
+        for year, month in ((2026, 10), (2027, 3)):
+            rows = month_report(year, month)["rows"]
+            for shift in (1, 2, 3, 4):
+                r = next(r for r in rows if r.employee.smena_id == shift)
+                check = hour_by_hour(r.employee, year, month)
+                self.assertEqual((r.worked, r.night, r.sunday, r.holiday),
+                                 (check["worked"], check["night"], check["sunday"], check["holiday"]), (year, month, shift))
+                self.assertEqual(r.day, r.worked - r.night)
+
+    def test_norm_and_difference(self):
+        # November 2026: 21 weekdays. Macedonians (Orthodox) have no weekday holiday -> 168 h.
+        # 22.11.2026 (Albanian community day) is a Sunday, so it does not lower the norm.
+        rows = month_report(2026, 11)["rows"]
+        mk = next(r for r in rows if r.employee.nacionalnost == "Македонец" and r.employee.veroispoved == "Православна")
+        self.assertEqual(mk.norm, 21 * 8)
+        self.assertEqual(mk.difference, mk.total - 168)
+        # January 2027: 21 weekdays; 1.1 (Fri) and 7.1 (Thu) are for everyone, 6.1 (Wed) and 19.1 (Tue)
+        # only for the Orthodox. Orthodox: 17 days, others: 19 days.
+        jan = month_report(2027, 1)["rows"]
+        orth = next(r for r in jan if r.employee.veroispoved == "Православна")
+        musl = next(r for r in jan if r.employee.veroispoved == "Исламска")
+        self.assertEqual((orth.norm, musl.norm), (17 * 8, 19 * 8))
+
+    def test_hours_page_and_excel_show_the_new_columns(self):
+        from tests.helpers import login_fully, make_user
+        from accounts import roles
+
+        user = make_user("komandant", roles=[roles.COMMANDER])
+        login_fully(self.client, user)
+        page = self.client.get("/smeni/casovi/?godina=2026&mesec=10&smena=1")
+        for text in ("Норма", "Дн.", "Одработени часови", "13 ч"):
+            self.assertContains(page, text)
+        xlsx = self.client.get("/smeni/casovi/excel/?godina=2026&mesec=10&smena=1")
+        from io import BytesIO
+        from openpyxl import load_workbook
+
+        ws = load_workbook(BytesIO(xlsx.content)).active
+        head = [c.value for c in ws[4]]
+        self.assertEqual(head[-11:], ["Одработени", "Дневни (06–22)", "Ноќни (22–06)", "Недела", "Празник", "ГО", "Б", "ПО",
+                                      "Вкупно", "Норма", "Разлика"])

@@ -1,0 +1,44 @@
+/* Dark theme overrides and the theme switch. Plain CSS, kept out of the Tailwind build on purpose:
+   Tailwind rewrites custom selectors that name its utility classes (.text-garnet-700 ...).
+   The theme colours themselves (greys, paper, surface, ink) are CSS variables in frontend/app.css. */
+/* ---------- dark theme: emblem red as text and pale tints need their own shades on a dark page */
+[data-theme="dark"] .sidebar, [data-theme="dark"] .topbar, [data-theme="dark"] .mobile-panel { background-color: #2c0d10; }
+[data-theme="dark"] .nav-item[aria-current="page"] { background-color: #4a1419; }
+[data-theme="dark"] .nav-item:hover { background-color: rgb(74 20 25 / .7); }
+[data-theme="dark"] .login-panel { background-color: #3a1014; }
+[data-theme="dark"] .demo-bar { background-color: #3d3013; border-color: #5c4a1c; color: #f3d27f; }
+[data-theme="dark"] .sheet { box-shadow: 0 1px 0 rgb(0 0 0 / .25), 0 2px 8px -2px rgb(0 0 0 / .45); }
+
+[data-theme="dark"] :is(.text-garnet-700, .text-garnet-800, .text-garnet-900, .link, .crumb, .sheet-no, .field-error,
+  .tab-active, .btn-danger, .subnav a[aria-current="page"]) { color: #e9a6ab; }
+[data-theme="dark"] .section-no { color: #d9868c; }
+[data-theme="dark"] .subnav a[aria-current="page"] { border-color: #d9868c; }
+[data-theme="dark"] .js .tab-active { box-shadow: inset 3px 0 0 #d9868c; }
+[data-theme="dark"] .btn-danger { border-color: #6b2a30; }
+[data-theme="dark"] :is(.bg-garnet-50, .btn-danger:hover, .error-box, .choice:has(input:checked)) { background-color: rgb(122 30 36 / .28); }
+[data-theme="dark"] .bg-garnet-50\/40, [data-theme="dark"] .has-error .input { background-color: rgb(122 30 36 / .18); }
+[data-theme="dark"] .table tbody tr:nth-child(n):hover td { background-color: rgb(122 30 36 / .22); }
+[data-theme="dark"] .table tbody tr.today td { background-color: rgb(122 30 36 / .35); }
+[data-theme="dark"] .table tbody tr.sunday td:nth-child(2) { color: #e9a6ab; }
+[data-theme="dark"] .error-box { color: #f3c9cc; }
+[data-theme="dark"] .choice:has(input:checked) { color: #f3c9cc; border-color: #a3383f; }
+[data-theme="dark"] .note-box { background-color: rgb(231 181 60 / .12); }
+[data-theme="dark"] .ok-box { background-color: rgb(16 185 129 / .12); color: #a7f3d0; }
+
+/* badges */
+[data-theme="dark"] .pill-ok { background-color: rgb(16 185 129 / .14); color: #a7f3d0; --tw-ring-color: rgb(16 185 129 / .35); }
+[data-theme="dark"] :is(.pill-warn, .pill-go, .ledger-row.warn .ledger-num) { background-color: rgb(231 181 60 / .18); color: #f3d27f; --tw-ring-color: rgb(231 181 60 / .45); border-color: rgb(231 181 60 / .5); }
+[data-theme="dark"] .pill-day { background-color: rgb(245 158 11 / .14); color: #fcd34d; --tw-ring-color: rgb(245 158 11 / .35); }
+[data-theme="dark"] .pill-night { background-color: rgb(99 102 241 / .18); color: #c7d2fe; --tw-ring-color: rgb(99 102 241 / .4); }
+[data-theme="dark"] .pill-b { background-color: rgb(244 63 94 / .16); color: #fecdd3; --tw-ring-color: rgb(244 63 94 / .4); }
+[data-theme="dark"] .pill-po { background-color: rgb(14 165 233 / .16); color: #bae6fd; --tw-ring-color: rgb(14 165 233 / .4); }
+[data-theme="dark"] .text-amber-600 { color: #fbbf24; }
+[data-theme="dark"] .text-indigo-600 { color: #a5b4fc; }
+[data-theme="dark"] .text-gold-300 { color: #f3d27f; }
+
+/* theme switch (side menu and phone menu) */
+.theme-switch { display: inline-flex; border-radius: .375rem; background: rgb(0 0 0 / .18); padding: 2px; }
+.theme-switch button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 1.75rem; border-radius: .3rem; color: #e9c2c4; }
+.theme-switch button:hover { color: #fff; }
+.theme-switch button[aria-pressed="true"] { background: rgb(255 255 255 / .16); color: #fff; }
+.theme-switch button:focus-visible { outline: 2px solid #e7b53c; outline-offset: 1px; }

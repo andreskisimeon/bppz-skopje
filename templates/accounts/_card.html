@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block bare %}
 <div class="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-  <section class="relative hidden flex-col overflow-hidden bg-garnet-700 px-14 py-12 text-garnet-50 lg:flex">
+  <section class="login-panel relative hidden flex-col overflow-hidden bg-garnet-700 px-14 py-12 text-garnet-50 lg:flex">
     <div class="my-auto">
       {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="Амблем на {{ ORG_NAME }}" class="h-72 w-auto drop-shadow-[0_18px_30px_rgba(40,6,8,0.45)]">{% endif %}
       <h2 class="mt-10 font-cond text-6xl font-semibold leading-none text-white">{{ ORG_NAME }}</h2>

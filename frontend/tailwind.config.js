@@ -1,6 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 // Colours come from the БППЗ / ТППЕ emblem; the page background is photocopy-paper grey.
+// Greys, paper, surface, rule and ink are CSS variables (frontend/app.css) so the dark theme can swap them;
+// the emblem colours (garnet, gold) stay the same in both themes.
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+const slate = Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => [n, v(`slate-${n}`)]));
 module.exports = {
+  darkMode: ["selector", '[data-theme="dark"]'],
   // Python files too: form widgets set classes such as "input input-cell" and "w-40".
   // Classes whose names are built in templates (pill-{{ vid }}, s{{ shift }}).
   safelist: ["pill-day", "pill-night", "pill-go", "pill-b", "pill-po", "s1", "s2", "s3", "s4"],
@@ -13,9 +18,11 @@ module.exports = {
           500: "#a3383f", 600: "#8c2930", 700: "#7a1e24", 800: "#5c151a", 900: "#42100f",
         },
         gold: { 300: "#f3d27f", 400: "#ecc25a", 500: "#e7b53c", 600: "#c99620" },
-        paper: "#edeef0",
-        rule: "#d3d6db",
-        ink: "#24262b",
+        slate,
+        paper: v("paper"),
+        surface: v("surface"),
+        rule: v("rule"),
+        ink: v("ink"),
       },
       fontFamily: {
         sans: ['"Fira Sans"', "system-ui", "Segoe UI", "Arial", "sans-serif"],

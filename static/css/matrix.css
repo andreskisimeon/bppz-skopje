@@ -57,3 +57,37 @@ table.matrix tfoot tr.totals td { font-weight: 700; color: #24262b; }
   table.matrix th, table.matrix td { padding: 1px 2px; border-color: #b9bec6; }
   table.matrix th.day, table.matrix tbody td:not(.l):not(.sum) { width: auto; min-width: 0; }
 }
+
+/* Dark theme (screen only: print pages have no theme) */
+[data-theme="dark"] table.matrix th, [data-theme="dark"] table.matrix td { border-color: #33363c; }
+[data-theme="dark"] table.matrix th, [data-theme="dark"] table.matrix tfoot td { background: #26292e; color: #c5cad0; }
+[data-theme="dark"] table.matrix th { border-bottom-color: #484d56; }
+[data-theme="dark"] table.matrix .wd { color: #8e949d; }
+[data-theme="dark"] table.matrix .no { color: #7a808a; }
+[data-theme="dark"] table.matrix .sun { background: #2a2d33; }
+[data-theme="dark"] table.matrix th.sun .wd { color: #e9a6ab; }
+[data-theme="dark"] table.matrix .hol { background: #3a3017; }
+[data-theme="dark"] table.matrix th.hol { color: #f3d27f; }
+[data-theme="dark"] table.matrix th.today { background: #7a1e24; color: #fff; }
+[data-theme="dark"] table.matrix td.today { box-shadow: inset 1px 0 0 rgba(233,166,171,.5), inset -1px 0 0 rgba(233,166,171,.5); }
+[data-theme="dark"] table.matrix td.c-day { background: #3b3014; color: #fcd34d; }
+[data-theme="dark"] table.matrix td.c-night { background: #262a4a; color: #c7d2fe; }
+[data-theme="dark"] table.matrix td.c-off { color: #555a63; }
+[data-theme="dark"] table.matrix td.c-go { background: #5a4615; color: #f3d27f; }
+[data-theme="dark"] table.matrix td.c-b { background: #4a1d26; color: #fecdd3; }
+[data-theme="dark"] table.matrix td.c-po { background: #173a4d; color: #bae6fd; }
+[data-theme="dark"] table.matrix .sum.first { border-left-color: #484d56; }
+[data-theme="dark"] table.matrix td.sum { background: #23262b; }
+[data-theme="dark"] table.matrix .tot { color: #e9a6ab; }
+[data-theme="dark"] table.matrix td.tot { background: #33191c; }
+[data-theme="dark"] table.matrix tbody tr:nth-child(even) td.l { background: #23262b; }
+[data-theme="dark"] table.matrix tfoot tr.count td { color: #a8aeb7; }
+[data-theme="dark"] table.matrix tfoot tr.count td.warn { color: #f19aa1; }
+[data-theme="dark"] table.matrix tfoot tr.totals td { color: #e7e8ea; }
+[data-theme="dark"] table.matrix tfoot tr.count:first-child td, [data-theme="dark"] table.matrix th.hol-some { border-top-color: #484d56; }
+@media screen {
+  [data-theme="dark"] table.matrix td.name { background: #1f2125; }
+  [data-theme="dark"] table.matrix tbody tr:nth-child(even) td.name { background: #23262b; }
+  [data-theme="dark"] table.matrix td.name, [data-theme="dark"] table.matrix th.name, [data-theme="dark"] table.matrix tfoot td.l { box-shadow: 1px 0 0 #484d56; }
+  [data-theme="dark"] table.matrix tbody tr:hover td.l, [data-theme="dark"] table.matrix tbody tr:hover td.c-off, [data-theme="dark"] table.matrix tbody tr:hover td.sum { background: #3a1a1e; }
+}

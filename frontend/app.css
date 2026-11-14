@@ -20,10 +20,25 @@
 @tailwind utilities;
 
 @layer base {
+  /* Theme colours (r g b). Light is the default; [data-theme="dark"] on <html> swaps them (static/js/theme.js). */
+  :root {
+    color-scheme: light;
+    --paper: 237 238 240; --surface: 255 255 255; --rule: 211 214 219; --ink: 36 38 43;
+    --slate-50: 248 250 252; --slate-100: 241 245 249; --slate-200: 226 232 240; --slate-300: 203 213 225;
+    --slate-400: 148 163 184; --slate-500: 100 116 139; --slate-600: 71 85 105; --slate-700: 51 65 85;
+    --slate-800: 30 41 59; --slate-900: 15 23 42;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: 21 22 25; --surface: 31 33 37; --rule: 54 57 63; --ink: 231 232 234;
+    --slate-50: 38 41 46; --slate-100: 44 47 53; --slate-200: 56 60 67; --slate-300: 72 77 86;
+    --slate-400: 113 120 131; --slate-500: 142 149 160; --slate-600: 168 174 183; --slate-700: 197 202 208;
+    --slate-800: 219 222 226; --slate-900: 237 239 241;
+  }
   html { -webkit-text-size-adjust: 100%; }
   body { @apply bg-paper font-sans text-base text-ink antialiased; font-feature-settings: "tnum" 1; }
   h1, h2, h3 { @apply font-cond; }
-  :focus-visible { @apply outline-none ring-2 ring-gold-500 ring-offset-1 ring-offset-white; }
+  :focus-visible { @apply outline-none ring-2 ring-gold-500 ring-offset-1 ring-offset-surface; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 }
 
@@ -62,20 +77,20 @@
   .actions { @apply flex flex-wrap items-center gap-2; }
 
   /* ---------- surfaces: a "sheet" is a white piece of paper on the grey desk */
-  .sheet { @apply rounded-md border border-rule bg-white shadow-[0_1px_0_rgba(36,38,43,0.04),0_2px_6px_-2px_rgba(36,38,43,0.08)]; }
+  .sheet { @apply rounded-md border border-rule bg-surface shadow-[0_1px_0_rgba(36,38,43,0.04),0_2px_6px_-2px_rgba(36,38,43,0.08)]; }
   .card { @apply sheet p-6; }
-  .strip { @apply rounded-md border border-rule bg-white/70 p-4; }
+  .strip { @apply rounded-md border border-rule bg-surface/70 p-4; }
 
   /* ---------- buttons */
   .btn { @apply inline-flex items-center justify-center gap-2 rounded bg-garnet-700 px-4 py-2 font-cond text-base font-semibold text-white hover:bg-garnet-800 active:translate-y-px; }
   .btn svg, .btn-secondary svg, .btn-danger svg { @apply h-4 w-4; }
-  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded border border-rule bg-white px-4 py-2 font-cond text-base font-medium text-ink hover:border-slate-400 hover:bg-slate-50 active:translate-y-px; }
-  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded border border-garnet-200 bg-white px-4 py-2 font-cond text-base font-medium text-garnet-700 hover:bg-garnet-50; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded border border-rule bg-surface px-4 py-2 font-cond text-base font-medium text-ink hover:border-slate-400 hover:bg-slate-50 active:translate-y-px; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded border border-garnet-200 bg-surface px-4 py-2 font-cond text-base font-medium text-garnet-700 hover:bg-garnet-50; }
   .link { @apply text-garnet-700 underline-offset-2 hover:underline; }
 
   /* ---------- forms */
   .label { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .input { @apply block w-full rounded border border-slate-300 bg-white px-3 py-2 text-base text-ink placeholder:text-slate-400 focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
+  .input { @apply block w-full rounded border border-slate-300 bg-surface px-3 py-2 text-base text-ink placeholder:text-slate-400 focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
   .input:disabled, .input[disabled] { @apply border-slate-200 bg-slate-50 text-slate-700; }
   .has-error .input { @apply border-garnet-500 bg-garnet-50/40; }
   .field-error { @apply mt-1 text-sm text-garnet-700; }
@@ -86,7 +101,7 @@
   /* choices: a code box like the boxes in the right margin of the paper form */
   .choices { @apply flex flex-wrap gap-x-2 gap-y-2; }
   .choices-grid { @apply grid gap-2 sm:grid-cols-2 xl:grid-cols-3; }
-  .choice { @apply inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm hover:border-slate-400; }
+  .choice { @apply inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 bg-surface py-1 pl-1 pr-3 text-sm hover:border-slate-400; }
   .choice input { @apply sr-only; }
   .choice:has(input:checked) { @apply border-garnet-600 bg-garnet-50 text-garnet-900; }
   .choice:has(input:focus-visible) { @apply ring-2 ring-gold-500; }
@@ -95,7 +110,7 @@
   .choice:has(input:checked) .code { @apply border-garnet-600 bg-garnet-700 text-white; }
   /* "not filled in" is the empty state, not an answer: it stays neutral even when selected */
   .choice-none { @apply text-slate-500; }
-  .choice.choice-none:has(input:checked) { @apply border-dashed border-slate-300 bg-white text-slate-500; }
+  .choice.choice-none:has(input:checked) { @apply border-dashed border-slate-300 bg-surface text-slate-500; }
   .choice.choice-none:has(input:checked) .code { @apply border-slate-300 bg-slate-50 text-slate-500; }
 
   /* ---------- tables */
@@ -103,11 +118,11 @@
   .table-wrap {
     @apply sheet overflow-x-auto;
     background:
-      linear-gradient(to right, #fff 30%, rgba(255,255,255,0)) left center / 2.5rem 100% no-repeat local,
-      linear-gradient(to left, #fff 30%, rgba(255,255,255,0)) right center / 2.5rem 100% no-repeat local,
+      linear-gradient(to right, rgb(var(--surface)) 30%, rgb(var(--surface) / 0)) left center / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, rgb(var(--surface)) 30%, rgb(var(--surface) / 0)) right center / 2.5rem 100% no-repeat local,
       radial-gradient(farthest-side at 0 50%, rgba(36,38,43,.16), rgba(36,38,43,0)) left center / .9rem 100% no-repeat scroll,
       radial-gradient(farthest-side at 100% 50%, rgba(36,38,43,.16), rgba(36,38,43,0)) right center / .9rem 100% no-repeat scroll,
-      #fff;
+      rgb(var(--surface));
   }
   .table { @apply w-full border-separate border-spacing-0 text-left text-sm; }
   .table th { @apply whitespace-nowrap border-b border-slate-300 bg-slate-100/60 px-4 py-2.5 align-bottom font-cond text-sm font-semibold text-slate-700; }
@@ -131,9 +146,9 @@
   /* ---------- the sheet form: section index on the left, numbered sections like the paper */
   .form-layout { @apply lg:grid lg:grid-cols-[13rem_1fr] lg:gap-6; }
   .tabs { @apply mb-4 flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:mb-0 lg:flex-col lg:self-start lg:overflow-visible; }
-  .tab { @apply flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded px-3 py-2 font-cond text-base font-medium text-slate-600 hover:bg-white hover:text-ink lg:whitespace-normal; }
-  .tab-active { @apply bg-white text-garnet-800 shadow-sm ring-1 ring-rule lg:ring-0 lg:shadow-none; }
-  .js .tab-active { @apply lg:bg-white lg:shadow-[inset_3px_0_0_theme(colors.garnet.700)]; }
+  .tab { @apply flex shrink-0 items-center justify-between gap-2 whitespace-nowrap rounded px-3 py-2 font-cond text-base font-medium text-slate-600 hover:bg-surface hover:text-ink lg:whitespace-normal; }
+  .tab-active { @apply bg-surface text-garnet-800 shadow-sm ring-1 ring-rule lg:ring-0 lg:shadow-none; }
+  .js .tab-active { @apply lg:bg-surface lg:shadow-[inset_3px_0_0_theme(colors.garnet.700)]; }
   .tab-panel { @apply sheet mb-4 p-5 sm:p-7; }
   .js .tab-panel { @apply mb-0; }
   .panel-title { @apply mb-4 font-cond text-xl font-semibold text-ink; }
@@ -179,10 +194,10 @@
   .pill-go { @apply bg-gold-300/50 text-garnet-900 ring-1 ring-inset ring-gold-500/60; }
   .pill-b { @apply bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200; }
   .pill-po { @apply bg-sky-50 text-sky-900 ring-1 ring-inset ring-sky-200; }
-  .seg { @apply inline-flex overflow-hidden rounded border border-slate-300 bg-white; }
+  .seg { @apply inline-flex overflow-hidden rounded border border-slate-300 bg-surface; }
   .seg button, .seg a { @apply inline-flex items-center gap-1.5 border-r border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 last:border-r-0 hover:bg-slate-50; }
   .seg [aria-pressed="true"] { @apply bg-garnet-700 text-white hover:bg-garnet-700; }
-  .month { @apply inline-flex items-center rounded border border-slate-300 bg-white; }
+  .month { @apply inline-flex items-center rounded border border-slate-300 bg-surface; }
   .month a { @apply px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-ink; }
   .month span { @apply min-w-[9.5rem] border-x border-slate-200 px-3 py-2 text-center font-cond text-base font-semibold capitalize; }
   .legend { @apply flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600; }
@@ -196,3 +211,4 @@
 
   .qr svg { @apply h-auto w-full; }
 }
+

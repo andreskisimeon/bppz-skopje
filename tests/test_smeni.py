@@ -304,12 +304,10 @@ class PreciseHoursTests(TestCase):
         mk = next(r for r in rows if r.employee.nacionalnost == "Македонец" and r.employee.veroispoved == "Православна")
         self.assertEqual(mk.norm, 21 * 8)
         self.assertEqual(mk.difference, mk.total - 168)
-        # January 2027: 21 weekdays; 1.1 (Fri) and 7.1 (Thu) are for everyone, 6.1 (Wed) and 19.1 (Tue)
-        # only for the Orthodox. Orthodox: 17 days, others: 19 days.
+        # January 2027: 21 weekdays; 1.1 (Fri) and 7.1 (Thu) are state holidays -> 19 days for everyone.
+        # 6.1 and 19.1 (Orthodox only) do not lower the norm: the app counts state holidays only (`ne`).
         jan = month_report(2027, 1)["rows"]
-        orth = next(r for r in jan if r.employee.veroispoved == "Православна")
-        musl = next(r for r in jan if r.employee.veroispoved == "Исламска")
-        self.assertEqual((orth.norm, musl.norm), (17 * 8, 19 * 8))
+        self.assertEqual({r.norm for r in jan}, {19 * 8})
 
     def test_hours_page_and_excel_show_the_new_columns(self):
         from tests.helpers import login_fully, make_user

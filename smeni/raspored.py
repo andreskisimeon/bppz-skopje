@@ -8,7 +8,7 @@ tests/test_smeni.py. Two rules were changed on the brigade's decision (2026-11-1
 - ГО / ПО are not counted on the employee's public holidays (Labour Relations Act).
 Since 2026-11-14 every part of a shift is measured in real local time (clock changes: the night shift
 of the last Saturday in October is 13 h, the one of the last Saturday in March 11 h), and each employee
-has a monthly norm (working days x 8 h) and the difference to it.
+has the app's monthly norm (Mon–Fri without state holidays x 8 h) and the difference to it.
 """
 
 import calendar
@@ -106,7 +106,7 @@ class EmployeeMonth:
     vacation: int = 0
     sick: int = 0
     paid: int = 0
-    norm: int = 0        # working days (Mon–Fri, without the employee's holidays) x 8 h
+    norm: int = 0        # working days (Mon–Fri, without state holidays) x 8 h, as in the commander's app
 
     @property
     def day(self):
@@ -212,7 +212,8 @@ def employee_month(employee, plan, absences, holidays, anchor=None):
         d = p.date
         absence = absence_on(d)
         hol = holiday_for(employee, holidays.get(d, []))
-        if is_weekday(d) and hol is None:
+        # Norm as in the commander's app (`ne`): Mon–Fri without state holidays, x 8 h, the same for everyone.
+        if is_weekday(d) and not any(h.vid == "state" for h in holidays.get(d, [])):
             row.norm += LEAVE_HOURS
         if absence is not None:
             counts = is_weekday(d) and not (absence.vid in LEAVE_SKIPS_HOLIDAYS and hol is not None)

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Вработен · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'smeni:vraboteni' %}">{% icon "back" "h-4 w-4" %}Вработени</a>
+<div class="page-head"><div><h1 class="page-title">{% if obj.pk %}{{ obj.polno_ime }}{% else %}Нов вработен{% endif %}</h1>
+  <p class="page-sub">Вероисповед и заедница се користат само за празниците што му следуваат по Законот за празници. Тоа се лични податоци: внесувајте ги само со согласност.</p></div></div>
+{% url 'smeni:vraboteni' as back %}{% include "smeni/_simple_form.html" %}
+{% endblock %}

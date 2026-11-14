@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Часови · {{ smena }} · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Пресметка на часови</h1>
+    <p class="page-sub">Евиденција по вработен и ден за {{ smena }}, {{ month_name }} {{ y }}.</p></div>
+  <div class="actions">
+    <a class="btn-secondary" target="_blank" rel="noopener" href="{% url 'smeni:casovi_pecati' %}?godina={{ y }}&mesec={{ m }}&smena={{ smena.broj }}">{% icon "print" %}Печати</a>
+    <a class="btn-secondary" target="_blank" rel="noopener" href="{% url 'smeni:casovi_pdf' %}?godina={{ y }}&mesec={{ m }}&smena={{ smena.broj }}">{% icon "pdf" %}PDF</a>
+    <a class="btn-secondary" href="{% url 'smeni:casovi_excel' %}?godina={{ y }}&mesec={{ m }}&smena={{ smena.broj }}">{% icon "excel" %}Преглед во Excel</a>
+  </div>
+</div>
+{% include "smeni/_nav.html" %}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  <form method="get" class="seg" aria-label="Смена"><input type="hidden" name="godina" value="{{ y }}"><input type="hidden" name="mesec" value="{{ m }}">
+    {% for s in smeni %}<button name="smena" value="{{ s.broj }}" aria-pressed="{% if s.broj == smena.broj %}true{% else %}false{% endif %}"><span class="shift s{{ s.broj }}">Смена {{ s.broj }}</span></button>{% endfor %}
+  </form>
+  {% include "smeni/_month_switch.html" %}
+</div>
+
+<div class="matrix-wrap">{% include "smeni/_matrix.html" %}</div>
+
+<div class="strip mt-4 space-y-2">
+  <div class="legend">
+    <span><span class="code">Д</span>денска 07–19, 12 ч</span>
+    <span><span class="code">Н</span>ноќна 19–07, 12 ч (8 ч ноќни 22–06)</span>
+    <span><span class="code">ГО</span>годишен одмор</span>
+    <span><span class="code">Б</span>боледување</span>
+    <span><span class="code">ПО</span>платено отсуство</span>
+  </div>
+  <p class="text-sm text-slate-600">Часовите се бројат по календарски ден: ноќната смена дава 5 ч на денот кога почнува и 7 ч на следниот ден. Отсуство: 8 ч за секој ден од понеделник до петок; ГО и ПО не се бројат на празник на вработениот. Прецртано отсуство не се брои.</p>
+</div>
+{% if perms.smeni.add_otsustvo %}<p class="mt-3"><a class="btn-secondary" href="{% url 'smeni:otsustvo_novo' %}">{% icon "plus" %}Внеси отсуство</a></p>{% endif %}
+{% endblock %}

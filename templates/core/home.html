@@ -45,7 +45,13 @@
 </div>
 {% endif %}
 
-<div class="mt-5 grid gap-5 sm:grid-cols-2">
+<div class="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+  {% if perms.smeni.view_raspored %}
+  <a href="{% url 'smeni:pregled' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
+    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "shifts" "h-5 w-5" %}</span>
+    <span><span class="block font-cond text-lg font-semibold">Распоред на смени</span><span class="block text-sm text-slate-600">Кој дежура сега, месечен распоред, отсуства и пресметка на часови по смена.</span></span>
+  </a>
+  {% endif %}
   {% if perms.statistika.view_statistika %}
   <a href="{% url 'statistika:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "stat" "h-5 w-5" %}</span>

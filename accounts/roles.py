@@ -9,8 +9,8 @@ for P-1 / P-2 / shifts are added here as those modules are built.
 from django.contrib.auth.models import Group, Permission
 
 ADMINISTRATOR = "Администратор"
-COMMANDER = "Командант"
-SHIFT_LEADER = "Командир на смена"
+COMMANDER = "Командант"  # on top: all shifts
+SHIFT_LEADER = "Командир на смена"  # one shift (User.smena)
 
 # Earlier names, renamed in place so existing accounts keep their role.
 RENAMED = [("Командир", COMMANDER), ("Раководител на смена", SHIFT_LEADER)]
@@ -34,12 +34,29 @@ SHEETS_WRITE = SHEETS_READ + [
 SHEETS_ALL = SHEETS_WRITE + ["p1.delete_pozar", "p2.delete_pozar2", "dokumenti.delete_dokument"]
 
 
+SHIFTS_VIEW = ["smeni.view_raspored", "smeni.view_praznik"]
+# Shift commander: hours, staff, absences and sick-leave notes of their own shift only (views filter by User.smena).
+SHIFTS_LEADER = SHIFTS_VIEW + [
+    "smeni.view_casovi", "smeni.view_vraboten", "smeni.view_otsustvo", "smeni.view_bolovanje_detali",
+]
+# Commandant: every shift, manages staff and absences.
+SHIFTS_COMMANDER = SHIFTS_LEADER + [
+    "smeni.view_site_smeni", "smeni.add_otsustvo", "smeni.change_otsustvo", "smeni.delete_otsustvo",
+    "smeni.add_vraboten", "smeni.change_vraboten", "smeni.view_smena",
+]
+SHIFTS_ADMIN = SHIFTS_COMMANDER + [
+    "smeni.change_smena", "smeni.add_praznik", "smeni.change_praznik", "smeni.delete_praznik",
+    "smeni.view_postavki", "smeni.change_postavki",
+]
+
+
 def role_definitions():
     view_codebooks = _codebook_perms("view")
     return {
         ADMINISTRATOR: (
             _codebook_perms("view", "add", "change", "delete")
             + SHEETS_ALL
+            + SHIFTS_ADMIN
             + [
                 "accounts.view_user",
                 "accounts.add_user",
@@ -48,10 +65,10 @@ def role_definitions():
                 "audit.view_auditentry",
             ]
         ),
-        COMMANDER: view_codebooks + SHEETS_WRITE + ["audit.view_auditentry"],
-        SHIFT_LEADER: view_codebooks + SHEETS_WRITE,
-        DATA_ENTRY: view_codebooks + SHEETS_WRITE,
-        READ_ONLY: view_codebooks + SHEETS_READ,
+        COMMANDER: view_codebooks + SHEETS_WRITE + SHIFTS_COMMANDER + ["audit.view_auditentry"],
+        SHIFT_LEADER: view_codebooks + SHEETS_WRITE + SHIFTS_LEADER,
+        DATA_ENTRY: view_codebooks + SHEETS_WRITE + SHIFTS_VIEW,
+        READ_ONLY: view_codebooks + SHEETS_READ + SHIFTS_VIEW,
     }
 
 

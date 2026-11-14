@@ -1,0 +1,5 @@
+<div class="month" role="group" aria-label="Месец">
+  <a href="?godina={{ prev.0 }}&mesec={{ prev.1 }}{% if smena %}&smena={{ smena.broj|default:smena }}{% endif %}" aria-label="Претходен месец">←</a>
+  <span>{{ month_name }} {{ y }}</span>
+  <a href="?godina={{ nxt.0 }}&mesec={{ nxt.1 }}{% if smena %}&smena={{ smena.broj|default:smena }}{% endif %}" aria-label="Следен месец">→</a>
+</div>

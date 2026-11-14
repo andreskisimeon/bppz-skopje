@@ -1,4 +1,5 @@
 /* БППЗ Скопје – screen styles. Print layouts live in static/css/print.css. */
+@import "../static/css/matrix.css";
 
 /* Fira Sans and Fira Sans Condensed (SIL Open Font License 1.1), served from this site. */
 @font-face { font-family: "Fira Sans"; font-weight: 400; font-display: swap; src: url("../fonts/fira-sans-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
@@ -136,6 +137,45 @@
   .ledger-row { @apply flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50; }
   .ledger-num { @apply inline-flex min-w-[3rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-2 py-0.5 font-cond text-xl font-semibold text-ink; }
   .ledger-row.warn .ledger-num { @apply border-gold-500 bg-gold-300/40 text-garnet-900; }
+
+  /* ---------- shift schedule */
+  .subnav { @apply mb-6 flex gap-1 overflow-x-auto border-b border-rule; }
+  .subnav a { @apply -mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 font-cond text-base font-medium text-slate-600 hover:text-ink; }
+  .subnav a[aria-current="page"] { @apply border-garnet-700 text-garnet-800; }
+  /* each shift keeps its colour from its name: 1 Црвена, 2 Сина, 3 Зелена, 4 Златна */
+  .shift { @apply inline-flex items-center gap-1.5 whitespace-nowrap; }
+  .shift::before { content: ""; @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full; }
+  .shift.s1::before { @apply bg-red-600; }
+  .shift.s2::before { @apply bg-blue-600; }
+  .shift.s3::before { @apply bg-emerald-600; }
+  .shift.s4::before { @apply bg-gold-500; }
+  .duty { @apply sheet grid overflow-hidden sm:grid-cols-[1.4fr_1fr]; }
+  .duty-now { @apply relative bg-garnet-700 px-6 py-5 text-white; }
+  .duty-next { @apply border-t border-rule px-6 py-5 sm:border-l sm:border-t-0; }
+  .duty-label { @apply text-sm text-garnet-100; }
+  .duty-next .duty-label { @apply text-slate-600; }
+  .duty-shift { @apply mt-1 font-cond text-3xl font-semibold leading-tight; }
+  .duty-shift .shift { @apply gap-2.5; }
+  .duty-now .shift::before { @apply h-3.5 w-3.5 ring-2 ring-white/80; }
+  .duty-when { @apply mt-1 flex items-center gap-1.5 text-sm; }
+  .pill-day { @apply bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200; }
+  .pill-night { @apply bg-indigo-50 text-indigo-900 ring-1 ring-inset ring-indigo-200; }
+  .pill-go { @apply bg-gold-300/50 text-garnet-900 ring-1 ring-inset ring-gold-500/60; }
+  .pill-b { @apply bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200; }
+  .pill-po { @apply bg-sky-50 text-sky-900 ring-1 ring-inset ring-sky-200; }
+  .seg { @apply inline-flex overflow-hidden rounded border border-slate-300 bg-white; }
+  .seg button, .seg a { @apply inline-flex items-center gap-1.5 border-r border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 last:border-r-0 hover:bg-slate-50; }
+  .seg [aria-pressed="true"] { @apply bg-garnet-700 text-white hover:bg-garnet-700; }
+  .month { @apply inline-flex items-center rounded border border-slate-300 bg-white; }
+  .month a { @apply px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-ink; }
+  .month span { @apply min-w-[9.5rem] border-x border-slate-200 px-3 py-2 text-center font-cond text-base font-semibold capitalize; }
+  .legend { @apply flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600; }
+  .legend .code { @apply mr-1.5; }
+  .matrix-wrap { @apply sheet overflow-x-auto; }
+  .badge { @apply ml-1 text-[11px] text-slate-400; }
+  tr.today td { @apply bg-garnet-50/70 font-semibold; }
+  tr.today td:first-child { @apply shadow-[inset_3px_0_0_theme(colors.garnet.700)]; }
+  tr.sunday td { @apply bg-slate-50; }
 
   .qr svg { @apply h-auto w-full; }
 }

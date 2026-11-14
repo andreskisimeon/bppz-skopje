@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load icons static %}
+{% block title %}Отсуство · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'smeni:otsustva' %}">{% icon "back" "h-4 w-4" %}Отсуства</a>
+<div class="page-head"><div><h1 class="page-title">{% if obj.pk %}Измена на отсуство{% else %}Ново отсуство{% endif %}</h1>
+  <p class="page-sub">8 часа за секој ден од понеделник до петок. ГО и ПО не се бројат на празник на вработениот (Закон за работните односи). Едно лице не може да има две отсуства во ист ден.</p></div></div>
+{% url 'smeni:otsustva' as back %}{% include "smeni/_simple_form.html" %}
+{% if obj.pk and perms.smeni.delete_otsustvo %}
+<form method="post" action="{% url 'smeni:otsustvo_izbrisi' obj.pk %}" class="mt-6" data-confirm="Да се избрише отсуството?">{% csrf_token %}<button class="btn-danger">Избриши го отсуството</button></form>
+<script src="{% static 'js/p1.js' %}"></script>
+{% endif %}
+{% endblock %}

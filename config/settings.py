@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "django_otp",
     "django_otp.plugins.otp_totp",
     "axes",
@@ -75,6 +76,7 @@ INSTALLED_APPS = [
     "p2",
     "dokumenti",
     "statistika",
+    "smeni",
 ]
 
 MIDDLEWARE = [

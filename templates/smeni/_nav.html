@@ -1,0 +1,8 @@
+{% load icons %}{% with u=request.resolver_match.url_name %}
+<nav class="subnav print:hidden" aria-label="Распоред на смени">
+  <a href="{% url 'smeni:pregled' %}" {% if u == 'pregled' %}aria-current="page"{% endif %}>{% icon "shifts" "h-4 w-4" %}Распоред</a>
+  {% if perms.smeni.view_casovi %}<a href="{% url 'smeni:casovi' %}" {% if u|slice:":6" == 'casovi' %}aria-current="page"{% endif %}>{% icon "stat" "h-4 w-4" %}Часови</a>{% endif %}
+  {% if perms.smeni.view_otsustvo %}<a href="{% url 'smeni:otsustva' %}" {% if u|slice:":6" == 'otsust' %}aria-current="page"{% endif %}>{% icon "leave" "h-4 w-4" %}Отсуства</a>{% endif %}
+  {% if perms.smeni.view_vraboten %}<a href="{% url 'smeni:vraboteni' %}" {% if u|slice:":6" == 'vrabot' %}aria-current="page"{% endif %}>{% icon "users" "h-4 w-4" %}Вработени</a>{% endif %}
+  <a href="{% url 'smeni:praznici' %}" {% if u == 'praznici' %}aria-current="page"{% endif %}>{% icon "holiday" "h-4 w-4" %}Празници</a>
+</nav>{% endwith %}

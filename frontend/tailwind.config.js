@@ -2,6 +2,8 @@
 // Colours come from the БППЗ / ТППЕ emblem; the page background is photocopy-paper grey.
 module.exports = {
   // Python files too: form widgets set classes such as "input input-cell" and "w-40".
+  // Classes whose names are built in templates (pill-{{ vid }}, s{{ shift }}).
+  safelist: ["pill-day", "pill-night", "pill-go", "pill-b", "pill-po", "s1", "s2", "s3", "s4"],
   content: ["./templates/**/*.html", "./*/templates/**/*.html", "./*/*.py", "./*/templatetags/*.py", "./static/js/*.js"],
   theme: {
     extend: {

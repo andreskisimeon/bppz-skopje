@@ -1,6 +1,3 @@
-> **Branch `bppz-p1-p2`:** P-1 / P-2 sheets only. The shift module (`smeni`) was removed here and lives on
-> `phase-0-foundation`; the notes below about shifts apply to that branch.
-
 # Handoff
 
 Read `docs/PLAN.md` first, then `README.md` (how to run it).

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Вработени · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Вработени</h1><p class="page-sub">{{ page.paginator.count }} вработени по смени.</p></div>
+  {% if perms.smeni.add_vraboten %}<div class="actions"><a class="btn" href="{% url 'smeni:vraboten_nov' %}">{% icon "plus" %}Нов вработен</a></div>{% endif %}
+</div>
+{% include "smeni/_nav.html" %}
+<form method="get" class="strip mb-4 grid gap-3 sm:grid-cols-[11rem_minmax(0,1fr)_auto_auto]">
+  <label class="block"><span class="label">Смена</span><select name="smena" class="input"><option value="">сите</option>{% for s in smeni %}<option value="{{ s.broj }}" {% if s.broj == smena %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  <label class="block"><span class="label">Барај</span><input name="q" value="{{ q }}" class="input" placeholder="име, презиме или службен број"></label>
+  <label class="flex items-end gap-2 pb-2.5 text-sm"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="site" value="1" {% if site %}checked{% endif %}> и неактивни</label>
+  <div class="flex items-end"><button class="btn">{% icon "search" %}Најди</button></div>
+</form>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th class="w-32">Службен број</th><th>Презиме и име</th><th class="w-24">Смена</th><th class="hidden md:table-cell">Работно место</th><th class="hidden lg:table-cell">Станица</th>{% if perms.smeni.change_vraboten %}<th class="w-16"></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for v in page %}
+    <tr class="{% if not v.aktiven %}text-slate-400{% endif %}"><td>{{ v.sluzben_broj }}</td><td class="font-medium">{{ v.prezime }} {{ v.ime }}{% if not v.aktiven %} <span class="pill pill-muted">неактивен</span>{% endif %}</td>
+      <td><span class="shift s{{ v.smena_id }}">{{ v.smena_id }}</span></td>
+      <td class="hidden md:table-cell">{{ v.rabotno_mesto }}</td><td class="hidden text-slate-600 lg:table-cell">{{ v.stanica }}</td>
+      {% if perms.smeni.change_vraboten %}<td><a class="link text-sm" href="{% url 'smeni:vraboten_uredi' v.pk %}">Уреди</a></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="6" class="py-8 text-center text-slate-500">Нема вработени за избраното.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "_pager.html" %}
+{% endblock %}

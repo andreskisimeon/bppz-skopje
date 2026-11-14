@@ -16,6 +16,7 @@ def logo_url():
 def site(request):
     return {
         "ORG_NAME": settings.ORG_NAME,
+        "ORG_FULL_NAME": settings.ORG_FULL_NAME,
         "DEMO_MODE": settings.DEMO_MODE,
         "TWO_STEP_REQUIRED": settings.TWO_STEP_REQUIRED,
         "LOGO_URL": logo_url(),

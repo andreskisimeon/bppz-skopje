@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#7a1e24">
-  <title>{% block title %}{{ ORG_NAME }}{% endblock %}</title>
+  <title>{% block title %}{{ ORG_NAME }} · {{ ORG_FULL_NAME }}{% endblock %}</title>
   <link rel="preload" href="{% static 'fonts/fira-sans-cyrillic-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% if LOGO_URL %}<link rel="icon" type="image/png" href="{{ LOGO_URL }}">{% endif %}
@@ -17,7 +17,7 @@
   <aside class="sidebar print:hidden" aria-label="Мени">
     <a href="{% url 'core:home' %}" class="brand">
       {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}
-      <span><span class="brand-name block">{{ ORG_NAME }}</span><span class="brand-sub block">Листови за пожар и смени</span></span>
+      <span><span class="brand-name block">{{ ORG_NAME }}</span><span class="brand-sub block">{{ ORG_FULL_NAME }}</span></span>
     </a>
     {% include "_nav.html" %}
     <div class="userbox">

@@ -56,6 +56,7 @@ TWO_STEP_REQUIRED = env_bool("REQUIRE_TWO_STEP", not DEMO_MODE) or not DEMO_MODE
 
 # Name shown on screens. Still to be decided by the brigade (PLAN.md, decision 4).
 ORG_NAME = env("ORG_NAME", "БППЗ Скопје")
+ORG_FULL_NAME = env("ORG_FULL_NAME", "Бригада за противпожарна заштита на Град Скопје")
 
 INSTALLED_APPS = [
     "core.admin_site.BrigadeAdminConfig",

@@ -8,7 +8,7 @@
 {% if DEMO_MODE %}<div class="demo-mark">ДЕМО</div>{% endif %}<div class="page wide">
   <div class="org">ГРАД СКОПЈЕ<br>ТЕРИТОРИЈАЛНА ПРОТИВ ПОЖАРНА ЕДИНИЦА НА ГРАД СКОПЈЕ</div>
   <h1 class="left">ЕВИДЕНЦИЈА НА РАБОТНИ ЧАСОВИ · {{ smena|upper }} · {{ month_name|upper }} {{ y }}</h1>
-  <p class="legend">Д денска 07–19 (12ч) · Н ноќна 19–07 (12ч, 8ч ноќни 22–06) · ГО годишен одмор · Б боледување · ПО платено отсуство (по 8ч во работен ден; ГО и ПО не на празник) · часовите по календарски ден и во реално време (ноќна 5ч + 7ч; при менување на часовникот 13 или 11 ч) · норма = работни денови без државните празници × 8ч; ± = вкупно − норма{% if smena.komandir %} · Командир на смена: {{ smena.komandir.polno_ime }}{% endif %}</p>
+  <p class="legend">Д денска 07–19 (12ч) · Н ноќна 19–07 (12ч, 8ч ноќни 22–06) · ГО годишен одмор · Б боледување · ПО платено отсуство (по 8ч во секој работен ден пон–пет) · сите 12ч од смената се бројат на денот кога почнува · норма = работни денови без државните празници × 8ч; ± = вкупно − норма{% if smena.komandir %} · Командир на смена: {{ smena.komandir.polno_ime }}{% endif %}</p>
   {% include "smeni/_matrix.html" %}
   <div class="sign"><div><b>Изготвил</b><span></span></div><div class="mp">М.П.</div><div><b>Командир на смена</b><span>{% if smena.komandir %}{{ smena.komandir.polno_ime }}{% endif %}</span></div><div><b>Командант</b><span></span></div></div>
   <p class="foot">Отпечатено {{ printed_at|date:"d.m.Y H:i" }} · {{ user.get_full_name|default:user.username }}</p>

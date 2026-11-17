@@ -5,10 +5,15 @@ tests/fixtures/commander_demo_2026_11.json was produced by running the demo's ow
 code (extracted unchanged from reference/commander-demo/app-readable.js into
 tests/fixtures/commander_demo_core.js) with tests/fixtures/commander_demo_oracle.js:
   TZ=Europe/Skopje node tests/fixtures/commander_demo_oracle.js tests/fixtures/commander_demo_2026_11.json
+AppParityTests runs the current app's code (tests/fixtures/app_hours.js) and compares every number.
 """
 
 import json
-from datetime import date, datetime, time, timedelta
+import os
+import shutil
+import subprocess
+import tempfile
+from datetime import date, datetime
 from pathlib import Path
 
 from django.db import IntegrityError, transaction
@@ -16,42 +21,9 @@ from django.test import TestCase
 
 from smeni.demo import create_demo_employees, load_fixture
 from smeni.models import Otsustvo, Postavki, Vraboten
-from smeni.raspored import (day_plan, holiday_for, holidays_in, leave_days, month_days, month_plan, month_report,
-                            now_on_duty, shift_stats)
+from smeni.raspored import day_plan, leave_days, month_plan, month_report, now_on_duty, shift_stats
 
 ANCHOR = date(2027, 1, 1)
-
-
-def hour_by_hour(employee, year, month, absent_days=()):
-    """Independent check of the calendar-day rule: walk every real hour of the month (in UTC, so a clock
-    change gives a 23- or 25-hour day) and ask who is on duty at that local time."""
-    from datetime import timezone as dt_tz
-    from zoneinfo import ZoneInfo
-
-    tz = ZoneInfo("Europe/Skopje")
-    out = {"worked": 0, "night": 0, "sunday": 0, "holiday": 0}
-    days = month_days(year, month)
-    holidays = holidays_in(days[0] - timedelta(days=1), days[-1] + timedelta(days=1))
-    t = datetime.combine(days[0], time(0), tz).astimezone(dt_tz.utc)
-    end = datetime.combine(days[-1] + timedelta(days=1), time(0), tz).astimezone(dt_tz.utc)
-    while t < end:
-        local = t.astimezone(tz)
-        d, h = local.date(), local.hour
-        t += timedelta(hours=1)
-        if 7 <= h < 19:
-            start, phase = d, "DAY"
-        elif h >= 19:
-            start, phase = d, "NIGHT"
-        else:
-            start, phase = d - timedelta(days=1), "NIGHT"
-        p = day_plan(start, ANCHOR)
-        if (p.day if phase == "DAY" else p.night) != employee.smena_id or start in absent_days:
-            continue
-        out["worked"] += 1
-        out["night"] += h >= 22 or h < 6
-        out["sunday"] += d.weekday() == 6
-        out["holiday"] += holiday_for(employee, holidays.get(d, [])) is not None
-    return out
 
 
 class CommanderDemoParityTests(TestCase):
@@ -75,51 +47,23 @@ class CommanderDemoParityTests(TestCase):
             self.assertEqual((mine["day"], mine["night"], mine["shifts"], mine["off"]),
                              (ref["dayCount"], ref["nightCount"], ref["totalShifts"], ref["offCount"]), s)
 
-    def test_shift_hours_by_calendar_day(self):
-        stats = shift_stats(month_plan(2026, 11, ANCHOR), ANCHOR)
-        for smena in (1, 2, 3, 4):
-            emp = Vraboten(smena_id=smena, veroispoved="Друга", nacionalnost="Друга")
-            check = hour_by_hour(emp, 2026, 11)
-            mine = stats[smena]
-            self.assertEqual((mine["hours"], mine["night_hours"], mine["sunday"]),
-                             (check["worked"], check["night"], check["sunday"]), smena)
-        # Every hour of November is covered by exactly one shift.
-        self.assertEqual(sum(stats[s]["hours"] for s in stats), 30 * 24)
-        self.assertEqual(sum(stats[s]["night_hours"] for s in stats), 30 * 8)
-
-    def test_every_employee_cells_as_demo_and_hours_by_calendar_day(self):
-        report = month_report(2026, 11)
-        rows = {r.employee.sluzben_broj: r for r in report["rows"]}
+    def test_every_employee_cells_and_hours_as_demo(self):
+        """The demo's own numbers (tests/fixtures/commander_demo_2026_11.json) for all 240 people."""
+        rows = {r.employee.sluzben_broj: r for r in month_report(2026, 11)["rows"]}
         self.assertEqual(len(rows), 240)
-        absent = {}
-        for leave in self.ref["leaves"]:
-            d0, d1 = date.fromisoformat(leave["startDate"]), date.fromisoformat(leave["endDate"])
-            absent[leave["employeeId"]] = {d0 + timedelta(days=i) for i in range((d1 - d0).days + 1)}
         for ref in self.ref["employees"]:
             r = rows[ref["badge"]]
             self.assertEqual([c[0] for c in r.cells], ref["cells"], ref["badge"])
-            # No leave in this data falls on a holiday, so leave hours are the demo's.
-            self.assertEqual((r.vacation, r.sick, r.paid), (ref["vacation"], ref["sick"], ref["paid"]), ref["badge"])
-            check = hour_by_hour(r.employee, 2026, 11, absent.get(ref["id"], set()))
-            self.assertEqual((r.worked, r.night, r.sunday, r.holiday),
-                             (check["worked"], check["night"], check["sunday"], check["holiday"]), ref["badge"])
-            self.assertEqual(r.total, r.worked + r.vacation + r.sick + r.paid)
+            self.assertEqual((r.worked, r.night, r.sunday, r.holiday, r.vacation, r.sick, r.paid, r.total),
+                             tuple(ref[k] for k in ("worked", "night", "sunday", "holiday", "vacation", "sick",
+                                                    "paid", "total")), ref["badge"])
 
-    def test_night_shift_split_examples(self):
-        # Shift on night duty on Saturday 28.11.2026: 5 h on Saturday, 7 h on Sunday 29.11.
-        p = day_plan(date(2026, 11, 28), ANCHOR)
-        emp = Vraboten.objects.filter(smena_id=p.night).first()
-        rows = {r.employee.pk: r for r in month_report(2026, 11, smena=p.night)["rows"]}
-        sunday_nights = [d for d in month_days(2026, 11) if d.weekday() == 5 and day_plan(d, ANCHOR).night == p.night]
-        self.assertIn(date(2026, 11, 28), sunday_nights)
-        self.assertGreaterEqual(rows[emp.pk].sunday, 7)
-        # Night shift starting 30.11 gives 5 h to November; the 7 h after midnight belong to December.
-        last = day_plan(date(2026, 11, 30), ANCHOR).night
-        dec = {r.employee.pk: r for r in month_report(2026, 12, smena=last)["rows"]}
-        e = Vraboten.objects.filter(smena_id=last, aktiven=True).exclude(otsustva__od__lte=date(2026, 12, 1),
-                                                                         otsustva__do__gte=date(2026, 11, 30)).first()
-        self.assertEqual(dec[e.pk].worked, hour_by_hour(e, 2026, 12)["worked"])
-
+    def test_shift_hours_as_demo(self):
+        stats = shift_stats(month_plan(2026, 11, ANCHOR), ANCHOR)
+        for s, ref in self.ref["shiftStats"].items():
+            mine = stats[int(s)]
+            self.assertEqual((mine["hours"], mine["night_hours"], mine["sunday"]),
+                             (ref["totalHours"], ref["statutoryNightHours"], ref["weekendHours"]), s)
     def test_holidays_follow_religion_and_community(self):
         rows = {r.employee.sluzben_broj: r for r in month_report(2026, 11)["rows"]}
         with_holiday = {(r.employee.nacionalnost, r.employee.veroispoved) for r in rows.values() if r.holiday}
@@ -148,27 +92,20 @@ class AbsenceRuleTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             Otsustvo.objects.create(vraboten=Vraboten.objects.first(), vid="GO", od=date(2026, 11, 6), do=date(2026, 11, 2))
 
-    def test_annual_leave_not_counted_on_holiday(self):
-        # 08.12.2026 (Tuesday) Св. Климент Охридски, state holiday.
+    def test_annual_leave_counts_on_holiday_as_in_the_app(self):
+        # 08.12.2026 (Tuesday) Св. Климент Охридски, state holiday: the app still credits 8 h (weekday).
         v = Vraboten.objects.filter(smena_id=1).first()
-        Otsustvo.objects.create(vraboten=v, vid="GO", od=date(2026, 12, 7), do=date(2026, 12, 11))
-        self.assertEqual(leave_days(v, "GO", date(2026, 12, 7), date(2026, 12, 11)), 4)
+        Otsustvo.objects.create(vraboten=v, vid="GO", od=date(2026, 12, 7), do=date(2026, 12, 13))
+        self.assertEqual(leave_days(v, "GO", date(2026, 12, 7), date(2026, 12, 13)), 5)
         row = next(r for r in month_report(2026, 12, smena=1)["rows"] if r.employee == v)
-        self.assertEqual(row.vacation, 32)
-        self.assertIn("c-free", row.cells[7][1])
+        self.assertEqual(row.vacation, 40)
+        self.assertIn("c-free", row.cells[11][1])  # Saturday 12.12: not counted
 
     def test_sick_leave_still_counts_on_holiday(self):
         v = Vraboten.objects.filter(smena_id=2).first()
         Otsustvo.objects.create(vraboten=v, vid="B", od=date(2026, 12, 7), do=date(2026, 12, 11))
         row = next(r for r in month_report(2026, 12, smena=2)["rows"] if r.employee == v)
         self.assertEqual(row.sick, 40)
-
-    def test_religious_holiday_only_for_that_religion(self):
-        # 25.12.2026 (Friday) Catholic Christmas: a leave day for others, not for Catholic employees.
-        cat = Vraboten.objects.filter(veroispoved="Католичка").first()
-        orth = Vraboten.objects.filter(veroispoved="Православна").first()
-        self.assertEqual(leave_days(cat, "GO", date(2026, 12, 21), date(2026, 12, 25)), 4)
-        self.assertEqual(leave_days(orth, "GO", date(2026, 12, 21), date(2026, 12, 25)), 5)
 
     def test_now_on_duty(self):
         today = day_plan(date(2026, 11, 13), ANCHOR)
@@ -278,25 +215,6 @@ class PreciseHoursTests(TestCase):
     def setUpTestData(cls):
         create_demo_employees(with_absences=False)
 
-    def test_clock_change_nights(self):
-        from smeni.raspored import NIGHT, shift_segments
-
-        # Clocks go back on Sunday 25.10.2026 at 03:00: the night shift 24/25.10 lasts 13 h, 9 of them 22–06.
-        self.assertEqual(shift_segments(NIGHT, date(2026, 10, 24)), [(date(2026, 10, 24), 5, 2), (date(2026, 10, 25), 8, 7)])
-        # Clocks go forward on Sunday 28.03.2027 at 02:00: the night shift 27/28.03 lasts 11 h, 7 of them 22–06.
-        self.assertEqual(shift_segments(NIGHT, date(2027, 3, 27)), [(date(2027, 3, 27), 5, 2), (date(2027, 3, 28), 6, 5)])
-        self.assertEqual(shift_segments(NIGHT, date(2026, 11, 14)), [(date(2026, 11, 14), 5, 2), (date(2026, 11, 15), 7, 6)])
-
-    def test_every_employee_matches_real_hours_in_clock_change_months(self):
-        for year, month in ((2026, 10), (2027, 3)):
-            rows = month_report(year, month)["rows"]
-            for shift in (1, 2, 3, 4):
-                r = next(r for r in rows if r.employee.smena_id == shift)
-                check = hour_by_hour(r.employee, year, month)
-                self.assertEqual((r.worked, r.night, r.sunday, r.holiday),
-                                 (check["worked"], check["night"], check["sunday"], check["holiday"]), (year, month, shift))
-                self.assertEqual(r.day, r.worked - r.night)
-
     def test_norm_and_difference(self):
         # November 2026: 21 weekdays. Macedonians (Orthodox) have no weekday holiday -> 168 h.
         # 22.11.2026 (Albanian community day) is a Sunday, so it does not lower the norm.
@@ -316,7 +234,7 @@ class PreciseHoursTests(TestCase):
         user = make_user("komandant", roles=[roles.COMMANDER])
         login_fully(self.client, user)
         page = self.client.get("/smeni/casovi/?godina=2026&mesec=10&smena=1")
-        for text in ("Норма", "Дн.", "Одработени часови", "13 ч"):
+        for text in ("Норма", "Дн.", "Одработени часови", "иста како во апликацијата"):
             self.assertContains(page, text)
         xlsx = self.client.get("/smeni/casovi/excel/?godina=2026&mesec=10&smena=1")
         from io import BytesIO
@@ -349,3 +267,59 @@ class PreciseHoursTests(TestCase):
         self.assertEqual(response.status_code, 302)
         a.refresh_from_db()
         self.assertEqual(a.do, date(2026, 11, 4))
+
+
+
+NODE = shutil.which("node")
+
+
+class AppParityTests(TestCase):
+    """Runs the commander's app's own hours code (tests/fixtures/app_hours.js, cut unchanged from its bundle by
+    tests/fixtures/extract_app_hours.py) on the same people and absences, and compares every number of every
+    person for six months that include both clock changes, state, religious and community holidays."""
+
+    MONTHS = [(2026, 10), (2026, 11), (2026, 12), (2027, 1), (2027, 2), (2027, 3)]
+    LEAVE = {"GO": "vacation", "B": "sick", "PO": "paid_leave"}
+
+    @classmethod
+    def setUpTestData(cls):
+        from smeni.demo import create_commander_leaves
+
+        create_demo_employees(with_absences=False)
+        create_commander_leaves()
+        # Extra cases: leave over a state holiday, over a weekend, and a Catholic on Catholic Christmas.
+        v = Vraboten.objects.filter(smena_id=1).first()
+        Otsustvo.objects.create(vraboten=v, vid="GO", od=date(2026, 12, 7), do=date(2026, 12, 13))
+        cat = Vraboten.objects.filter(veroispoved="Католичка").first()
+        Otsustvo.objects.create(vraboten=cat, vid="PO", od=date(2026, 12, 24), do=date(2026, 12, 25))
+
+    def app_numbers(self):
+        employees = [{"id": str(v.pk), "shift": v.smena_id, "religion": v.veroispoved, "nationality": v.nacionalnost}
+                     for v in Vraboten.objects.filter(aktiven=True)]
+        leaves = [{"employeeId": str(o.vraboten_id), "type": self.LEAVE[o.vid], "startDate": o.od.isoformat(),
+                   "endDate": o.do.isoformat()} for o in Otsustvo.objects.all()]
+        fixtures = Path(__file__).parent / "fixtures"
+        with tempfile.TemporaryDirectory() as tmp:
+            inp, out = Path(tmp) / "in.json", Path(tmp) / "out.json"
+            inp.write_text(json.dumps({"employees": employees, "leaves": leaves,
+                                       "months": [[y, m - 1] for y, m in self.MONTHS]}), "utf-8")
+            subprocess.run([NODE, str(fixtures / "run_app_hours.js"), str(fixtures / "app_hours.js"), str(inp), str(out)],
+                           check=True, env={**os.environ, "TZ": "Europe/Skopje"}, timeout=60)
+            return json.loads(out.read_text("utf-8"))
+
+    def test_every_number_equals_the_app(self):
+        if NODE is None:
+            self.skipTest("node not installed")
+        app = self.app_numbers()
+        compared = 0
+        for (y, m), data in zip(self.MONTHS, app):
+            mine = {str(r.employee.pk): r for r in month_report(y, m)["rows"]}
+            for a in data["rows"]:
+                r = mine[a["id"]]
+                ours = (r.worked, r.day, r.night, r.sunday, r.holiday, r.vacation, r.sick, r.paid, r.total, r.norm,
+                        r.difference)
+                theirs = (a["worked"], a["day"], a["night"], a["sunday"], a["holiday"], a["vacation"], a["sick"],
+                          a["paid"], a["total"], data["norm"], a["balance"])
+                self.assertEqual(ours, theirs, f"{y}-{m:02d} {r.employee}")
+                compared += 1
+        self.assertEqual(compared, 6 * 240)

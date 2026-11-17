@@ -1,22 +1,16 @@
 """
 Rotation and hours.
 
-The rotation, the day codes and the holiday-per-employee rule are the commander's demo
-(reference/commander-demo/app-readable.js: ft / Ct), verified against its code in
-tests/test_smeni.py. Two rules were changed on the brigade's decision (2026-11-13):
-- hours are counted on the calendar day they are worked (night shift 5 h + 7 h), and
-- ГО / ПО are not counted on the employee's public holidays (Labour Relations Act).
-Since 2026-11-14 every part of a shift is measured in real local time (clock changes: the night shift
-of the last Saturday in October is 13 h, the one of the last Saturday in March 11 h), and each employee
-has the app's monthly norm (Mon–Fri without state holidays x 8 h) and the difference to it.
+Everything here computes exactly what the commander's app computes (brigade decision 17.11.2026): the
+rotation, the day codes, the holiday-per-employee rule, the hours of each shift, leave hours, the monthly
+norm and the difference to it. tests/test_smeni.py runs the app's own code (tests/fixtures/app_hours.js,
+cut unchanged from its bundle) and compares every person and number for six months.
 """
 
 import calendar
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta, timezone
-from zoneinfo import ZoneInfo
+from datetime import date, timedelta
 
-TZ = ZoneInfo("Europe/Skopje")
 
 DAY, NIGHT, OFF1, OFF2 = "DAY", "NIGHT", "OFF1", "OFF2"
 LEAVE_HOURS = 8  # per weekday of ГО / Б / ПО
@@ -121,108 +115,67 @@ class EmployeeMonth:
         return self.total - self.norm
 
 
-def real_hours(d, from_hour, to_hour):
-    """Hours that really pass between two clock times of date d in Skopje (to_hour 24 = midnight after).
-    Differs from to_hour - from_hour only across a clock change (02:00 / 03:00 local)."""
-    start = datetime.combine(d, time(from_hour), TZ)
-    end = datetime.combine(d + timedelta(days=1), time(0), TZ) if to_hour == 24 else datetime.combine(d, time(to_hour), TZ)
-    seconds = (end.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds()
-    return round(seconds / 3600)
-
-
-def shift_segments(phase, start):
-    """Hours of a shift by calendar day (brigade rule, 2026-11-13: hours belong to the day they are worked),
-    as [(date, hours, of them 22:00–06:00)]. Day shift 07–19 on its date. Night shift 19–07: 19–24 on the
-    start date (22–24 are night hours) and 00–07 on the next date (00–06 are night hours). Normally 5 + 7 h
-    with 2 + 6 night hours; across a clock change the 00–07 part is 8 h (October) or 6 h (March)."""
-    if phase == DAY:
-        return [(start, real_hours(start, 7, 19), 0)]
-    nxt = start + timedelta(days=1)
-    return [(start, real_hours(start, 19, 24), real_hours(start, 22, 24)),
-            (nxt, real_hours(nxt, 0, 7), real_hours(nxt, 0, 6))]
+# Hours as in the commander's app (brigade decision 17.11.2026: "identical to the app"). A shift's 12 hours all
+# belong to the date it starts on: a day shift gives 12 day hours, a night shift 8 night hours (22–06) and
+# 4 day hours. A Sunday or holiday start date makes all 12 hours Sunday / holiday hours. Every shift is 12 h.
+SHIFT_HOURS = {DAY: (12, 0), NIGHT: (12, 8)}  # (hours, of them night hours 22–06)
 
 
 def shift_stats(plan, anchor=None):
-    """Per shift: day/night shifts started in the month and hours by calendar day."""
+    """Per shift: shifts started in the month and their hours (the app's `ht`)."""
     stats = {s: {"day": 0, "night": 0, "shifts": 0, "hours": 0, "night_hours": 0, "sunday": 0, "off": 0} for s in (1, 2, 3, 4)}
-    if not plan:
-        return stats
-    first, last = plan[0].date, plan[-1].date
-    anchor = anchor or plan[0].anchor
-    starts = [day_plan(first - timedelta(days=1), anchor)] + list(plan)
-    for p in starts:
-        in_month = p.date >= first
+    for p in plan:
         for s, phase in ((p.day, DAY), (p.night, NIGHT)):
+            hours, night = SHIFT_HOURS[phase]
             st = stats[s]
-            if in_month:
-                st["day" if phase == DAY else "night"] += 1
-                st["shifts"] += 1
-            for d, hours, night in shift_segments(phase, p.date):
-                if first <= d <= last:
-                    st["hours"] += hours
-                    st["night_hours"] += night
-                    if d.weekday() == 6:
-                        st["sunday"] += hours
-        if in_month:
-            for s in p.off:
-                stats[s]["off"] += 1
+            st["day" if phase == DAY else "night"] += 1
+            st["shifts"] += 1
+            st["hours"] += hours
+            st["night_hours"] += night
+            if p.date.weekday() == 6:
+                st["sunday"] += hours
+        for s in p.off:
+            stats[s]["off"] += 1
     return stats
 
 
 LEAVE_FIELD = {"GO": "vacation", "B": "sick", "PO": "paid"}
-# Labour Relations Act: public holidays (and Saturdays, Sundays) are not leave days for annual leave;
-# the same is applied to paid leave. Sick leave keeps 8 h per weekday.
-LEAVE_SKIPS_HOLIDAYS = {"GO", "PO"}
 
 
 def employee_month(employee, plan, absences, holidays, anchor=None):
-    """Hours of one employee for a month, by calendar day. absences: Otsustvo list of this employee."""
+    """Hours of one employee for a month, exactly as the commander's app computes them (component `dw`, `D`).
+    absences: Otsustvo list of this employee."""
     row = EmployeeMonth(employee)
-    if not plan:
-        return row
-    first, last = plan[0].date, plan[-1].date
-    anchor = anchor or plan[0].anchor
 
     def absence_on(d):
         return next((a for a in absences if a.od <= d <= a.do), None)
-
-    def add_hours(phase, start):
-        for d, hours, night in shift_segments(phase, start):
-            if not first <= d <= last:
-                continue
-            row.worked += hours
-            row.night += night
-            if d.weekday() == 6:
-                row.sunday += hours
-            if holiday_for(employee, holidays.get(d, [])) is not None:
-                row.holiday += hours
-
-    # Night shift that started on the last day of the previous month: its 00–07 part is in this month.
-    before = first - timedelta(days=1)
-    if day_plan(before, anchor).phase_of(employee.smena_id) == NIGHT and absence_on(before) is None:
-        add_hours(NIGHT, before)
 
     for p in plan:
         d = p.date
         absence = absence_on(d)
         hol = holiday_for(employee, holidays.get(d, []))
-        # Norm as in the commander's app (`ne`): Mon–Fri without state holidays, x 8 h, the same for everyone.
+        # Norm (`ne`): Mon–Fri without state holidays, x 8 h, the same for everyone.
         if is_weekday(d) and not any(h.vid == "state" for h in holidays.get(d, [])):
             row.norm += LEAVE_HOURS
         if absence is not None:
-            counts = is_weekday(d) and not (absence.vid in LEAVE_SKIPS_HOLIDAYS and hol is not None)
-            if counts:
+            # ГО / Б / ПО: 8 h on every weekday (holidays included), nothing on Saturday and Sunday.
+            if is_weekday(d):
                 field_name = LEAVE_FIELD[absence.vid]
                 setattr(row, field_name, getattr(row, field_name) + LEAVE_HOURS)
                 row.cells.append((absence.kratko, f"c-{absence.vid.lower()}", absence.get_vid_display()))
             else:
-                why = hol.naziv if hol is not None else "викенд"
                 row.cells.append((absence.kratko, f"c-{absence.vid.lower()} c-free",
-                                  f"{absence.get_vid_display()} · не се брои ({why})"))
+                                  f"{absence.get_vid_display()} · не се брои (викенд)"))
             continue
         phase = p.phase_of(employee.smena_id)
         if phase in (DAY, NIGHT):
-            add_hours(phase, d)
+            hours, night = SHIFT_HOURS[phase]
+            row.worked += hours
+            row.night += night
+            if d.weekday() == 6:
+                row.sunday += hours
+            if hol is not None:
+                row.holiday += hours
             title = ("Денска 07–19" if phase == DAY else "Ноќна 19–07") + (f" · {hol.naziv}" if hol else "")
             row.cells.append((PHASE_CODE[phase], "c-day" if phase == DAY else "c-night", title))
         else:
@@ -237,13 +190,12 @@ def month_report(year, month, smena=None, anchor=None):
     anchor = anchor or Postavki.current().anchor
     plan = month_plan(year, month, anchor)
     first, last = plan[0].date, plan[-1].date
-    # One day either side: night shifts crossing the month boundary.
-    holidays = holidays_in(first - timedelta(days=1), last + timedelta(days=1))
+    holidays = holidays_in(first, last)
     employees = Vraboten.objects.filter(aktiven=True).select_related("smena")
     if smena:
         employees = employees.filter(smena_id=smena)
     absences = {}
-    for a in Otsustvo.objects.filter(od__lte=last, do__gte=first - timedelta(days=1), vraboten__in=employees):
+    for a in Otsustvo.objects.filter(od__lte=last, do__gte=first, vraboten__in=employees):
         absences.setdefault(a.vraboten_id, []).append(a)
     rows = [employee_month(e, plan, absences.get(e.pk, []), holidays, anchor) for e in employees]
     keys = ["worked", "day", "night", "sunday", "holiday", "vacation", "sick", "paid", "total", "norm", "difference"]
@@ -253,13 +205,10 @@ def month_report(year, month, smena=None, anchor=None):
 
 
 def leave_days(employee, vid, start, end, holidays=None):
-    """Days of leave that count: weekdays, minus the employee's holidays for ГО / ПО."""
-    if holidays is None:
-        holidays = holidays_in(start, end)
+    """Days of leave that count: Monday to Friday, holidays included (the app's `Dt` / `Et`)."""
     n, d = 0, start
     while d <= end:
-        if is_weekday(d) and not (vid in LEAVE_SKIPS_HOLIDAYS and holiday_for(employee, holidays.get(d, [])) is not None):
-            n += 1
+        n += is_weekday(d)
         d += timedelta(days=1)
     return n
 

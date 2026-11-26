@@ -9,6 +9,9 @@
   var map = L.map(el, { scrollWheelZoom: mode === "pick" }).setView(data("map-centre"), Number(el.getAttribute("data-zoom")) || 12);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    // OpenStreetMap refuses tiles without a Referer ("Access blocked"); the site sends none elsewhere, so the
+    // tiles alone send the site's origin (domain only, never the page path).
+    referrerPolicy: "strict-origin-when-cross-origin",
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(map);
 

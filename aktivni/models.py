@@ -38,7 +38,7 @@ class AktivenPozar(models.Model):
     smena = models.ForeignKey("smeni.Smena", verbose_name="смена", on_delete=models.SET_NULL, null=True, blank=True,
                               related_name="+")
     pozarnikari = models.PositiveSmallIntegerField("пожарникари", null=True, blank=True)
-    vozila = models.CharField("возила", max_length=255, blank=True)
+    vozila = models.TextField("возила", blank=True, help_text="Едно возило во ред.")
     rakovodi = models.CharField("раководи", max_length=120, blank=True)
 
     p1 = models.ForeignKey("p1.Pozar", verbose_name="лист П-1", on_delete=models.SET_NULL, null=True, blank=True,
@@ -81,6 +81,11 @@ class AktivenPozar(models.Model):
 
     def get_status_display(self):
         return self.Status(self.status).label
+
+    @property
+    def vozila_list(self):
+        """Vehicle names, one per line in the form (commas also accepted)."""
+        return [v.strip() for line in self.vozila.splitlines() for v in line.split(",") if v.strip()]
 
     @property
     def sheet_app(self):

@@ -6,7 +6,7 @@
       <span class="fire-meta"><span class="fire-status"><span class="fire-dot"></span>{{ f.get_status_display }}</span><span>{{ f.prijaven|date:"d.m. H:i" }}</span></span>
       <span class="fire-title">{{ f.adresa|default:f.opstina.naziv|default:"Без адреса" }}{% if f.adresa and f.opstina %}<span class="fire-place">, {{ f.opstina.naziv }}</span>{% endif %}</span>
       <span class="fire-desc">{{ f.opis }}</span>
-      {% if f.smena or f.pozarnikari or f.vozila %}<span class="fire-units">{% if f.smena %}Смена {{ f.smena_id }}{% endif %}{% if f.pozarnikari %}{% if f.smena %}, {% endif %}{{ f.pozarnikari }} пожарникари{% endif %}{% if f.vozila %}{% if f.smena or f.pozarnikari %}, {% endif %}возила: {{ f.vozila }}{% endif %}</span>{% endif %}
+      {% if f.smena or f.pozarnikari or f.vozila %}<span class="fire-units">{% if f.smena %}Смена {{ f.smena_id }}{% endif %}{% if f.pozarnikari %}{% if f.smena %}, {% endif %}{{ f.pozarnikari }} пожарникари{% endif %}{% if f.vozila %}{% if f.smena or f.pozarnikari %}, {% endif %}возила: {{ f.vozila_list|join:", " }}{% endif %}</span>{% endif %}
     </a>
   </li>{% endfor %}
 </ul>

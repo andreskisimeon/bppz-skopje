@@ -48,7 +48,9 @@ class AktivenPozarForm(forms.ModelForm):
         self.fields["smena"].queryset = Smena.objects.all()
         self.fields["smena"].empty_label = "—"
         self.fields["pozarnikari"].widget.attrs.update({"inputmode": "numeric", "min": "0"})
-        self.fields["vozila"].widget.attrs["placeholder"] = "на пр. АЦ-1, АЛ-1, командно возило"
+        self.fields["vozila"].widget = forms.Textarea(attrs={"class": "input", "rows": 3,
+                                                             "placeholder": "Едно возило во ред, на пр. Стара 3та"})
+        self.fields["vozila"].help_text = ""
         for name, f in self.fields.items():
             if name != "vid":
                 f.widget.attrs.setdefault("class", "input")

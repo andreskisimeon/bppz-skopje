@@ -25,7 +25,7 @@ def fire(**kw):
 def post_data(**kw):
     data = {"opis": "Чад од покрив", "vid": "objekt", "lat": "41.995000", "lng": "21.430000", "adresa": "ул. Тест 9",
             "opstina": "8", "prijaven": timezone.localtime(timezone.now() - timedelta(minutes=20)).strftime("%d.%m.%Y %H:%M"),
-            "lokaliziran": "", "likvidiran": "", "smena": "1", "pozarnikari": "6", "vozila": "2", "rakovodi": "Тест"}
+            "lokaliziran": "", "likvidiran": "", "smena": "1", "pozarnikari": "6", "vozila": "АЦ-1, АЛ-1", "rakovodi": "Тест"}
     data.update(kw)
     return data
 
@@ -78,7 +78,7 @@ class FormTests(FireBase):
         r = self.client.post(reverse("aktivni:nov"), post_data())
         f = AktivenPozar.objects.get()
         self.assertRedirects(r, reverse("aktivni:detali", args=[f.pk]))
-        self.assertEqual((f.created_by, f.status, f.pozarnikari), (self.leader, "aktiven", 6))
+        self.assertEqual((f.created_by, f.status, f.pozarnikari, f.vozila), (self.leader, "aktiven", 6, "АЦ-1, АЛ-1"))
 
     def test_point_outside_skopje_is_refused(self):
         r = self.client.post(reverse("aktivni:nov"), post_data(lat="41.1170", lng="20.8016"))  # Ohrid

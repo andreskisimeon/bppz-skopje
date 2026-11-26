@@ -29,7 +29,8 @@
 
     <h2 class="fire-form-head font-cond text-base">Испратени единици</h2>
     <p class="duty-note" data-duty-note aria-live="polite">{{ duty.text }}</p>
-    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]">{% include "aktivni/_f.html" with field=form.smena %}{% include "aktivni/_f.html" with field=form.pozarnikari %}{% include "aktivni/_f.html" with field=form.vozila %}</div>
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">{% include "aktivni/_f.html" with field=form.smena %}{% include "aktivni/_f.html" with field=form.pozarnikari %}</div>
+    {% include "aktivni/_f.html" with field=form.vozila %}
     {% include "aktivni/_f.html" with field=form.rakovodi %}
 
     <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">

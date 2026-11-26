@@ -39,7 +39,7 @@
       <dt>Ликвидиран</dt><dd>{{ fire.likvidiran|date:"d.m.Y H:i"|default:"—" }}</dd>
       <dt>Смена</dt><dd>{{ fire.smena|default:"—" }}</dd>
       <dt>Пожарникари</dt><dd>{{ fire.pozarnikari|default_if_none:"—" }}</dd>
-      <dt>Возила</dt><dd>{{ fire.vozila|default_if_none:"—" }}</dd>
+      <dt>Возила</dt><dd>{{ fire.vozila|default:"—" }}</dd>
       <dt>Раководи</dt><dd>{{ fire.rakovodi|default:"—" }}</dd>
       <dt>Внесил</dt><dd>{% if fire.created_by %}{{ fire.created_by.get_full_name|default:fire.created_by.username }}, {% endif %}{{ fire.created_at|date:"d.m.Y H:i" }}</dd>
     </dl>

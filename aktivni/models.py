@@ -38,7 +38,7 @@ class AktivenPozar(models.Model):
     smena = models.ForeignKey("smeni.Smena", verbose_name="смена", on_delete=models.SET_NULL, null=True, blank=True,
                               related_name="+")
     pozarnikari = models.PositiveSmallIntegerField("пожарникари", null=True, blank=True)
-    vozila = models.PositiveSmallIntegerField("возила", null=True, blank=True)
+    vozila = models.CharField("возила", max_length=255, blank=True)
     rakovodi = models.CharField("раководи", max_length=120, blank=True)
 
     p1 = models.ForeignKey("p1.Pozar", verbose_name="лист П-1", on_delete=models.SET_NULL, null=True, blank=True,

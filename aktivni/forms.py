@@ -47,8 +47,8 @@ class AktivenPozarForm(forms.ModelForm):
         self.fields["opstina"].widget.attrs["data-opstina"] = ""
         self.fields["smena"].queryset = Smena.objects.all()
         self.fields["smena"].empty_label = "—"
-        for name in ("pozarnikari", "vozila"):
-            self.fields[name].widget.attrs.update({"inputmode": "numeric", "min": "0"})
+        self.fields["pozarnikari"].widget.attrs.update({"inputmode": "numeric", "min": "0"})
+        self.fields["vozila"].widget.attrs["placeholder"] = "на пр. АЦ-1, АЛ-1, командно возило"
         for name, f in self.fields.items():
             if name != "vid":
                 f.widget.attrs.setdefault("class", "input")

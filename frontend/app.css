@@ -76,6 +76,7 @@
   @media (min-width: 1024px) {
     .shell { transition: grid-template-columns .18s ease-out; }
     [data-nav="collapsed"] .shell { grid-template-columns: 4.5rem minmax(0, 1fr); }
+    [data-nav="collapsed"] .main { max-width: none; }
     [data-nav="collapsed"] .sidebar .nav-label, [data-nav="collapsed"] .brand > span,
     [data-nav="collapsed"] .userbox-name, [data-nav="collapsed"] .userbox-links {
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -105,7 +106,8 @@
   .mobile-user { @apply flex items-center gap-4 border-t px-6 pt-3 text-sm; border-color: rgb(var(--chrome-line)); color: rgb(var(--chrome-muted)); }
 
   .demo-bar { @apply flex items-center justify-center gap-2 border-b border-gold-600/40 bg-gold-300 px-4 py-1.5 text-center text-sm text-garnet-900; }
-  .main { @apply mx-auto w-full max-w-[78rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9; }
+  /* Content is fluid up to 1600px; with the side menu collapsed it takes the whole screen. */
+  .main { @apply mx-auto w-full max-w-[100rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9; }
 
   /* ---------- page header */
   .page-head { @apply mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3; }
@@ -195,6 +197,8 @@
   .section + .section, div + .section, .section + div > .section { @apply mt-6 border-t border-slate-100 pt-5; }
   .section-no { @apply font-cond text-2xl font-semibold leading-none text-garnet-700/90; }
   .section-title { @apply mb-4 font-cond text-lg font-semibold leading-snug text-ink; }
+  /* On wide screens fields keep a readable width (two columns of about 500px) instead of stretching. */
+  .section-fields { max-width: 64rem; }
   .savebar { @apply sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-end gap-3 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10; }
 
   /* fixed-row tables (P-2) */

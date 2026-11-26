@@ -3,7 +3,7 @@
   <div class="section-no" aria-hidden="true">{{ h.0 }}</div>
   <div class="min-w-0">
     <h3 class="section-title">{% if h.0 %}<span class="sr-only">{{ h.0 }}. </span>{% endif %}{{ h.1 }}</h3>
-    <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2">{% for field in fields %}{% include "p1/_field.html" with section_title=h.1 %}{% endfor %}</div>
+    <div class="section-fields grid gap-x-6 gap-y-5 sm:grid-cols-2">{% for field in fields %}{% include "p1/_field.html" with section_title=h.1 %}{% endfor %}</div>
   </div>
 </div>
 {% endwith %}{% endfor %}

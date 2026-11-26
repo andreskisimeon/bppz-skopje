@@ -5,7 +5,19 @@
 .fire-map-small { height: 24rem; min-height: 0; }
 .fire-map-pick { height: 26rem; min-height: 0; cursor: crosshair; }
 .fire-side { overflow: hidden; }
-@media (min-width: 1024px) { .fire-side { max-height: 65vh; overflow-y: auto; } }
+.fire-map-box { position: relative; }
+/* Map page on a computer: map and list fill the screen below the title, 32px from the bottom edge. */
+@media (min-width: 1024px) {
+  .main:has(.fire-layout) { padding-bottom: 2rem; }
+  .fire-layout { height: calc(100dvh - 9.5rem); min-height: 28rem; grid-template-rows: minmax(0, 1fr); }
+  .fire-side { display: flex; flex-direction: column; height: 100%; margin: 0; }
+  .fire-side > div { flex: 1; overflow-y: auto; }
+  .fire-map-box, .fire-map-full { height: 100%; min-height: 0; }
+}
+.fire-legend { position: absolute; left: .75rem; bottom: .75rem; z-index: 500; display: flex; gap: 1rem; margin: 0;
+  padding: .375rem .75rem; border-radius: .375rem; border: 1px solid rgb(var(--rule)); background: rgb(var(--surface) / .92);
+  font-size: .8125rem; color: rgb(var(--slate-600)); }
+.fire-legend > span { display: inline-flex; align-items: center; gap: .375rem; }
 .fire-side-head { border-bottom: 1px solid rgb(var(--rule)); padding: .75rem 1.25rem; font-weight: 600; color: rgb(var(--slate-700)); }
 
 /* Status colours: red = burning, amber = localised, grey = extinguished. */

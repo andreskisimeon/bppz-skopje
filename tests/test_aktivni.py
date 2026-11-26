@@ -226,3 +226,55 @@ class AddressLookupTests(FireBase):
     def test_only_people_who_add_fires_may_ask(self):
         login_fully(self.client, self.reader)
         self.assertEqual(self.client.get(reverse("aktivni:adresa"), {"lat": "41.99", "lng": "21.43"}).status_code, 403)
+
+
+class SquadOnDutyTests(FireBase):
+    """Anchor 01.01.2027: shift 1 on day duty that day (smeni demo); the cycle repeats every 4 days."""
+
+    def setUp(self):
+        from datetime import date
+
+        from smeni.models import Postavki, Smena, Vraboten
+
+        p = Postavki.current()
+        p.anchor = date(2027, 1, 1)
+        p.save()
+        self.v = [Vraboten.objects.create(sluzben_broj=f"T{i}", ime="Тест", prezime=str(i), smena_id=1) for i in range(5)]
+        s = Smena.objects.get(broj=1)
+        s.komandir = self.v[0]
+        s.save()
+
+    def at(self, text):
+        from datetime import datetime
+
+        return timezone.make_aware(datetime.strptime(text, "%Y-%m-%d %H:%M"))
+
+    def test_day_shift_with_commander_and_absences(self):
+        from datetime import date
+
+        from aktivni.duty import on_duty
+        from smeni.models import Otsustvo
+
+        Otsustvo.objects.create(vraboten=self.v[1], vid="GO", od=date(2027, 1, 1), do=date(2027, 1, 3))
+        d = on_duty(self.at("2027-01-01 10:00"))
+        self.assertEqual((d["smena"], d["smena_vid"], d["rakovodi"]), (1, "дневна", "Тест 0"))
+        self.assertEqual((d["vo_smena"], d["otsutni"], d["prisutni"]), (5, 1, 4))
+        self.assertIn("4 од 5 пожарникари на работа, 1 на отсуство", d["text"])
+
+    def test_night_after_midnight_belongs_to_the_previous_day(self):
+        from aktivni.duty import on_duty
+        from smeni import raspored
+
+        from datetime import date
+
+        d = on_duty(self.at("2027-01-02 03:00"))
+        self.assertEqual(d["smena"], raspored.day_plan(date(2027, 1, 1), date(2027, 1, 1)).night)
+        self.assertEqual(d["smena_vid"], "ноќна")
+
+    def test_endpoint_and_new_form(self):
+        login_fully(self.client, self.leader)
+        r = self.client.get(reverse("aktivni:dezurna"), {"vreme": "01.01.2027 10:00"})
+        self.assertEqual((r.json()["smena"], r.json()["rakovodi"]), (1, "Тест 0"))
+        self.assertEqual(self.client.get(reverse("aktivni:dezurna"), {"vreme": "утре"}).status_code, 400)
+        login_fully(self.client, self.reader)
+        self.assertEqual(self.client.get(reverse("aktivni:dezurna"), {"vreme": "01.01.2027 10:00"}).status_code, 403)

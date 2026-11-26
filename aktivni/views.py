@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
@@ -10,10 +12,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from smeni.models import Smena
+from core.sheetforms import DT_INPUT_FORMATS
 
 from . import geocode
-from .forms import CENTRES, AktivenPozarForm, on_duty_shift
+from .duty import on_duty
+from .forms import CENTRES, AktivenPozarForm
 from .models import LAT_MAX, LAT_MIN, LNG_MAX, LNG_MIN, AktivenPozar
 
 SKOPJE = (41.9965, 21.4314)
@@ -80,13 +83,13 @@ def _form(request, fire):
     else:
         initial = {}
         if fire.pk is None:
-            shift = on_duty_shift()
-            leader = Smena.objects.select_related("komandir").filter(broj=shift).first()
-            initial = {"smena": shift, "prijaven": timezone.now(),
-                       "rakovodi": leader.komandir.polno_ime if leader and leader.komandir else ""}
+            now = timezone.now()
+            duty = on_duty(now)
+            initial = {"smena": duty["smena"], "prijaven": now, "rakovodi": duty["rakovodi"]}
         form = AktivenPozarForm(instance=fire, initial=initial)
     centre = (float(fire.lat), float(fire.lng)) if fire.pk else SKOPJE
-    return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES})
+    return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES,
+                                                  "duty": on_duty(fire.prijaven if fire.pk else timezone.now())})
 
 
 @login_required
@@ -102,6 +105,26 @@ def adresa(request):
         return JsonResponse({"error": "outside"}, status=400)
     found = geocode.reverse(lat, lng)
     return JsonResponse(found or {"error": "unavailable"}, status=200 if found else 503)
+
+
+def _parse_moment(text):
+    for fmt in DT_INPUT_FORMATS:
+        try:
+            return timezone.make_aware(datetime.strptime(text.strip(), fmt))
+        except ValueError:
+            continue
+    return None
+
+
+@login_required
+def dezurna(request):
+    """The squad on duty at the time typed in "Пријавен" (the form fills in shift and commander)."""
+    if not (request.user.has_perm("aktivni.add_aktivenpozar") or request.user.has_perm("aktivni.change_aktivenpozar")):
+        raise PermissionDenied
+    moment = _parse_moment(request.GET.get("vreme", ""))
+    if moment is None:
+        return JsonResponse({"error": "vreme"}, status=400)
+    return JsonResponse(on_duty(moment))
 
 
 @login_required

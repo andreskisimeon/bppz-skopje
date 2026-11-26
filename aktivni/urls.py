@@ -10,6 +10,7 @@ urlpatterns = [
     path("istorija/", views.istorija, name="istorija"),
     path("nov/", views.nov, name="nov"),
     path("adresa/", views.adresa, name="adresa"),
+    path("dezurna/", views.dezurna, name="dezurna"),
     path("<int:pk>/", views.detali, name="detali"),
     path("<int:pk>/uredi/", views.uredi, name="uredi"),
     path("<int:pk>/status/", views.status, name="status"),

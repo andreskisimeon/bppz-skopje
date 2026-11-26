@@ -11,7 +11,7 @@
 
 <form method="post" class="fire-form" novalidate>{% csrf_token %}
   <div class="fire-form-map">
-    <div id="fire-map" class="fire-map fire-map-pick" data-mode="pick" data-geocode="{% url 'aktivni:adresa' %}" data-zoom="{% if fire.pk %}16{% else %}12{% endif %}" role="region" aria-label="Карта: кликнете на местото на пожарот"></div>
+    <div id="fire-map" class="fire-map fire-map-pick" data-mode="pick" {% if not fire.pk %}data-new {% endif %}data-geocode="{% url 'aktivni:adresa' %}" data-duty="{% url 'aktivni:dezurna' %}" data-zoom="{% if fire.pk %}16{% else %}12{% endif %}" role="region" aria-label="Карта: кликнете на местото на пожарот"></div>
     <div class="mt-3 grid grid-cols-2 gap-3">{% include "aktivni/_f.html" with field=form.lat %}{% include "aktivni/_f.html" with field=form.lng %}</div>
   </div>
 
@@ -28,6 +28,7 @@
     <div class="grid gap-4 sm:grid-cols-3">{% include "aktivni/_f.html" with field=form.prijaven %}{% include "aktivni/_f.html" with field=form.lokaliziran %}{% include "aktivni/_f.html" with field=form.likvidiran %}</div>
 
     <h2 class="fire-form-head font-cond text-base">Испратени единици</h2>
+    <p class="duty-note" data-duty-note aria-live="polite">{{ duty.text }}</p>
     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]">{% include "aktivni/_f.html" with field=form.smena %}{% include "aktivni/_f.html" with field=form.pozarnikari %}{% include "aktivni/_f.html" with field=form.vozila %}</div>
     {% include "aktivni/_f.html" with field=form.rakovodi %}
 

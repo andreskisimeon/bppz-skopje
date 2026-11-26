@@ -4,6 +4,7 @@ from django.utils import timezone
 
 from codebooks.models import Opstina
 
+from .duty import on_duty
 from .models import AktivenPozar
 
 DEMO_FIRES = [
@@ -24,8 +25,9 @@ def create_demo_fires():
     now = timezone.now()
     ago = lambda m: None if m is None else now - timezone.timedelta(minutes=m)  # noqa: E731
     for reported, localised, extinguished, (lat, lng), address, opstina, kind, text, people, vehicles in DEMO_FIRES:
+        duty = on_duty(ago(reported))
         AktivenPozar.objects.create(
             opis=text, vid=kind, adresa=address, opstina=Opstina.objects.filter(sifra=opstina).first(),
             lat=lat, lng=lng, prijaven=ago(reported), lokaliziran=ago(localised), likvidiran=ago(extinguished),
-            smena_id=1, pozarnikari=people, vozila=vehicles,
+            smena_id=duty["smena"], rakovodi=duty["rakovodi"], pozarnikari=people, vozila=vehicles,
         )

@@ -53,3 +53,4 @@
 [data-theme="dark"] .leaflet-bar a, [data-theme="dark"] .leaflet-control-attribution { background: #1f2125; color: #c9ccd2; border-color: #3a3d43; }
 [data-theme="dark"] .leaflet-control-attribution a { color: #e9a6ab; }
 [data-theme="dark"] .fire-vid:has(input:checked) { border-color: #e9a6ab; box-shadow: inset 0 0 0 1px #e9a6ab; }
+.duty-note { margin-top: -.25rem; border-radius: .375rem; background: rgb(var(--slate-50)); border: 1px solid rgb(var(--slate-100)); padding: .6rem .8rem; font-size: .875rem; color: rgb(var(--slate-600)); }

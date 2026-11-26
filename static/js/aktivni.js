@@ -121,6 +121,31 @@
     };
     if (fromInputs()) map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15));
     map.on("click", function (e) { place(e.latlng, false); });
+
+    // Squad on duty at the "Пријавен" time: shift and commander follow the time until the person changes them.
+    var prijaven = document.querySelector("[name=prijaven]"), smena = document.querySelector("[name=smena]");
+    var rakovodi = document.querySelector("[name=rakovodi]"), dutyNote = document.querySelector("[data-duty-note]");
+    var dutyUrl = el.getAttribute("data-duty"), isNew = el.hasAttribute("data-new"),
+        autoShift = isNew, autoLead = isNew || !rakovodi.value, lastTime = prijaven.value, dutyAsked = 0;
+    smena.addEventListener("change", function () { autoShift = false; });
+    rakovodi.addEventListener("input", function () { autoLead = !rakovodi.value; });
+    var checkDuty = function () {
+      var t = prijaven.value.trim();
+      if (t === lastTime || !/^\d{2}\.\d{2}\.\d{4} \d{2}[:.]?\d{2}$/.test(t)) return;
+      lastTime = t;
+      var n = ++dutyAsked;
+      fetch(dutyUrl + "?vreme=" + encodeURIComponent(t), { credentials: "same-origin", headers: { Accept: "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || n !== dutyAsked) return;
+          dutyNote.textContent = d.text;
+          if (autoShift) smena.value = String(d.smena);
+          if (autoLead) rakovodi.value = d.rakovodi;
+        })
+        .catch(function () {});
+    };
+    prijaven.addEventListener("change", checkDuty);
+    prijaven.addEventListener("input", checkDuty);
     [lat, lng].forEach(function (i) { i.addEventListener("change", function () { if (fromInputs()) { map.panTo(marker.getLatLng()); lookup(marker.getLatLng()); } }); });
   }
 

@@ -3,8 +3,7 @@ from django.utils import timezone
 
 from codebooks.models import Opstina
 from core.sheetforms import DT_FORMAT, DT_INPUT_FORMATS
-from smeni import raspored
-from smeni.models import Postavki, Smena
+from smeni.models import Smena
 
 from .models import LAT_MAX, LAT_MIN, LNG_MAX, LNG_MIN, AktivenPozar
 
@@ -22,10 +21,6 @@ FUTURE_SLACK = timezone.timedelta(minutes=5)
 def dt_widget():
     return forms.DateTimeInput(attrs={"class": "input", "inputmode": "numeric", "data-datetime": "",
                                       "placeholder": "дд.мм.гггг чч:мм", "autocomplete": "off"}, format=DT_FORMAT)
-
-
-def on_duty_shift():
-    return raspored.now_on_duty(timezone.localtime(), Postavki.current().anchor)["shift"]
 
 
 class AktivenPozarForm(forms.ModelForm):

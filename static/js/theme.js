@@ -30,4 +30,29 @@
     apply();
   });
   document.addEventListener("DOMContentLoaded", apply);
+
+  // Side menu expanded / collapsed (computers), remembered per device like the theme.
+  var NAV = "bppz-nav";
+  function navApply() {
+    var collapsed = false;
+    try { collapsed = localStorage.getItem(NAV) === "collapsed"; } catch (e) { /* default: expanded */ }
+    if (collapsed) root.setAttribute("data-nav", "collapsed"); else root.removeAttribute("data-nav");
+    var toggles = document.querySelectorAll("[data-nav-toggle]");
+    for (var i = 0; i < toggles.length; i++) {
+      var label = collapsed ? "Рашири го менито" : "Собери го менито";
+      toggles[i].setAttribute("aria-expanded", String(!collapsed));
+      toggles[i].setAttribute("title", label);
+      var text = toggles[i].querySelector(".nav-label"); if (text) text.textContent = label;
+    }
+  }
+  navApply();
+  document.addEventListener("DOMContentLoaded", navApply);
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest && event.target.closest("[data-nav-toggle]");
+    if (!button) return;
+    var collapse = root.getAttribute("data-nav") !== "collapsed";
+    try { if (collapse) localStorage.setItem(NAV, "collapsed"); else localStorage.removeItem(NAV); } catch (e) { /* private window */ }
+    if (collapse) root.setAttribute("data-nav", "collapsed"); else root.removeAttribute("data-nav");
+    navApply();
+  });
 })();

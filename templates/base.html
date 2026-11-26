@@ -24,14 +24,17 @@
       {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}
       <span><span class="brand-name block">{{ ORG_NAME }}</span><span class="brand-sub block">{{ ORG_FULL_NAME }}</span></span>
     </a>
-    {% if DEMO_MODE %}<p class="demo-tag" title="Не внесувајте вистински пожари.{% if not TWO_STEP_REQUIRED %} Најавата е само со лозинка.{% endif %}">{% icon "warn" "h-4 w-4 shrink-0" %}Демо верзија со измислени податоци</p>{% endif %}
+    {% if DEMO_MODE %}<p class="demo-tag" title="Не внесувајте вистински пожари.{% if not TWO_STEP_REQUIRED %} Најавата е само со лозинка.{% endif %}">{% icon "warn" "h-4 w-4 shrink-0" %}<span class="nav-label">Демо верзија со измислени податоци</span></p>{% endif %}
     {% include "_nav.html" %}
+    <div class="nav-toggle-wrap">
+      <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="true" title="Собери го менито">{% icon "collapse" "icon-collapse" %}{% icon "expand" "icon-expand" %}<span class="nav-label">Собери го менито</span></button>
+    </div>
     <div class="userbox">
-      <div class="flex items-center justify-between gap-3">
-        <p class="chrome-strong font-medium">{{ user.get_full_name|default:user.username }}</p>
+      <div class="userbox-row flex items-center justify-between gap-3">
+        <p class="userbox-name chrome-strong font-medium">{{ user.get_full_name|default:user.username }}</p>
         {% include "_theme_switch.html" %}
       </div>
-      <div class="mt-1.5 flex items-center gap-4">
+      <div class="userbox-links mt-1.5 flex items-center gap-4">
         <a href="{% url 'accounts:password_change' %}">Лозинка</a>
         <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button>Одјава</button></form>
       </div>

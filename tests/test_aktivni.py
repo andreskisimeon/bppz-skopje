@@ -179,3 +179,50 @@ class SheetFromFireTests(P1Base):
             self.assertEqual(r.context["form"].initial["ulica_broj"], "")
         r = self.client.get(reverse("p2:nov") + f"?aktiven={f.pk}")
         self.assertEqual(r.context["form"].initial["pobliska_lokacija"], "ул. Тест 5")
+
+
+NOMINATIM_STREET = {"name": "", "address": {"road": "Улица Македонија", "house_number": "11", "suburb": "Центар",
+                                            "municipality": "Општина Центар", "city": "Скопје"}}
+NOMINATIM_FIELD = {"name": "", "address": {"village": "Чучер", "municipality": "Општина Чучер-Сандево"}}
+
+
+class AddressLookupTests(FireBase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+
+    def test_street_and_municipality(self):
+        from aktivni.geocode import describe
+
+        self.assertEqual(describe(NOMINATIM_STREET), {"adresa": "Улица Македонија 11", "opstina": 8})
+        self.assertEqual(describe(NOMINATIM_FIELD), {"adresa": "Чучер", "opstina": 17})
+        self.assertEqual(describe({"address": {}}), {"adresa": "", "opstina": None})
+
+    def test_endpoint_fills_from_the_service_and_remembers_the_answer(self):
+        from unittest import mock
+
+        login_fully(self.client, self.leader)
+        url = reverse("aktivni:adresa")
+        with mock.patch("aktivni.geocode._fetch", return_value=NOMINATIM_STREET) as fetch:
+            for _ in range(2):
+                r = self.client.get(url, {"lat": "41.992350", "lng": "21.424120"})
+                self.assertEqual(r.json(), {"adresa": "Улица Македонија 11", "opstina": 8})
+            self.assertEqual(fetch.call_count, 1)  # second answer from the cache
+
+    def test_service_down_and_bad_points(self):
+        from unittest import mock
+
+        login_fully(self.client, self.leader)
+        url = reverse("aktivni:adresa")
+        with mock.patch("aktivni.geocode._fetch", side_effect=OSError("timeout")):
+            r = self.client.get(url, {"lat": "41.99", "lng": "21.43"})
+        self.assertEqual((r.status_code, r.json()), (503, {"error": "unavailable"}))
+        with mock.patch("aktivni.geocode._fetch") as fetch:
+            self.assertEqual(self.client.get(url, {"lat": "41.117", "lng": "20.80"}).status_code, 400)  # Ohrid
+            self.assertEqual(self.client.get(url, {"lat": "x"}).status_code, 400)
+            fetch.assert_not_called()
+
+    def test_only_people_who_add_fires_may_ask(self):
+        login_fully(self.client, self.reader)
+        self.assertEqual(self.client.get(reverse("aktivni:adresa"), {"lat": "41.99", "lng": "21.43"}).status_code, 403)

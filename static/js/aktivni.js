@@ -67,6 +67,36 @@
     var suggested = !opstina.value;  // only a value the form suggested is replaced when the point moves
     opstina.addEventListener("change", function () { suggested = false; });
     var marker = null;
+    // Address from the point: filled in until the person types their own; then only offered.
+    var adresa = document.querySelector("[name=adresa]"), note = document.querySelector("[data-adresa-note]");
+    var geocodeUrl = el.getAttribute("data-geocode"), autoAddress = !adresa.value, asked = 0, timer = null;
+    adresa.addEventListener("input", function () { autoAddress = !adresa.value; });
+    var say = function (text, offer) {
+      note.textContent = text;
+      if (offer) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "link ml-2"; b.textContent = "Користи ја";
+        b.addEventListener("click", function () { adresa.value = offer; autoAddress = true; say("Адресата е пополнета според точката: проверете ја."); });
+        note.appendChild(b);
+      }
+    };
+    var lookup = function (ll) {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(function () {
+        var n = ++asked;
+        say("Се бара адресата…");
+        fetch(geocodeUrl + "?lat=" + ll.lat.toFixed(6) + "&lng=" + ll.lng.toFixed(6), { credentials: "same-origin", headers: { Accept: "application/json" } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (n !== asked) return;  // the pin moved again meanwhile
+            if (d.opstina && suggested) opstina.value = String(d.opstina);
+            if (!d.adresa) { say(d.error === "unavailable" ? "Услугата за адреси не одговара: внесете ја адресата рачно." : "Нема адреса за оваа точка: внесете ја рачно."); return; }
+            if (autoAddress) { adresa.value = d.adresa; say("Адресата е пополнета според точката: проверете ја."); }
+            else say("Според точката: " + d.adresa + ".", d.adresa);
+          })
+          .catch(function () { if (n === asked) say("Услугата за адреси не одговара: внесете ја адресата рачно."); });
+      }, 400);
+    };
     var nearest = function (ll) {
       var best = null, bestD = Infinity;
       Object.keys(centres).forEach(function (k) {
@@ -82,6 +112,7 @@
       } else marker.setLatLng(ll);
       if (!fromInputs) { lat.value = ll.lat.toFixed(6); lng.value = ll.lng.toFixed(6); }
       if (suggested && !fromInputs) { var k = nearest(ll); if (k) opstina.value = k; }
+      if (!fromInputs) lookup(ll);
     };
     var fromInputs = function () {
       var a = parseFloat(String(lat.value).replace(",", ".")), b = parseFloat(String(lng.value).replace(",", "."));
@@ -90,7 +121,7 @@
     };
     if (fromInputs()) map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15));
     map.on("click", function (e) { place(e.latlng, false); });
-    [lat, lng].forEach(function (i) { i.addEventListener("change", function () { if (fromInputs()) map.panTo(marker.getLatLng()); }); });
+    [lat, lng].forEach(function (i) { i.addEventListener("change", function () { if (fromInputs()) { map.panTo(marker.getLatLng()); lookup(marker.getLatLng()); } }); });
   }
 
   function escape(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }

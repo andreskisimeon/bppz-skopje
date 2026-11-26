@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
 from django.db.models import F
+from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -11,8 +12,9 @@ from django.views.decorators.http import require_POST
 
 from smeni.models import Smena
 
+from . import geocode
 from .forms import CENTRES, AktivenPozarForm, on_duty_shift
-from .models import AktivenPozar
+from .models import LAT_MAX, LAT_MIN, LNG_MAX, LNG_MIN, AktivenPozar
 
 SKOPJE = (41.9965, 21.4314)
 
@@ -85,6 +87,21 @@ def _form(request, fire):
         form = AktivenPozarForm(instance=fire, initial=initial)
     centre = (float(fire.lat), float(fire.lng)) if fire.pk else SKOPJE
     return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES})
+
+
+@login_required
+def adresa(request):
+    """Address of the point the form's pin is on (the form fills it in)."""
+    if not (request.user.has_perm("aktivni.add_aktivenpozar") or request.user.has_perm("aktivni.change_aktivenpozar")):
+        raise PermissionDenied
+    try:
+        lat, lng = float(request.GET["lat"]), float(request.GET["lng"])
+    except (KeyError, ValueError):
+        return JsonResponse({"error": "lat/lng"}, status=400)
+    if not (LAT_MIN <= lat <= LAT_MAX and LNG_MIN <= lng <= LNG_MAX):
+        return JsonResponse({"error": "outside"}, status=400)
+    found = geocode.reverse(lat, lng)
+    return JsonResponse(found or {"error": "unavailable"}, status=200 if found else 503)
 
 
 @login_required

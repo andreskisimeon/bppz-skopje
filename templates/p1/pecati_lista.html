@@ -8,6 +8,6 @@
 </head>
 <body>
 {% if DEMO_MODE %}<div class="demo-mark">ДЕМО</div>{% endif %}
-{% for c in sheets %}{% include "p1/_sheet_print.html" with s=c.s ucesnici=c.ucesnici teskotii=c.teskotii ucesnici_vkupno=c.ucesnici_vkupno %}{% endfor %}
+{% for c in sheets %}{% include "p1/_sheet_print.html" with s=c.s ucesnici=c.ucesnici teskotii=c.teskotii times=c.times teskotii_opcii=c.teskotii_opcii %}{% endfor %}
 </body>
 </html>

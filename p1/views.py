@@ -16,7 +16,7 @@ from audit.log import log
 from core import sheetviews
 from core.sheetviews import PDF_MAX_SHEETS, fk_fields
 from audit.models import AuditEntry
-from codebooks.models import Opstina
+from codebooks.models import Opstina, Teskotija
 from dokumenti.models import SCAN_P1
 
 from dokumenti.forms import DokumentUploadForm
@@ -246,6 +246,11 @@ def _print_context(sheet):
         "s": sheet,
         "ucesnici": ucesnici,
         "teskotii": list(sheet.teskotii.order_by("sifra")),
+        # Paper form, section 7 and 10.VII: the time rows and every printed difficulty.
+        "times": [("Пријавата е примена:", sheet.prijava_primena), ("Дојдено е на местото:", sheet.dojdeno_na_mesto),
+                  ("Пожарот е локализиран:", sheet.pozar_lokaliziran), ("Пожарот е ликвидиран:", sheet.pozar_likvidiran),
+                  ("Интервенцијата е завршена:", sheet.intervencija_zavrsena)],
+        "teskotii_opcii": [(t.sifra, t.naziv, False) for t in Teskotija.objects.filter(aktiven=True).order_by("sifra")],
         "ucesnici_vkupno": {
             "vozila": sum(u.broj_pp_vozila or 0 for u in ucesnici),
             "ucesnici": sum(u.broj_ucesnici or 0 for u in ucesnici),

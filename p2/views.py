@@ -252,8 +252,25 @@ def _print_context(sheet):
         (merka, rows, {n: sum((getattr(r, n) or 0) for r in rows) for n in GRID_BY_PREFIX["g1024"].totals})
         for merka, rows in suma.items()
     ]
+    s = sheet
+    vehicles = blocks["g72"]["rows"]
     return {"s": sheet, "b": blocks, "suma_tables": suma_tables, "steta": sheet.steta_vkupno(),
-            "printed_at": timezone.localtime()}
+            "printed_at": timezone.localtime(),
+            # Paper form: rows of sections 2, 4 and 8, and 7.2 in the paper's three groups (the aircraft also have sorties).
+            "times": [("2.1 Време на настанување", s.vreme_nastanuvanje), ("2.2 Откривање", s.vreme_otkrivanje),
+                      ("2.3 Време на пријавување на пожарот", s.vreme_prijavuvanje),
+                      ("2.4 Време на пристигнување на пожарот", s.vreme_pristignuvanje),
+                      ("2.5 Време на локализирање на пожарот", s.vreme_lokaliziranje),
+                      ("2.6 Време на ликвидирање на пожарот", s.vreme_likvidiranje)],
+            "causes": [("4.1", "Природно", "prirodno", s.prirodno), ("4.2", "Небрежност", "nebreznost", s.nebreznost),
+                       ("4.3", "Други причини", "drugi_pricini", s.drugi_pricini),
+                       ("4.4", "Дали пожарот се повторувал и колку пати", "povtoruvanje", s.povtoruvanje),
+                       ("4.5", "Намера", "", s.namera), ("4.6", "Неутврдено", "", s.neutvrdeno),
+                       ("4.7", "Причинител", "pricinitel", s.pricinitel),
+                       ("4.8", "Денот кога е настанат пожарот", "den", s.den)],
+            "tactics": [("8.1", "Директна", "direktna", s.direktna), ("8.2", "Индиректна", "indirektna", s.indirektna),
+                        ("8.3", "Ретарданти", "retardanti", s.retardanti)],
+            "vehicle_groups": [(vehicles[:3], False), (vehicles[3:5], False), (vehicles[5:], True)]}
 
 
 @login_required

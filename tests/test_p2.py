@@ -319,7 +319,9 @@ class ListAndDocumentTests(P2Base):
     def test_print_and_pdf(self):  # checklist item 9
         login_fully(self.client, self.reader)
         page = self.client.get(f"/p2/{self.a.pk}/pecati/")
-        for text in ["ПОЖАР П-2", "1/2026", "15,50 ha", "850", "7.1 Гасначи", "7.2 Возила", "9.3", "10.2.3", "10.2.4", "Хеликоптери"]:
+        # Paper layout: 9.3 totals in the boxes, 12,5 + 3 ha = 15,5 ha and 850 x 1.000 den.
+        for text in ["ПОЖАР П-2", "1/2026", '<span class="sr">12,5</span>', '<span class="sr">3</span>', '<span class="sr">850</span>',
+                     "7.1 Гасначи", "7.2 Сувоземни возила", "9.3", "10.2.3", "10.2.4", "хеликоптери"]:
             self.assertContains(page, text)
         for bad in ["#Error", "#Name?", "None"]:
             self.assertNotContains(page, bad)

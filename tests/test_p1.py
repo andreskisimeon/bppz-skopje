@@ -368,7 +368,9 @@ class PrintTests(P1Base):
     def test_print_page(self):
         page = self.client.get(f"/p1/{self.sheet.pk}/pecati/")
         self.assertEqual(page.status_code, 200)
-        for text in ["ПОЖАР П-1", "3/2026", "Сопиште", "1.250.000", "Недоволно вода", "Петар Петровски", "Професионална ТППЕ"]:
+        # Paper layout: every printed choice is listed; the chosen codes are in the boxes (with a hidden full value).
+        for text in ["ПОЖАР П-1", "3/2026", "Сопиште", "1.250.000", "недоволно вода - 5", "Петар Петровски",
+                     "Професионална ТППЕ", '<span class="sr">15</span>', '<span class="sr">05</span>']:
             self.assertContains(page, text)
         for bad in ["#Error", "#Name?", "None"]:
             self.assertNotContains(page, bad)

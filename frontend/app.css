@@ -27,6 +27,9 @@
     --slate-50: 248 250 252; --slate-100: 241 245 249; --slate-200: 226 232 240; --slate-300: 203 213 225;
     --slate-400: 148 163 184; --slate-500: 100 116 139; --slate-600: 71 85 105; --slate-700: 51 65 85;
     --slate-800: 30 41 59; --slate-900: 15 23 42;
+    /* Sidebar and phone top bar: white in light, near-black in dark. --chrome-tint is the hover/current overlay. */
+    --chrome-bg: 255 255 255; --chrome-text: 74 78 86; --chrome-strong: 36 38 43; --chrome-muted: 112 117 126;
+    --chrome-tint: 0 0 0; --chrome-line: 211 214 219; --chrome-warn: 133 96 12;
   }
   [data-theme="dark"] {
     color-scheme: dark;
@@ -34,6 +37,8 @@
     --slate-50: 38 41 46; --slate-100: 44 47 53; --slate-200: 56 60 67; --slate-300: 72 77 86;
     --slate-400: 113 120 131; --slate-500: 142 149 160; --slate-600: 168 174 183; --slate-700: 197 202 208;
     --slate-800: 219 222 226; --slate-900: 237 239 241;
+    --chrome-bg: 27 28 32; --chrome-text: 201 204 210; --chrome-strong: 255 255 255; --chrome-muted: 163 168 176;
+    --chrome-tint: 255 255 255; --chrome-line: 48 50 56; --chrome-warn: 243 210 127;
   }
   html { -webkit-text-size-adjust: 100%; }
   body { @apply bg-paper font-sans text-base text-ink antialiased; font-feature-settings: "tnum" 1; }
@@ -45,26 +50,32 @@
 @layer components {
   /* ---------- shell */
   .shell { @apply min-h-screen lg:grid lg:grid-cols-[15.5rem_1fr]; }
-  .sidebar { @apply hidden bg-[#26282d] text-[#d9dce1] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col; }
+  .sidebar { @apply hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col;
+    background: rgb(var(--chrome-bg)); color: rgb(var(--chrome-text)); box-shadow: inset -1px 0 0 rgb(var(--chrome-line)); }
+  .chrome-strong { color: rgb(var(--chrome-strong)); }
   .brand { @apply flex items-center gap-3 px-5 pb-5 pt-6; }
   .brand img { @apply h-14 w-auto drop-shadow; }
-  .brand-name { @apply font-cond text-xl font-semibold leading-tight text-white; }
-  .brand-sub { @apply text-xs text-[#a3a8b0]; }
+  .brand-name { @apply font-cond text-xl font-semibold leading-tight; color: rgb(var(--chrome-strong)); }
+  .brand-sub { @apply text-xs; color: rgb(var(--chrome-muted)); }
   .nav { @apply flex flex-col gap-0.5 px-3 py-2; }
-  .nav-item { @apply relative flex items-center gap-3 rounded px-3 py-2 font-cond text-lg font-medium text-[#c9ccd2] hover:bg-white/5 hover:text-white; }
+  .nav-item { @apply relative flex items-center gap-3 rounded px-3 py-2 font-cond text-lg font-medium; color: rgb(var(--chrome-text)); }
+  .nav-item:hover { background: rgb(var(--chrome-tint) / .05); color: rgb(var(--chrome-strong)); }
   .nav-item svg { @apply h-5 w-5 shrink-0 opacity-80; }
-  .nav-item[aria-current="page"] { @apply bg-white/10 text-white; }
-  .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-garnet-400; }
-  .nav-group { @apply mt-4 px-3 pb-1 text-xs text-garnet-300; }
-  .userbox { @apply mt-auto border-t border-white/10 px-5 py-4 text-sm; }
-  .userbox a, .userbox button { @apply text-[#a3a8b0] underline-offset-2 hover:text-white hover:underline; }
+  .nav-item[aria-current="page"] { background: rgb(var(--chrome-tint) / .08); color: rgb(var(--chrome-strong)); }
+  .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-garnet-600; }
+  .nav-group { @apply mt-4 px-3 pb-1 text-xs; color: rgb(var(--chrome-muted)); }
+  .userbox { @apply mt-auto border-t px-5 py-4 text-sm; border-color: rgb(var(--chrome-line)); }
+  .userbox a, .userbox button { @apply underline-offset-2 hover:underline; color: rgb(var(--chrome-muted)); }
+  .userbox a:hover, .userbox button:hover { color: rgb(var(--chrome-strong)); }
 
-  .topbar { @apply sticky top-0 z-30 flex items-center gap-3 bg-[#26282d] px-4 py-2.5 text-white lg:hidden; }
+  .topbar { @apply sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 lg:hidden;
+    background: rgb(var(--chrome-bg)); color: rgb(var(--chrome-strong)); box-shadow: inset 0 -1px 0 rgb(var(--chrome-line)); }
   .topbar img { @apply h-9 w-auto; }
-  .mobile-menu summary { @apply ml-auto flex cursor-pointer list-none items-center gap-1.5 rounded border border-white/20 px-3 py-1.5 font-cond text-base; }
+  .mobile-menu summary { @apply ml-auto flex cursor-pointer list-none items-center gap-1.5 rounded border px-3 py-1.5 font-cond text-base; border-color: rgb(var(--chrome-line)); }
   .mobile-menu summary::-webkit-details-marker { display: none; }
   .mobile-menu[open] .mobile-panel { @apply block; }
-  .mobile-panel { @apply absolute inset-x-0 top-full hidden bg-[#26282d] pb-3 shadow-lg; }
+  .mobile-panel { @apply absolute inset-x-0 top-full hidden pb-3 shadow-lg; background: rgb(var(--chrome-bg)); }
+  .mobile-user { @apply flex items-center gap-4 border-t px-6 pt-3 text-sm; border-color: rgb(var(--chrome-line)); color: rgb(var(--chrome-muted)); }
 
   .demo-bar { @apply flex items-center justify-center gap-2 border-b border-gold-600/40 bg-gold-300 px-4 py-1.5 text-center text-sm text-garnet-900; }
   .main { @apply mx-auto w-full max-w-[78rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9; }
@@ -194,8 +205,8 @@
   .tab-done { @apply shrink-0 text-emerald-700; }
   .next-tab { @apply mt-6 flex justify-end border-t border-slate-100 pt-5; }
   /* demo marking: small, inside the menu, instead of a bar over every page */
-  .demo-tag { @apply mx-5 -mt-1 mb-3 flex items-center gap-2 rounded border border-gold-500/50 bg-gold-500/10 px-2.5 py-1.5 text-xs leading-snug text-gold-300; }
-  .demo-chip { @apply rounded border border-gold-500/60 px-1.5 py-0.5 text-xs font-medium text-gold-300; }
+  .demo-tag { @apply mx-5 -mt-1 mb-3 flex items-center gap-2 rounded border border-gold-500/50 bg-gold-500/10 px-2.5 py-1.5 text-xs leading-snug; color: rgb(var(--chrome-warn)); }
+  .demo-chip { @apply rounded border border-gold-500/60 px-1.5 py-0.5 text-xs font-medium; color: rgb(var(--chrome-warn)); }
   /* small drop-down menu (download) */
   .menu { @apply relative; }
   .menu summary::-webkit-details-marker, .more-filters summary::-webkit-details-marker { display: none; }

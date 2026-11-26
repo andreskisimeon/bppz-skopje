@@ -12,6 +12,10 @@
   </div>{% endif %}
 </div>
 
+{% if ACTIVE_FIRES %}
+<a class="fire-alert group" href="{% url 'aktivni:karta' %}">{% icon "pin" "h-5 w-5 shrink-0" %}<span><strong>{{ ACTIVE_FIRES }} {% if ACTIVE_FIRES == 1 %}активен пожар{% else %}активни пожари{% endif %}</strong> во моментов</span><span class="ml-auto font-medium underline-offset-2 group-hover:underline">Отвори ја картата</span></a>
+{% endif %}
+
 {% if summaries %}
 <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
   <section class="table-wrap" aria-label="Листови во {{ year }}">

@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from aktivni.sheets import initial_from_fire, link_fire
 from audit.log import log
 from core import sheetviews
 from core.sheetviews import PDF_MAX_SHEETS, fk_fields
@@ -183,11 +184,15 @@ def nov(request):
                 form.add_error("reden_broj", "Бројот е зафатен во меѓувреме. Следен слободен: "
                                f"{Pozar.next_number(form.cleaned_data['godina'])}.")
             else:
+                link_fire(request, "p1", sheet)
                 messages.success(request, f"Зачуван е {sheet}.")
                 return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#{request.POST.get('_tab', 't1')}")
     else:
         year = timezone.localdate().year
-        form = PozarForm(instance=sheet, initial={"godina": year, "reden_broj": Pozar.next_number(year),
+        from_fire, fire = initial_from_fire(request, "p1")
+        if fire:
+            messages.info(request, f"Адресата, општината и времињата се преземени од „{fire}“. Проверете ги.")
+        form = PozarForm(instance=sheet, initial={**from_fire, "godina": year, "reden_broj": Pozar.next_number(year),
                                                   **last_signatures(Pozar, request.user)})
         formset = ucesnik_formset(sheet)
     return _render_form(request, form, formset, sheet, read_only=False)

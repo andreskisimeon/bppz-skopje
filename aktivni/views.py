@@ -1,0 +1,131 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, permission_required
+from django.core.paginator import Paginator
+from django.db.models import F
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from smeni.models import Smena
+
+from .forms import CENTRES, AktivenPozarForm, on_duty_shift
+from .models import AktivenPozar
+
+SKOPJE = (41.9965, 21.4314)
+
+
+def _fires():
+    return list(AktivenPozar.on_map().select_related("opstina", "smena").order_by(F("likvidiran").desc(nulls_first=True), "-prijaven"))
+
+
+def _points(fires):
+    return [{"id": f.pk, "lat": float(f.lat), "lng": float(f.lng), "status": f.status,
+             "label": f.get_status_display(), "title": f.adresa or (f.opstina.naziv if f.opstina_id else ""),
+             "time": timezone.localtime(f.prijaven).strftime("%d.%m. %H:%M"), "url": reverse("aktivni:detali", args=[f.pk])}
+            for f in fires]
+
+
+@login_required
+@permission_required("aktivni.view_aktivenpozar", raise_exception=True)
+def karta(request):
+    fires = _fires()
+    return render(request, "aktivni/karta.html", {
+        "fires": fires, "points": _points(fires), "centre": SKOPJE,
+        "active": sum(f.status != AktivenPozar.Status.LIKVIDIRAN for f in fires),
+    })
+
+
+@login_required
+@permission_required("aktivni.view_aktivenpozar", raise_exception=True)
+def podatoci(request):
+    """The map page polls this every 30 seconds: the pins and the list next to the map."""
+    fires = _fires()
+    html = render_to_string("aktivni/_lista.html", {"fires": fires}, request=request)
+    return JsonResponse({"points": _points(fires), "html": html,
+                         "active": sum(f.status != AktivenPozar.Status.LIKVIDIRAN for f in fires)})
+
+
+@login_required
+@permission_required("aktivni.view_aktivenpozar", raise_exception=True)
+def istorija(request):
+    qs = AktivenPozar.objects.select_related("opstina", "smena", "p1", "p2")
+    page = Paginator(qs, 50).get_page(request.GET.get("strana"))
+    return render(request, "aktivni/istorija.html", {"page": page})
+
+
+@login_required
+@permission_required("aktivni.view_aktivenpozar", raise_exception=True)
+def detali(request, pk):
+    fire = get_object_or_404(AktivenPozar.objects.select_related("opstina", "smena", "p1", "p2", "created_by"), pk=pk)
+    return render(request, "aktivni/detali.html", {"fire": fire, "points": _points([fire]),
+                                                   "centre": (float(fire.lat), float(fire.lng))})
+
+
+def _form(request, fire):
+    if request.method == "POST":
+        form = AktivenPozarForm(request.POST, instance=fire)
+        if form.is_valid():
+            creating = fire.pk is None
+            fire = form.save(commit=False)
+            if creating:
+                fire.created_by = request.user
+            fire.save()
+            messages.success(request, "Пожарот е внесен на картата." if creating else "Зачувани се промените.")
+            return redirect("aktivni:detali", pk=fire.pk)
+    else:
+        initial = {}
+        if fire.pk is None:
+            shift = on_duty_shift()
+            leader = Smena.objects.select_related("komandir").filter(broj=shift).first()
+            initial = {"smena": shift, "prijaven": timezone.now(),
+                       "rakovodi": leader.komandir.polno_ime if leader and leader.komandir else ""}
+        form = AktivenPozarForm(instance=fire, initial=initial)
+    centre = (float(fire.lat), float(fire.lng)) if fire.pk else SKOPJE
+    return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES})
+
+
+@login_required
+@permission_required("aktivni.add_aktivenpozar", raise_exception=True)
+def nov(request):
+    return _form(request, AktivenPozar())
+
+
+@login_required
+@permission_required("aktivni.change_aktivenpozar", raise_exception=True)
+def uredi(request, pk):
+    return _form(request, get_object_or_404(AktivenPozar, pk=pk))
+
+
+@login_required
+@permission_required("aktivni.change_aktivenpozar", raise_exception=True)
+@require_POST
+def status(request, pk):
+    """One-click buttons: localised now / extinguished now."""
+    fire = get_object_or_404(AktivenPozar, pk=pk)
+    now = timezone.now()
+    step = request.POST.get("status")
+    if step == "lokaliziran" and not fire.lokaliziran and not fire.likvidiran:
+        fire.lokaliziran = now
+        messages.success(request, "Пожарот е означен како локализиран.")
+    elif step == "likvidiran" and not fire.likvidiran:
+        fire.lokaliziran = fire.lokaliziran or now
+        fire.likvidiran = now
+        messages.success(request, "Пожарот е означен како ликвидиран. Пополнете го листот за него.")
+    else:
+        return redirect("aktivni:detali", pk=pk)
+    fire.save()
+    return redirect("aktivni:detali", pk=pk)
+
+
+@login_required
+@permission_required("aktivni.delete_aktivenpozar", raise_exception=True)
+@require_POST
+def izbrisi(request, pk):
+    fire = get_object_or_404(AktivenPozar, pk=pk)
+    text = str(fire)
+    fire.delete()
+    messages.success(request, f"Избришано: {text}")
+    return redirect("aktivni:karta")

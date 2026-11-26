@@ -35,6 +35,11 @@ SHEETS_ALL = SHEETS_WRITE + ["p1.delete_pozar", "p2.delete_pozar2", "dokumenti.d
 
 
 SHIFTS_VIEW = ["smeni.view_raspored", "smeni.view_praznik"]
+
+# Active fires: everyone sees the map; administrators, the Commandant and shift commanders add and update fires.
+FIRES_VIEW = ["aktivni.view_aktivenpozar"]
+FIRES_EDIT = FIRES_VIEW + ["aktivni.add_aktivenpozar", "aktivni.change_aktivenpozar"]
+FIRES_ALL = FIRES_EDIT + ["aktivni.delete_aktivenpozar"]
 # Shift commander: hours, staff, absences and sick-leave notes of their own shift only (views filter by User.smena).
 SHIFTS_LEADER = SHIFTS_VIEW + [
     "smeni.view_casovi", "smeni.view_vraboten", "smeni.view_otsustvo", "smeni.view_bolovanje_detali",
@@ -57,6 +62,7 @@ def role_definitions():
             _codebook_perms("view", "add", "change", "delete")
             + SHEETS_ALL
             + SHIFTS_ADMIN
+            + FIRES_ALL
             + [
                 "accounts.view_user",
                 "accounts.add_user",
@@ -65,10 +71,10 @@ def role_definitions():
                 "audit.view_auditentry",
             ]
         ),
-        COMMANDER: view_codebooks + SHEETS_WRITE + SHIFTS_COMMANDER + ["audit.view_auditentry"],
-        SHIFT_LEADER: view_codebooks + SHEETS_WRITE + SHIFTS_LEADER,
-        DATA_ENTRY: view_codebooks + SHEETS_WRITE + SHIFTS_VIEW,
-        READ_ONLY: view_codebooks + SHEETS_READ + SHIFTS_VIEW,
+        COMMANDER: view_codebooks + SHEETS_WRITE + SHIFTS_COMMANDER + FIRES_EDIT + ["audit.view_auditentry"],
+        SHIFT_LEADER: view_codebooks + SHEETS_WRITE + SHIFTS_LEADER + FIRES_EDIT,
+        DATA_ENTRY: view_codebooks + SHEETS_WRITE + SHIFTS_VIEW + FIRES_VIEW,
+        READ_ONLY: view_codebooks + SHEETS_READ + SHIFTS_VIEW + FIRES_VIEW,
     }
 
 

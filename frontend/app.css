@@ -63,6 +63,7 @@
   .nav-item svg { @apply h-5 w-5 shrink-0 opacity-80; }
   .nav-item[aria-current="page"] { background: rgb(var(--chrome-tint) / .08); color: rgb(var(--chrome-strong)); }
   .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-garnet-600; }
+  .nav-count { @apply ml-auto min-w-6 rounded-full bg-garnet-600 px-1.5 text-center font-sans text-xs font-semibold leading-5 text-white; }
   .nav-group { @apply mt-4 px-3 pb-1 text-xs; color: rgb(var(--chrome-muted)); }
   .userbox { @apply mt-auto border-t px-5 py-4 text-sm; border-color: rgb(var(--chrome-line)); }
   .userbox a, .userbox button { @apply underline-offset-2 hover:underline; color: rgb(var(--chrome-muted)); }
@@ -205,6 +206,7 @@
   .tab-done { @apply shrink-0 text-emerald-700; }
   .next-tab { @apply mt-6 flex justify-end border-t border-slate-100 pt-5; }
   /* demo marking: small, inside the menu, instead of a bar over every page */
+  .fire-alert { @apply mb-5 flex items-center gap-3 rounded-md border border-garnet-600/30 bg-garnet-50 px-4 py-3 text-garnet-900 hover:border-garnet-600/60; }
   .demo-tag { @apply mx-5 -mt-1 mb-3 flex items-center gap-2 rounded border border-gold-500/50 bg-gold-500/10 px-2.5 py-1.5 text-xs leading-snug; color: rgb(var(--chrome-warn)); }
   .demo-chip { @apply rounded border border-gold-500/60 px-1.5 py-0.5 text-xs font-medium; color: rgb(var(--chrome-warn)); }
   /* small drop-down menu (download) */

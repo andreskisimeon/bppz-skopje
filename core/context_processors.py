@@ -20,4 +20,15 @@ def site(request):
         "DEMO_MODE": settings.DEMO_MODE,
         "TWO_STEP_REQUIRED": settings.TWO_STEP_REQUIRED,
         "LOGO_URL": logo_url(),
+        "ACTIVE_FIRES": _active_fires(request),
     }
+
+
+def _active_fires(request):
+    """Number of fires not yet extinguished, for the menu; None for users who don't see the map."""
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated or not user.has_perm("aktivni.view_aktivenpozar"):
+        return None
+    from aktivni.models import AktivenPozar
+
+    return AktivenPozar.active_count()

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}{% if fire.pk %}Измена на пожар{% else %}Нов пожар{% endif %} · {{ ORG_NAME }}{% endblock %}
+{% block head %}{% include "aktivni/_head.html" %}{% endblock %}
+{% block content %}
+<a class="crumb" href="{% if fire.pk %}{% url 'aktivni:detali' fire.pk %}{% else %}{% url 'aktivni:karta' %}{% endif %}">{% icon "back" "h-4 w-4" %}{% if fire.pk %}Пожарот{% else %}Активни пожари{% endif %}</a>
+<div class="page-head"><div>
+  <h1 class="page-title">{% if fire.pk %}Измена на пожар{% else %}Нов пожар{% endif %}</h1>
+  <p class="page-sub">Кликнете на картата каде е пожарот. Точката може да се повлече. Општината се предлага според точката: проверете ја. Задолжителни се местото, видот, описот и времето на пријава.</p>
+</div></div>
+
+<form method="post" class="fire-form" novalidate>{% csrf_token %}
+  <div class="fire-form-map">
+    <div id="fire-map" class="fire-map fire-map-pick" data-mode="pick" data-zoom="{% if fire.pk %}16{% else %}12{% endif %}" role="region" aria-label="Карта: кликнете на местото на пожарот"></div>
+    <div class="mt-3 grid grid-cols-2 gap-3">{% include "aktivni/_f.html" with field=form.lat %}{% include "aktivni/_f.html" with field=form.lng %}</div>
+  </div>
+
+  <div class="sheet grid gap-5 p-5">
+    {% if form.non_field_errors %}<div class="error-box">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <fieldset class="field {% if form.vid.errors %}has-error{% endif %}"><legend class="label">{{ form.vid.label }}</legend>
+      <div class="flex flex-wrap gap-2">{% for r in form.vid %}<label class="fire-vid">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+      {% for e in form.vid.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    </fieldset>
+    {% include "aktivni/_f.html" with field=form.opis %}
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]">{% include "aktivni/_f.html" with field=form.adresa %}{% include "aktivni/_f.html" with field=form.opstina %}</div>
+
+    <h2 class="fire-form-head font-cond text-base">Време</h2>
+    <div class="grid gap-4 sm:grid-cols-3">{% include "aktivni/_f.html" with field=form.prijaven %}{% include "aktivni/_f.html" with field=form.lokaliziran %}{% include "aktivni/_f.html" with field=form.likvidiran %}</div>
+
+    <h2 class="fire-form-head font-cond text-base">Испратени единици</h2>
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]">{% include "aktivni/_f.html" with field=form.smena %}{% include "aktivni/_f.html" with field=form.pozarnikari %}{% include "aktivni/_f.html" with field=form.vozila %}</div>
+    {% include "aktivni/_f.html" with field=form.rakovodi %}
+
+    <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">
+      <a class="btn-secondary" href="{% if fire.pk %}{% url 'aktivni:detali' fire.pk %}{% else %}{% url 'aktivni:karta' %}{% endif %}">Откажи</a>
+      <button class="btn">{% if fire.pk %}Зачувај{% else %}Внеси на картата{% endif %}</button>
+    </div>
+  </div>
+</form>
+{{ centre|json_script:"map-centre" }}{{ centres|json_script:"map-centres" }}
+{% endblock %}

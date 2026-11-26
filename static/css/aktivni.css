@@ -1,0 +1,55 @@
+/* Active fires map page. Plain CSS (outside the Tailwind build): Leaflet builds its own markup. */
+.fire-layout { display: grid; gap: 1.25rem; }
+@media (min-width: 1024px) { .fire-layout { grid-template-columns: 22rem minmax(0, 1fr); align-items: start; } }
+.fire-map { height: 65vh; min-height: 22rem; border: 1px solid rgb(var(--rule)); border-radius: .375rem; background: rgb(var(--slate-100)); z-index: 0; }
+.fire-map-small { height: 24rem; min-height: 0; }
+.fire-map-pick { height: 26rem; min-height: 0; cursor: crosshair; }
+.fire-side { overflow: hidden; }
+@media (min-width: 1024px) { .fire-side { max-height: 65vh; overflow-y: auto; } }
+.fire-side-head { border-bottom: 1px solid rgb(var(--rule)); padding: .75rem 1.25rem; font-weight: 600; color: rgb(var(--slate-700)); }
+
+/* Status colours: red = burning, amber = localised, grey = extinguished. */
+.fire-aktiven { --fire: 200 38 45; }
+.fire-lokaliziran { --fire: 217 119 6; }
+.fire-likvidiran { --fire: 128 134 144; }
+.fire-dot { display: inline-block; width: .625rem; height: .625rem; border-radius: 9999px; background: rgb(var(--fire)); flex-shrink: 0; }
+.fire-status { display: inline-flex; align-items: center; gap: .4rem; font-weight: 500; color: rgb(var(--ink)); }
+
+.fire-list > li + li { border-top: 1px solid rgb(var(--slate-100)); }
+.fire-item { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.fire-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: rgb(var(--fire)); }
+.fire-likvidiran.fire-item::before { opacity: .5; }
+.fire-link { display: grid; gap: .2rem; padding: .75rem 1rem .75rem 1.25rem; font-size: .875rem; grid-row: 1; grid-column: 1; }
+.fire-link:hover { background: rgb(var(--slate-50)); }
+.fire-locate { grid-row: 1; grid-column: 2; align-self: start; margin: .6rem .6rem 0 0; display: inline-flex; padding: .4rem; border-radius: .3rem; color: rgb(var(--slate-500)); }
+.fire-locate:hover { background: rgb(var(--slate-100)); color: rgb(var(--ink)); }
+.fire-meta { display: flex; gap: .75rem; align-items: center; color: rgb(var(--slate-500)); font-size: .8125rem; }
+.fire-title { font-weight: 600; color: rgb(var(--ink)); font-size: .9375rem; }
+.fire-place { font-weight: 400; color: rgb(var(--slate-500)); }
+.fire-desc { color: rgb(var(--slate-600)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fire-units { color: rgb(var(--slate-500)); font-size: .8125rem; }
+
+.fire-pin-box { background: none; border: 0; }
+.fire-pin { display: block; width: 24px; height: 24px; border-radius: 9999px; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .45); }
+.fire-pin-aktiven { background: rgb(200 38 45); }
+.fire-pin-lokaliziran { background: rgb(217 119 6); }
+.fire-pin-likvidiran { background: rgb(128 134 144); width: 18px; height: 18px; margin: 3px; border-width: 2px; }
+
+.fire-facts { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: .45rem 1rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgb(var(--slate-100)); font-size: .875rem; }
+.fire-facts dt { color: rgb(var(--slate-500)); }
+
+.fire-form { display: grid; gap: 1.25rem; align-items: start; }
+@media (min-width: 1024px) { .fire-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } .fire-form-map { position: sticky; top: 1.5rem; } }
+.fire-form-head { font-weight: 600; color: rgb(var(--slate-700)); border-top: 1px solid rgb(var(--slate-100)); padding-top: 1rem; margin-bottom: -.5rem; }
+.fire-vid { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid rgb(var(--rule)); border-radius: .375rem; padding: .45rem .8rem; font-size: .9375rem; cursor: pointer; background: rgb(var(--surface)); }
+.fire-vid:has(input:checked) { border-color: #8c2930; background: rgb(var(--slate-50)); box-shadow: inset 0 0 0 1px #8c2930; }
+.fire-vid input { accent-color: #7a1e24; }
+
+.leaflet-container { font: inherit; }
+.fire-map:focus:not(:focus-visible) { outline: none; }
+.leaflet-tooltip { font-size: .8125rem; }
+/* Dark theme: darker map tiles so the map doesn't glare. */
+[data-theme="dark"] .fire-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
+[data-theme="dark"] .leaflet-bar a, [data-theme="dark"] .leaflet-control-attribution { background: #1f2125; color: #c9ccd2; border-color: #3a3d43; }
+[data-theme="dark"] .leaflet-control-attribution a { color: #e9a6ab; }
+[data-theme="dark"] .fire-vid:has(input:checked) { border-color: #e9a6ab; box-shadow: inset 0 0 0 1px #e9a6ab; }

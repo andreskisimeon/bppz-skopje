@@ -45,3 +45,4 @@
 [data-theme="dark"] .person-days .c-go { background: #5a4615; color: #f3d27f; }
 [data-theme="dark"] .person-days .c-b { background: #4a1d26; color: #fecdd3; }
 [data-theme="dark"] .person-days .c-po { background: #173a4d; color: #bae6fd; }
+[data-theme="dark"] .fire-alert { background-color: rgb(122 30 36 / .28); color: #f1c9cc; border-color: rgb(233 166 171 / .35); }

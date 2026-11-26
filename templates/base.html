@@ -12,6 +12,7 @@
   <script src="{% static 'js/dates.js' %}" defer></script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/dark.css' %}">
+  {% block head %}{% endblock %}
   {% if LOGO_URL %}<link rel="icon" type="image/png" href="{{ LOGO_URL }}">{% endif %}
 </head>
 <body>

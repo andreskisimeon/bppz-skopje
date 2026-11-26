@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Историја на пожари · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'aktivni:karta' %}">{% icon "back" "h-4 w-4" %}Активни пожари</a>
+<div class="page-head"><div><h1 class="page-title">Историја на пожари</h1>
+  <p class="page-sub">Сите пожари внесени на картата, најновите прво.</p></div></div>
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th class="w-36">Пријавен</th><th>Место</th><th class="hidden md:table-cell">Вид</th><th class="w-32">Статус</th><th class="hidden w-32 md:table-cell">Ликвидиран</th><th class="w-28">Лист</th></tr></thead>
+  <tbody>
+  {% for f in page %}
+    <tr><td class="whitespace-nowrap">{{ f.prijaven|date:"d.m.Y H:i" }}</td>
+      <td><a class="link" href="{% url 'aktivni:detali' f.pk %}">{{ f.adresa|default:"Без адреса" }}</a>{% if f.opstina %}<span class="block text-xs text-slate-500">{{ f.opstina.naziv }}</span>{% endif %}</td>
+      <td class="hidden md:table-cell">{{ f.get_vid_display }}</td>
+      <td class="fire-{{ f.status }}"><span class="fire-status"><span class="fire-dot"></span>{{ f.get_status_display }}</span></td>
+      <td class="hidden whitespace-nowrap md:table-cell">{{ f.likvidiran|date:"d.m.Y H:i"|default:"—" }}</td>
+      <td>{% with s=f.sheet %}{% if s %}<a class="link" href="{% url f.sheet_app|add:':uredi' s.pk %}">{% if f.sheet_app == 'p2' %}П-2{% else %}П-1{% endif %} {{ s.reden_broj }}/{{ s.godina }}</a>{% elif f.status == 'likvidiran' %}<span class="text-sm text-slate-500">нема лист</span>{% else %}—{% endif %}{% endwith %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="py-8 text-center text-slate-500">Сè уште нема внесени пожари.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.paginator.num_pages > 1 %}<nav class="mt-4 flex items-center gap-3 text-sm" aria-label="Страници">
+  {% if page.has_previous %}<a class="btn-secondary" href="?strana={{ page.previous_page_number }}">Претходна</a>{% endif %}
+  <span class="text-slate-500">Страница {{ page.number }} од {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn-secondary" href="?strana={{ page.next_page_number }}">Следна</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

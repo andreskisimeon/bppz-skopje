@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "dokumenti",
     "statistika",
     "smeni",
+    "aktivni",
 ]
 
 MIDDLEWARE = [

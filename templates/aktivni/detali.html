@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load icons static %}
+{% block title %}{{ fire }} · {{ ORG_NAME }}{% endblock %}
+{% block head %}{% include "aktivni/_head.html" %}{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'aktivni:karta' %}">{% icon "back" "h-4 w-4" %}Активни пожари</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">{{ fire.adresa|default:fire.opstina.naziv|default:"Пожар без адреса" }}</h1>
+    <p class="page-sub fire-{{ fire.status }}"><span class="fire-status"><span class="fire-dot"></span>{{ fire.get_status_display }}</span>, пријавен {{ fire.prijaven|date:"d.m.Y H:i" }}</p>
+  </div>
+  {% if perms.aktivni.change_aktivenpozar %}<div class="actions">
+    {% if fire.status == "aktiven" %}<form method="post" action="{% url 'aktivni:status' fire.pk %}">{% csrf_token %}<button class="btn-secondary" name="status" value="lokaliziran">Локализиран сега</button></form>{% endif %}
+    {% if fire.status != "likvidiran" %}<form method="post" action="{% url 'aktivni:status' fire.pk %}" data-confirm="Да се означи пожарот како ликвидиран?">{% csrf_token %}<button class="btn" name="status" value="likvidiran">{% icon "check" %}Ликвидиран сега</button></form>{% endif %}
+    <a class="btn-secondary" href="{% url 'aktivni:uredi' fire.pk %}">Измени</a>
+  </div>{% endif %}
+</div>
+
+{% if fire.status == "likvidiran" %}
+{% with sheet=fire.sheet app=fire.sheet_app %}
+<div class="strip mb-5 flex flex-wrap items-center gap-3">
+  {% if sheet %}<p class="text-sm">Пожарот е пријавен во <a class="link font-medium" href="{% url app|add:':uredi' sheet.pk %}">лист {% if app == 'p2' %}П-2{% else %}П-1{% endif %} {{ sheet.reden_broj }}/{{ sheet.godina }}</a>.</p>
+  {% else %}<p class="text-sm">Пожарот е ликвидиран. Пополнете {% if app == 'p2' %}лист П-2 (пожар на отворен простор){% else %}лист П-1{% endif %}: адресата, општината и времињата се веќе внесени.</p>
+    {% if app == 'p2' and perms.p2.add_pozar2 or app == 'p1' and perms.p1.add_pozar %}<a class="btn ml-auto" href="{% url app|add:':nov' %}?aktiven={{ fire.pk }}">{% icon "plus" %}Пополни лист {% if app == 'p2' %}П-2{% else %}П-1{% endif %}</a>{% endif %}
+  {% endif %}
+</div>
+{% endwith %}
+{% endif %}
+
+<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+  <section class="sheet p-5">
+    <p class="whitespace-pre-line text-base">{{ fire.opis }}</p>
+    <dl class="fire-facts">
+      <dt>Вид</dt><dd>{{ fire.get_vid_display }}</dd>
+      <dt>Адреса</dt><dd>{{ fire.adresa|default:"—" }}</dd>
+      <dt>Општина</dt><dd>{{ fire.opstina.naziv|default:"—" }}</dd>
+      <dt>Пријавен</dt><dd>{{ fire.prijaven|date:"d.m.Y H:i" }}</dd>
+      <dt>Локализиран</dt><dd>{{ fire.lokaliziran|date:"d.m.Y H:i"|default:"—" }}</dd>
+      <dt>Ликвидиран</dt><dd>{{ fire.likvidiran|date:"d.m.Y H:i"|default:"—" }}</dd>
+      <dt>Смена</dt><dd>{{ fire.smena|default:"—" }}</dd>
+      <dt>Пожарникари</dt><dd>{{ fire.pozarnikari|default_if_none:"—" }}</dd>
+      <dt>Возила</dt><dd>{{ fire.vozila|default_if_none:"—" }}</dd>
+      <dt>Раководи</dt><dd>{{ fire.rakovodi|default:"—" }}</dd>
+      <dt>Внесил</dt><dd>{% if fire.created_by %}{{ fire.created_by.get_full_name|default:fire.created_by.username }}, {% endif %}{{ fire.created_at|date:"d.m.Y H:i" }}</dd>
+    </dl>
+  </section>
+  <div id="fire-map" class="fire-map fire-map-small" data-mode="one" data-zoom="15" role="region" aria-label="Место на пожарот на картата"></div>
+</div>
+
+{% if perms.aktivni.delete_aktivenpozar %}
+<form method="post" action="{% url 'aktivni:izbrisi' fire.pk %}" class="mt-6" data-confirm="Да се избрише пожарот? Ова не може да се врати.">{% csrf_token %}<button class="btn-danger">Избриши го пожарот</button></form>
+{% endif %}
+<script src="{% static 'js/p1.js' %}"></script>
+{{ centre|json_script:"map-centre" }}{{ points|json_script:"map-points" }}
+{% endblock %}

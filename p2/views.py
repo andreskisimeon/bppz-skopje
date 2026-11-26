@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from aktivni.sheets import initial_from_fire, link_fire
 from audit.log import log
 from audit.models import AuditEntry
 from codebooks.models import Opstina
@@ -190,11 +191,15 @@ def nov(request):
                 form.add_error("reden_broj", "Бројот е зафатен во меѓувреме. Следен слободен: "
                                f"{Pozar2.next_number(form.cleaned_data['godina'])}.")
             else:
+                link_fire(request, "p2", sheet)
                 messages.success(request, f"Зачуван е {sheet}.")
                 return redirect(f"{reverse('p2:uredi', args=[sheet.pk])}#{request.POST.get('_tab', 't1')}")
     else:
         year = timezone.localdate().year
-        form = Pozar2Form(instance=sheet, initial={"godina": year, "reden_broj": Pozar2.next_number(year),
+        from_fire, fire = initial_from_fire(request, "p2")
+        if fire:
+            messages.info(request, f"Адресата, општината и времињата се преземени од „{fire}“. Проверете ги.")
+        form = Pozar2Form(instance=sheet, initial={**from_fire, "godina": year, "reden_broj": Pozar2.next_number(year),
                                                    **last_signatures(Pozar2, request.user)})
         formsets = grid_formsets(sheet)
     return _render_form(request, form, formsets, sheet, read_only=False)

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Активни пожари · {{ ORG_NAME }}{% endblock %}
+{% block head %}{% include "aktivni/_head.html" %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Активни пожари</h1>
+    <p class="page-sub">Пожари во тек и ликвидирани во последните 24 часа. Страницата се освежува сама на секои 30 секунди.</p>
+  </div>
+  <div class="actions">
+    <a class="btn-secondary" href="{% url 'aktivni:istorija' %}">Историја</a>
+    {% if perms.aktivni.add_aktivenpozar %}<a class="btn" href="{% url 'aktivni:nov' %}">{% icon "plus" %}Нов пожар</a>{% endif %}
+  </div>
+</div>
+
+<div class="fire-layout">
+  <section class="sheet fire-side" aria-labelledby="fire-list-title">
+    <h2 id="fire-list-title" class="fire-side-head font-cond text-base">Во тек: <span id="fire-count">{{ active }}</span></h2>
+    <div id="fire-list" aria-live="polite">{% include "aktivni/_lista.html" %}</div>
+  </section>
+  <div id="fire-map" class="fire-map" data-mode="view" data-feed="{% url 'aktivni:podatoci' %}" role="region" aria-label="Карта на Скопје со активните пожари"></div>
+</div>
+<p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-500">
+  <span class="fire-aktiven"><span class="fire-dot"></span> Активен</span>
+  <span class="fire-lokaliziran"><span class="fire-dot"></span> Локализиран</span>
+  <span class="fire-likvidiran"><span class="fire-dot"></span> Ликвидиран</span>
+</p>
+{{ centre|json_script:"map-centre" }}{{ points|json_script:"map-points" }}
+{% endblock %}

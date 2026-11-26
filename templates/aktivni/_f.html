@@ -1,0 +1,4 @@
+<div class="field {% if field.errors %}has-error{% endif %} {{ css }}">
+  <label class="block"><span class="label">{{ field.label }}</span>{{ field }}</label>
+  {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+</div>

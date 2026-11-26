@@ -1,0 +1,181 @@
+from datetime import timedelta
+
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from accounts import roles
+from aktivni.models import AktivenPozar
+from codebooks.importer import compare_or_import
+from core.middleware import CSP
+from p1.models import Pozar
+
+from .helpers import login_fully, make_user
+from .test_p1 import P1Base, form_data
+
+
+def fire(**kw):
+    now = timezone.now()
+    values = {"opis": "Тест пожар", "vid": "objekt", "lat": "41.995", "lng": "21.430", "prijaven": now - timedelta(hours=1),
+              "adresa": "ул. Тест 5", "opstina_id": 8}
+    values.update(kw)
+    return AktivenPozar.objects.create(**values)
+
+
+def post_data(**kw):
+    data = {"opis": "Чад од покрив", "vid": "objekt", "lat": "41.995000", "lng": "21.430000", "adresa": "ул. Тест 9",
+            "opstina": "8", "prijaven": timezone.localtime(timezone.now() - timedelta(minutes=20)).strftime("%d.%m.%Y %H:%M"),
+            "lokaliziran": "", "likvidiran": "", "smena": "1", "pozarnikari": "6", "vozila": "2", "rakovodi": "Тест"}
+    data.update(kw)
+    return data
+
+
+class FireBase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        compare_or_import(apply=True)
+        cls.admin = make_user("admin", roles=[roles.ADMINISTRATOR], is_staff=True)
+        cls.leader = make_user("komandir", roles=[roles.SHIFT_LEADER], smena_id=1)
+        cls.writer = make_user("vnes", roles=[roles.DATA_ENTRY])
+        cls.reader = make_user("citac", roles=[roles.READ_ONLY])
+
+
+class AccessTests(FireBase):
+    def test_everyone_with_a_role_sees_the_map_but_only_leaders_edit(self):
+        f = fire()
+        for user, can_edit in ((self.reader, False), (self.writer, False), (self.leader, True), (self.admin, True)):
+            login_fully(self.client, user)
+            self.assertEqual(self.client.get(reverse("aktivni:karta")).status_code, 200)
+            self.assertEqual(self.client.get(reverse("aktivni:detali", args=[f.pk])).status_code, 200)
+            self.assertEqual(self.client.get(reverse("aktivni:nov")).status_code, 200 if can_edit else 403, user)
+            self.assertEqual(self.client.post(reverse("aktivni:status", args=[f.pk]), {"status": "lokaliziran"}).status_code,
+                             302 if can_edit else 403)
+
+    def test_only_admin_deletes(self):
+        f = fire()
+        login_fully(self.client, self.leader)
+        self.assertEqual(self.client.post(reverse("aktivni:izbrisi", args=[f.pk])).status_code, 403)
+        login_fully(self.client, self.admin)
+        self.client.post(reverse("aktivni:izbrisi", args=[f.pk]))
+        self.assertFalse(AktivenPozar.objects.exists())
+
+    def test_user_without_role_sees_nothing(self):
+        login_fully(self.client, make_user("nobody"))
+        self.assertEqual(self.client.get(reverse("aktivni:karta")).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("core:home")), "Активни пожари")
+
+    def test_map_tiles_allowed_by_csp(self):
+        self.assertIn("https://tile.openstreetmap.org", CSP)
+
+
+class FormTests(FireBase):
+    def setUp(self):
+        login_fully(self.client, self.leader)
+
+    def test_new_fire_defaults_to_the_shift_on_duty_and_saves(self):
+        r = self.client.get(reverse("aktivni:nov"))
+        self.assertIsNotNone(r.context["form"].initial.get("smena"))
+        r = self.client.post(reverse("aktivni:nov"), post_data())
+        f = AktivenPozar.objects.get()
+        self.assertRedirects(r, reverse("aktivni:detali", args=[f.pk]))
+        self.assertEqual((f.created_by, f.status, f.pozarnikari), (self.leader, "aktiven", 6))
+
+    def test_point_outside_skopje_is_refused(self):
+        r = self.client.post(reverse("aktivni:nov"), post_data(lat="41.1170", lng="20.8016"))  # Ohrid
+        self.assertContains(r, "надвор од подрачјето на Скопје")
+        r = self.client.post(reverse("aktivni:nov"), post_data(lat="", lng=""))
+        self.assertContains(r, "Означете го местото на картата")
+        self.assertFalse(AktivenPozar.objects.exists())
+
+    def test_times_must_follow_each_other_and_not_be_in_the_future(self):
+        fmt = lambda d: timezone.localtime(d).strftime("%d.%m.%Y %H:%M")  # noqa: E731
+        now = timezone.now()
+        r = self.client.post(reverse("aktivni:nov"), post_data(lokaliziran=fmt(now - timedelta(hours=2))))
+        self.assertContains(r, "Не може пред пријавата")
+        r = self.client.post(reverse("aktivni:nov"), post_data(lokaliziran=fmt(now - timedelta(minutes=5)),
+                                                               likvidiran=fmt(now - timedelta(minutes=10))))
+        self.assertContains(r, "Не може пред локализирањето")
+        r = self.client.post(reverse("aktivni:nov"), post_data(prijaven=fmt(now + timedelta(hours=1))))
+        self.assertContains(r, "во иднина")
+        self.assertFalse(AktivenPozar.objects.exists())
+
+    def test_status_buttons(self):
+        f = fire()
+        self.client.post(reverse("aktivni:status", args=[f.pk]), {"status": "lokaliziran"})
+        f.refresh_from_db()
+        self.assertEqual(f.status, "lokaliziran")
+        self.client.post(reverse("aktivni:status", args=[f.pk]), {"status": "likvidiran"})
+        f.refresh_from_db()
+        self.assertEqual(f.status, "likvidiran")
+        first = f.likvidiran
+        self.client.post(reverse("aktivni:status", args=[f.pk]), {"status": "likvidiran"})  # a second click changes nothing
+        f.refresh_from_db()
+        self.assertEqual(f.likvidiran, first)
+
+    def test_extinguished_now_also_sets_localised(self):
+        f = fire()
+        self.client.post(reverse("aktivni:status", args=[f.pk]), {"status": "likvidiran"})
+        f.refresh_from_db()
+        self.assertEqual(f.lokaliziran, f.likvidiran)
+
+
+class MapTests(FireBase):
+    def test_map_shows_burning_and_recent_fires_only(self):
+        now = timezone.now()
+        burning = fire()
+        recent = fire(lokaliziran=now - timedelta(hours=3), likvidiran=now - timedelta(hours=2), prijaven=now - timedelta(hours=4))
+        old = fire(lokaliziran=now - timedelta(days=3), likvidiran=now - timedelta(days=3), prijaven=now - timedelta(days=3))
+        login_fully(self.client, self.reader)
+        data = self.client.get(reverse("aktivni:podatoci")).json()
+        self.assertEqual([p["id"] for p in data["points"]], [burning.pk, recent.pk])  # burning first
+        self.assertEqual(data["active"], 1)
+        self.assertNotIn(old.pk, [p["id"] for p in data["points"]])
+        self.assertContains(self.client.get(reverse("aktivni:istorija")), "ул. Тест 5", count=3)
+
+    def test_menu_and_home_show_the_count(self):
+        fire()
+        fire()
+        login_fully(self.client, self.reader)
+        r = self.client.get(reverse("core:home"))
+        self.assertContains(r, 'class="nav-count"')
+        self.assertContains(r, "2 активни пожари")
+
+    def test_description_is_escaped(self):
+        fire(opis="<script>alert(1)</script>", adresa="<b>x</b>")
+        login_fully(self.client, self.reader)
+        html = self.client.get(reverse("aktivni:podatoci")).json()["html"]
+        self.assertNotIn("<script>alert", html)
+        self.assertNotIn("<b>x</b>", html)
+
+
+class SheetFromFireTests(P1Base):
+    @classmethod
+    def setUpTestData(cls):
+        compare_or_import(apply=True)
+        cls.leader = make_user("komandir", roles=[roles.SHIFT_LEADER], smena_id=1)
+
+    def test_new_p1_is_filled_from_the_fire_and_linked_on_save(self):
+        now = timezone.now()
+        f = fire(lokaliziran=now - timedelta(minutes=30), likvidiran=now - timedelta(minutes=10))
+        login_fully(self.client, self.leader)
+        r = self.client.get(reverse("p1:nov") + f"?aktiven={f.pk}")
+        initial = r.context["form"].initial
+        self.assertEqual((initial["ulica_broj"], initial["opstina"]), ("ул. Тест 5", 8))
+        self.assertEqual(initial["pozar_likvidiran"], f.likvidiran)
+        self.assertContains(r, "преземени од")
+        r = self.client.post(reverse("p1:nov") + f"?aktiven={f.pk}", form_data())
+        self.assertEqual(r.status_code, 302)
+        f.refresh_from_db()
+        self.assertEqual(f.p1, Pozar.objects.get())
+        self.assertContains(self.client.get(reverse("aktivni:detali", args=[f.pk])), "лист П-1 1/2026")
+
+    def test_open_space_fire_goes_to_p2_and_bad_ids_are_ignored(self):
+        f = fire(vid="otvoren")
+        self.assertEqual(f.sheet_app, "p2")
+        login_fully(self.client, self.leader)
+        for bad in ("abc", "999999"):
+            r = self.client.get(reverse("p1:nov") + f"?aktiven={bad}")
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.context["form"].initial["ulica_broj"], "")
+        r = self.client.get(reverse("p2:nov") + f"?aktiven={f.pk}")
+        self.assertEqual(r.context["form"].initial["pobliska_lokacija"], "ул. Тест 5")

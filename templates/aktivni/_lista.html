@@ -1,0 +1,13 @@
+{% load icons %}{% if fires %}
+<ul class="fire-list">
+  {% for f in fires %}<li class="fire-item fire-{{ f.status }}">
+    <button type="button" class="fire-locate" data-locate="{{ f.pk }}" title="Покажи на картата">{% icon "pin" "h-4 w-4" %}<span class="sr-only">Покажи на картата</span></button>
+    <a class="fire-link" href="{% url 'aktivni:detali' f.pk %}">
+      <span class="fire-meta"><span class="fire-status"><span class="fire-dot"></span>{{ f.get_status_display }}</span><span>{{ f.prijaven|date:"d.m. H:i" }}</span></span>
+      <span class="fire-title">{{ f.adresa|default:f.opstina.naziv|default:"Без адреса" }}{% if f.adresa and f.opstina %}<span class="fire-place">, {{ f.opstina.naziv }}</span>{% endif %}</span>
+      <span class="fire-desc">{{ f.opis }}</span>
+      {% if f.smena or f.pozarnikari or f.vozila %}<span class="fire-units">{% if f.smena %}Смена {{ f.smena_id }}{% endif %}{% if f.pozarnikari %}{% if f.smena %}, {% endif %}{{ f.pozarnikari }} пожарникари{% endif %}{% if f.vozila %}{% if f.smena or f.pozarnikari %}, {% endif %}{{ f.vozila }} возила{% endif %}</span>{% endif %}
+    </a>
+  </li>{% endfor %}
+</ul>
+{% else %}<p class="px-5 py-8 text-center text-sm text-slate-500">Нема активни пожари во моментов.</p>{% endif %}

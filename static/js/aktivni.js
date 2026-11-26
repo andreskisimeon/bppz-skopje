@@ -1,0 +1,94 @@
+// Active fires map (Leaflet + OpenStreetMap). One script, three modes set on #fire-map:
+// "view" all fires, refreshed every 30 s; "one" a single fire; "pick" the form's point picker.
+(function () {
+  "use strict";
+  var el = document.getElementById("fire-map");
+  if (!el || !window.L) return;
+  function data(id) { var s = document.getElementById(id); return s ? JSON.parse(s.textContent) : null; }
+  var mode = el.getAttribute("data-mode");
+  var map = L.map(el, { scrollWheelZoom: mode === "pick" }).setView(data("map-centre"), Number(el.getAttribute("data-zoom")) || 12);
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+
+  function pin(status) {
+    return L.divIcon({ className: "fire-pin-box", html: '<span class="fire-pin fire-pin-' + status + '"></span>',
+                       iconSize: [24, 24], iconAnchor: [12, 12] });
+  }
+
+  if (mode === "view" || mode === "one") {
+    var layer = L.layerGroup().addTo(map);
+    var markers = {};
+    var draw = function (points) {
+      layer.clearLayers(); markers = {};
+      points.forEach(function (p) {
+        var m = L.marker([p.lat, p.lng], { icon: pin(p.status), title: p.title || p.label, riseOnHover: true,
+                                           zIndexOffset: p.status === "likvidiran" ? -100 : 0 });
+        m.bindTooltip("<strong>" + escape(p.label) + "</strong> " + escape(p.time) + (p.title ? "<br>" + escape(p.title) : ""));
+        if (mode === "view") m.on("click", function () { window.location.href = p.url; });
+        m.addTo(layer); markers[p.id] = m;
+      });
+      return points;
+    };
+    var first = draw(data("map-points") || []);
+    if (mode === "view" && first.length > 1) map.fitBounds(first.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40], maxZoom: 14 });
+
+    if (mode === "view") {
+      var list = document.getElementById("fire-list");
+      list.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-locate]");
+        if (!b) return;
+        var m = markers[b.getAttribute("data-locate")];
+        if (m) { map.setView(m.getLatLng(), 16); m.openTooltip(); el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+      });
+      var feed = el.getAttribute("data-feed");
+      window.setInterval(function () {
+        if (document.hidden) return;
+        fetch(feed, { credentials: "same-origin", headers: { Accept: "application/json" } })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (!d) return;
+            draw(d.points); list.innerHTML = d.html;
+            var c = document.getElementById("fire-count"); if (c) c.textContent = d.active;
+          })
+          .catch(function () {});
+      }, 30000);
+    }
+  }
+
+  if (mode === "pick") {
+    var lat = document.querySelector("[data-lat]"), lng = document.querySelector("[data-lng]");
+    var opstina = document.querySelector("[data-opstina]");
+    var centres = data("map-centres") || {};
+    var suggested = !opstina.value;  // only a value the form suggested is replaced when the point moves
+    opstina.addEventListener("change", function () { suggested = false; });
+    var marker = null;
+    var nearest = function (ll) {
+      var best = null, bestD = Infinity;
+      Object.keys(centres).forEach(function (k) {
+        var c = centres[k], dy = c[0] - ll.lat, dx = (c[1] - ll.lng) * 0.74;  // cos(42°)
+        var d = dx * dx + dy * dy; if (d < bestD) { bestD = d; best = k; }
+      });
+      return best;
+    };
+    var place = function (ll, fromInputs) {
+      if (!marker) {
+        marker = L.marker(ll, { icon: pin("aktiven"), draggable: true, autoPan: true }).addTo(map);
+        marker.on("dragend", function () { place(marker.getLatLng(), false); });
+      } else marker.setLatLng(ll);
+      if (!fromInputs) { lat.value = ll.lat.toFixed(6); lng.value = ll.lng.toFixed(6); }
+      if (suggested && !fromInputs) { var k = nearest(ll); if (k) opstina.value = k; }
+    };
+    var fromInputs = function () {
+      var a = parseFloat(String(lat.value).replace(",", ".")), b = parseFloat(String(lng.value).replace(",", "."));
+      if (isFinite(a) && isFinite(b)) { place(L.latLng(a, b), true); return true; }
+      return false;
+    };
+    if (fromInputs()) map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15));
+    map.on("click", function (e) { place(e.latlng, false); });
+    [lat, lng].forEach(function (i) { i.addEventListener("change", function () { if (fromInputs()) map.panTo(marker.getLatLng()); }); });
+  }
+
+  function escape(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+})();

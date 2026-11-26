@@ -6,7 +6,12 @@ from django.db.models import Q
 from codebooks.models import Codebook
 
 RADIO_MAX = 6  # codebooks this small are shown as radio buttons, like the paper
-DT_FORMAT = "%Y-%m-%dT%H:%M"
+# Dates and times are shown and typed the Macedonian way, 14.01.2026 21:05, whatever the browser's language
+# (the browser's own pickers showed mm/dd/yyyy on English systems). ISO forms are still accepted.
+DT_FORMAT = "%d.%m.%Y %H:%M"
+DT_INPUT_FORMATS = [DT_FORMAT, "%d.%m.%Y %H.%M", "%d.%m.%Y %H%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"]
+D_FORMAT = "%d.%m.%Y"
+D_INPUT_FORMATS = [D_FORMAT, "%Y-%m-%d"]
 NUMBER_ATTRS = {"class": "input w-40", "inputmode": "decimal"}
 
 
@@ -93,10 +98,14 @@ def setup_sheet_fields(form, model, read_only=False):
                 widget=forms.RadioSelect if small else forms.Select(attrs={"class": "input"}),
             )
         elif model_field.get_internal_type() == "DateTimeField":
-            field.widget = forms.DateTimeInput(attrs={"type": "datetime-local", "class": "input w-60"}, format=DT_FORMAT)
-            field.input_formats = [DT_FORMAT, "%Y-%m-%d %H:%M", "%d.%m.%Y %H:%M"]
+            field.widget = forms.DateTimeInput(attrs={"class": "input w-48", "inputmode": "numeric", "data-datetime": "",
+                                                      "placeholder": "дд.мм.гггг чч:мм", "autocomplete": "off"},
+                                               format=DT_FORMAT)
+            field.input_formats = DT_INPUT_FORMATS
         elif model_field.get_internal_type() == "DateField":
-            field.widget = forms.DateInput(attrs={"type": "date", "class": "input w-48"}, format="%Y-%m-%d")
+            field.widget = forms.DateInput(attrs={"class": "input w-40", "inputmode": "numeric", "data-date": "",
+                                                  "placeholder": "дд.мм.гггг", "autocomplete": "off"}, format=D_FORMAT)
+            field.input_formats = D_INPUT_FORMATS
         elif model_field.get_internal_type() in ("DecimalField", "PositiveIntegerField", "PositiveSmallIntegerField", "IntegerField"):
             field.widget.attrs.update(NUMBER_ATTRS)
             if not (model_field.name == "max_temperatura"):
@@ -105,9 +114,11 @@ def setup_sheet_fields(form, model, read_only=False):
             field.widget.attrs.update({"rows": 3, "class": "input"})
         elif isinstance(field.widget, forms.TextInput):
             field.widget.attrs.setdefault("class", "input")
-    for name in ("reden_broj", "godina"):
+    # Number and year are typed in the page title: "Лист П-1 бр. [3] / [2026]".
+    for name, css, label in (("reden_broj", "title-input title-number", "Реден број на листот"),
+                             ("godina", "title-input title-year", "Година")):
         if name in form.fields:
-            form.fields[name].widget.attrs.update({"class": "input w-28"})
+            form.fields[name].widget.attrs.update({"class": css, "aria-label": label, "inputmode": "numeric"})
     if "loaded_version" in form.fields and form.instance.pk:
         form.fields["loaded_version"].initial = form.instance.updated_at.isoformat()
     if read_only:

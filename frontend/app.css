@@ -45,26 +45,26 @@
 @layer components {
   /* ---------- shell */
   .shell { @apply min-h-screen lg:grid lg:grid-cols-[15.5rem_1fr]; }
-  .sidebar { @apply hidden bg-garnet-700 text-garnet-50 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col; }
+  .sidebar { @apply hidden bg-[#26282d] text-[#d9dce1] lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col; }
   .brand { @apply flex items-center gap-3 px-5 pb-5 pt-6; }
   .brand img { @apply h-14 w-auto drop-shadow; }
   .brand-name { @apply font-cond text-xl font-semibold leading-tight text-white; }
-  .brand-sub { @apply text-xs text-garnet-200; }
+  .brand-sub { @apply text-xs text-[#a3a8b0]; }
   .nav { @apply flex flex-col gap-0.5 px-3 py-2; }
-  .nav-item { @apply relative flex items-center gap-3 rounded px-3 py-2 font-cond text-lg font-medium text-garnet-100 hover:bg-garnet-800/60 hover:text-white; }
+  .nav-item { @apply relative flex items-center gap-3 rounded px-3 py-2 font-cond text-lg font-medium text-[#c9ccd2] hover:bg-white/5 hover:text-white; }
   .nav-item svg { @apply h-5 w-5 shrink-0 opacity-80; }
-  .nav-item[aria-current="page"] { @apply bg-garnet-800 text-white; }
-  .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-gold-500; }
+  .nav-item[aria-current="page"] { @apply bg-white/10 text-white; }
+  .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-garnet-400; }
   .nav-group { @apply mt-4 px-3 pb-1 text-xs text-garnet-300; }
-  .userbox { @apply mt-auto border-t border-garnet-600/60 px-5 py-4 text-sm; }
-  .userbox a, .userbox button { @apply text-garnet-200 underline-offset-2 hover:text-white hover:underline; }
+  .userbox { @apply mt-auto border-t border-white/10 px-5 py-4 text-sm; }
+  .userbox a, .userbox button { @apply text-[#a3a8b0] underline-offset-2 hover:text-white hover:underline; }
 
-  .topbar { @apply sticky top-0 z-30 flex items-center gap-3 bg-garnet-700 px-4 py-2.5 text-white lg:hidden; }
+  .topbar { @apply sticky top-0 z-30 flex items-center gap-3 bg-[#26282d] px-4 py-2.5 text-white lg:hidden; }
   .topbar img { @apply h-9 w-auto; }
-  .mobile-menu summary { @apply ml-auto flex cursor-pointer list-none items-center gap-1.5 rounded border border-garnet-500 px-3 py-1.5 font-cond text-base; }
+  .mobile-menu summary { @apply ml-auto flex cursor-pointer list-none items-center gap-1.5 rounded border border-white/20 px-3 py-1.5 font-cond text-base; }
   .mobile-menu summary::-webkit-details-marker { display: none; }
   .mobile-menu[open] .mobile-panel { @apply block; }
-  .mobile-panel { @apply absolute inset-x-0 top-full hidden bg-garnet-700 pb-3 shadow-lg; }
+  .mobile-panel { @apply absolute inset-x-0 top-full hidden bg-[#26282d] pb-3 shadow-lg; }
 
   .demo-bar { @apply flex items-center justify-center gap-2 border-b border-gold-600/40 bg-gold-300 px-4 py-1.5 text-center text-sm text-garnet-900; }
   .main { @apply mx-auto w-full max-w-[78rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9; }
@@ -167,7 +167,41 @@
   .ledger { @apply divide-y divide-slate-100; }
   .ledger-row { @apply flex items-center justify-between gap-4 px-5 py-3 hover:bg-slate-50; }
   .ledger-num { @apply inline-flex min-w-[3rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-2 py-0.5 font-cond text-xl font-semibold text-ink; }
-  .ledger-row.warn .ledger-num { @apply border-gold-500 bg-gold-300/40 text-garnet-900; }
+  .ledger-row.warn .ledger-num, .ledger-num.warn { @apply border-gold-500 bg-gold-300/40 text-garnet-900; }
+  a.ledger-num { @apply hover:border-slate-400; }
+  .home-table td { @apply py-3; }
+  /* sheet number and year, typed in the page title */
+  .title-input { @apply inline-block rounded border border-slate-300 bg-surface px-2 py-0 text-center font-cond text-2xl font-semibold text-ink focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
+  .title-number { @apply w-20; }
+  .title-year { @apply w-24; }
+  .title-input:disabled { @apply border-transparent bg-transparent px-0 text-ink; }
+  .has-error .title-input { @apply border-garnet-500 bg-garnet-50/40; }
+  .optional { @apply font-normal text-slate-500; }
+  /* hours on a phone: the days of one person */
+  .person summary::-webkit-details-marker { display: none; }
+  .person[open] summary { @apply bg-slate-50; }
+  .person-days { @apply grid grid-cols-7 gap-1 text-center text-xs; }
+  .person-days span { @apply flex flex-col rounded border border-slate-200 py-1 font-semibold; }
+  .person-days b { @apply text-[10px] font-normal text-slate-500; }
+  .person-days .c-day { @apply bg-amber-50 text-amber-900; }
+  .person-days .c-night { @apply bg-indigo-50 text-indigo-900; }
+  .person-days .c-off { @apply text-slate-400; }
+  .person-days .c-go { @apply bg-gold-300/50 text-garnet-900; }
+  .person-days .c-b { @apply bg-rose-50 text-rose-800; }
+  .person-days .c-po { @apply bg-sky-50 text-sky-900; }
+  .person-days .c-free { @apply line-through opacity-60; }
+  /* sheet form: a ✓ for finished sections, "Следно" at the bottom of each */
+  .tab-done { @apply shrink-0 text-emerald-700; }
+  .next-tab { @apply mt-6 flex justify-end border-t border-slate-100 pt-5; }
+  /* demo marking: small, inside the menu, instead of a bar over every page */
+  .demo-tag { @apply mx-5 -mt-1 mb-3 flex items-center gap-2 rounded border border-gold-500/50 bg-gold-500/10 px-2.5 py-1.5 text-xs leading-snug text-gold-300; }
+  .demo-chip { @apply rounded border border-gold-500/60 px-1.5 py-0.5 text-xs font-medium text-gold-300; }
+  /* small drop-down menu (download) */
+  .menu { @apply relative; }
+  .menu summary::-webkit-details-marker, .more-filters summary::-webkit-details-marker { display: none; }
+  .menu-panel { @apply absolute right-0 z-30 mt-1 w-72 overflow-hidden rounded-md border border-rule bg-surface py-1 shadow-lg; }
+  .menu-panel a { @apply flex items-start gap-3 px-4 py-2.5 text-sm text-ink hover:bg-slate-50; }
+  .menu-panel svg { @apply mt-0.5 h-4 w-4 shrink-0 text-slate-500; }
 
   /* ---------- shift schedule */
   .subnav { @apply mb-6 flex gap-1 overflow-x-auto border-b border-rule; }

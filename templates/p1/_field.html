@@ -2,14 +2,14 @@
 <div class="field {% if field.errors %}has-error{% endif %} {% if w == 'radio' or w == 'checkbox' %}sm:col-span-2{% endif %}">
   {% if w == 'radio' or w == 'checkbox' %}
     <fieldset>
-      <legend class="label {% if field.label|lower == section_title|lower %}sr-only{% endif %}">{{ field.label }}</legend>
+      <legend class="label {% if field.label|lower == section_title|lower %}sr-only{% endif %}">{{ field.label }}{% if field.name in field.form.optional_fields %} <span class="optional">(не е задолжително)</span>{% endif %}</legend>
       <div class="choices {% if w == 'checkbox' %}choices-grid{% endif %}">
         {% for opt in field %}{% with p=opt.choice_label|code_parts %}<label class="choice">{{ opt.tag }}{% if p.0 %}<span class="code">{{ p.0 }}</span>{% endif %}<span>{{ p.1 }}</span></label>{% endwith %}{% endfor %}
         {% if w == 'radio' and not field.field.disabled %}<label class="choice choice-none"><input type="radio" name="{{ field.html_name }}" value="" {% if not field.value %}checked{% endif %}><span class="code">–</span><span>не е пополнето</span></label>{% endif %}
       </div>
     </fieldset>
   {% else %}
-    <label class="block"><span class="label {% if field.label|lower == section_title|lower %}sr-only{% endif %}">{{ field.label }}</span>{{ field }}</label>
+    <label class="block"><span class="label {% if field.label|lower == section_title|lower %}sr-only{% endif %}">{{ field.label }}{% if field.name in field.form.optional_fields %} <span class="optional">(не е задолжително)</span>{% endif %}</span>{{ field }}</label>
   {% endif %}
   {% for e in field.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
 </div>

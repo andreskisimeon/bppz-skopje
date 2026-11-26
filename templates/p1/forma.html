@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static icons sheet_tags %}
 {% block title %}{% if sheet.pk %}П-1 {{ sheet.reden_broj }}/{{ sheet.godina }}{% else %}Нов лист П-1{% endif %} · {{ ORG_NAME }}{% endblock %}
 {% block content %}
 {% url 'p1:lista' as list_url %}{% url 'p1:nov' as new_url %}
@@ -13,7 +13,7 @@
   <div class="form-layout">
     <nav class="tabs" role="tablist" aria-label="Делови од листот" data-tabs>
       {% for key, title, sections in tabs %}
-        <a href="#{{ key }}" role="tab" class="tab" data-tab="{{ key }}"><span>{{ title }}</span>{% if key in error_tabs %}<span class="h-2 w-2 shrink-0 rounded-full bg-garnet-600" title="Има грешка"></span>{% endif %}</a>
+        <a href="#{{ key }}" role="tab" class="tab" data-tab="{{ key }}"><span>{{ title }}</span>{% if key in error_tabs %}<span class="h-2 w-2 shrink-0 rounded-full bg-garnet-600" title="Има грешка"></span>{% elif key in done_tabs %}<span class="tab-done" title="Сè е пополнето">{% icon "check" "h-4 w-4" %}</span>{% endif %}</a>
       {% endfor %}
     </nav>
 
@@ -60,6 +60,7 @@
         </div>
       </div>
       {% endif %}
+      {% with nxt=tabs|next_tab:key %}{% if nxt and not read_only %}<div class="next-tab"><a class="btn-secondary" href="#{{ nxt.0 }}" data-goto-tab="{{ nxt.0 }}" data-scroll>Следно: {{ nxt.1 }}{% icon "back" "h-4 w-4 rotate-180" %}</a></div>{% endif %}{% endwith %}
     </section>
     {% endfor %}
     </div>

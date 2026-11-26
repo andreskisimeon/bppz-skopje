@@ -23,3 +23,17 @@ RULES = flatten(
         "povredeni_ostanati", "opozarena_povrsina_m2", "voda_l", "penilo_l", "prasok_kg", "co2_kg",
         "tppe_ne_ucestvuvala", "podneseni_prijavi", "datum_na_listot"),
 )
+
+
+def incomplete_tabs(sheet):
+    """Tabs of a saved P-1 sheet that still have something required empty (for the ✓ in the tab list)."""
+    from core.completeness import instance_values, missing_tabs
+
+    from .layout import tab_of_field
+
+    where = tab_of_field()
+    tabs = missing_tabs(RULES, instance_values(sheet, where), where)
+    if not any(u.broj_pp_vozila is not None or u.broj_ucesnici is not None or u.broj_rabotni_casovi is not None
+               for u in sheet.ucesnici.all()):
+        tabs.add("t5")
+    return tabs

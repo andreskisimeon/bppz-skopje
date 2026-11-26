@@ -116,7 +116,22 @@ def _error_tabs(form, formsets):
     return tabs
 
 
+def _done_tabs(form, sheet, error_tabs, missing_required):
+    """Tabs with everything required filled: a ✓ in the tab list. Nothing for a new, empty sheet."""
+    from .completeness import incomplete_tabs
+
+    if form.is_bound:
+        bad = set(error_tabs) | {tab for _, tab in missing_required}
+    elif sheet.pk:
+        bad = incomplete_tabs(sheet)
+    else:
+        return set()
+    return {t[0] for t in TABS} - bad
+
+
 def _render_form(request, form, formsets, sheet, read_only):
+    error_tabs = _error_tabs(form, formsets) if form.is_bound else set()
+    missing_required = (getattr(form, "missing_required", []) + getattr(form, "missing_tables", [])) if form.is_bound else []
     return render(request, "p2/forma.html", {
         "form": form,
         "sheet": sheet,
@@ -125,14 +140,14 @@ def _render_form(request, form, formsets, sheet, read_only):
              [(GRID_BY_PREFIX[p], formsets[p]) for p in grids])
             for key, title, sections, grids in TABS
         ],
-        "error_tabs": _error_tabs(form, formsets) if form.is_bound else set(),
+        "error_tabs": error_tabs,
+        "done_tabs": _done_tabs(form, sheet, error_tabs, missing_required),
         "read_only": read_only,
         "documents": sheet.dokumenti.select_related("tip", "created_by") if sheet.pk else [],
         "upload_form": DokumentUploadForm(default_tip=SCAN_P2),
         "upload_url": reverse("p2:dokumenti", args=[sheet.pk]) if sheet.pk else "",
         "missing": sheet.missing_for_stats() if sheet.pk else [],
-        "missing_required": (getattr(form, "missing_required", []) + getattr(form, "missing_tables", []))
-        if form.is_bound else [],
+        "missing_required": missing_required,
         "can_upload": request.user.has_perm("dokumenti.add_dokument"),
         "can_delete_doc": request.user.has_perm("dokumenti.delete_dokument"),
         "docs_tab": DOCS_TAB,

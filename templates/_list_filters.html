@@ -1,24 +1,32 @@
 {% load icons %}
-<form method="get" class="strip grid gap-3 sm:grid-cols-2 lg:grid-cols-[7rem_7rem_minmax(0,1fr)_9.5rem_9.5rem_minmax(0,1.3fr)]">
-  <label class="block"><span class="label">Година</span>
-    <select name="godina" class="input"><option value="">сите</option>
-      {% for g in godini %}<option value="{{ g }}" {% if f.godina == g|stringformat:"s" %}selected{% endif %}>{{ g }}</option>{% endfor %}
-    </select></label>
-  <label class="block"><span class="label">Реден број</span>
-    <input name="broj" class="input" inputmode="numeric" value="{{ f.broj|default:'' }}"></label>
-  <label class="block"><span class="label">Општина</span>
-    <select name="opstina" class="input"><option value="">сите</option>
-      {% for o in opstini %}<option value="{{ o.sifra }}" {% if f.opstina == o.sifra|stringformat:"s" %}selected{% endif %}>{{ o.naziv }}</option>{% endfor %}
-    </select></label>
-  <label class="block"><span class="label">Настанал од</span><input type="date" name="od" class="input" value="{{ f.od|default:'' }}"></label>
-  <label class="block"><span class="label">до</span><input type="date" name="do" class="input" value="{{ f.do|default:'' }}"></label>
-  <label class="block"><span class="label">Барај во текст</span><input name="q" class="input" placeholder="{{ placeholder }}" value="{{ f.q|default:'' }}"></label>
-  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm sm:col-span-2 lg:col-span-4">
-    <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="bez_dokument" value="1" {% if f.bez_dokument %}checked{% endif %}> Само без скен</label>
-    <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="nepotpolni" value="1" {% if f.nepotpolni %}checked{% endif %}> Само непотполни</label>
+{# The everyday filters stay visible; the rest is under "Повеќе филтри", opened when one of them is in use. #}
+<form method="get" class="strip">
+  <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem_auto] sm:items-end">
+    <label class="block"><span class="label">Барај</span><input name="q" class="input" placeholder="{{ placeholder }}" value="{{ f.q|default:'' }}"></label>
+    <label class="block"><span class="label">Година</span>
+      <select name="godina" class="input"><option value="">сите</option>
+        {% for g in godini %}<option value="{{ g }}" {% if f.godina == g|stringformat:"s" %}selected{% endif %}>{{ g }}</option>{% endfor %}
+      </select></label>
+    <div class="flex items-center gap-2">
+      <a class="btn-secondary" href="{{ list_url }}">Исчисти</a>
+      <button class="btn">{% icon "search" %}Најди</button>
+    </div>
   </div>
-  <div class="flex items-end justify-end gap-2 sm:col-span-2 lg:col-span-2">
-    <a class="btn-secondary" href="{{ list_url }}">Исчисти</a>
-    <button class="btn">{% icon "search" %}Најди</button>
+  <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+    <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="nepotpolni" value="1" {% if f.nepotpolni %}checked{% endif %}> Само непотполни</label>
+    <details class="more-filters group" {% if f.broj or f.opstina or f.od or f.do or f.bez_dokument %}open{% endif %}>
+      <summary class="link cursor-pointer list-none">Повеќе филтри</summary>
+      <div class="mt-3 grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_9rem_9rem]">
+        <label class="block"><span class="label">Реден број</span>
+          <input name="broj" class="input" inputmode="numeric" value="{{ f.broj|default:'' }}"></label>
+        <label class="block"><span class="label">Општина</span>
+          <select name="opstina" class="input"><option value="">сите</option>
+            {% for o in opstini %}<option value="{{ o.sifra }}" {% if f.opstina == o.sifra|stringformat:"s" %}selected{% endif %}>{{ o.naziv }}</option>{% endfor %}
+          </select></label>
+        <label class="block"><span class="label">Настанал од</span><input name="od" class="input" inputmode="numeric" placeholder="дд.мм.гггг" data-date value="{{ f.od|default:'' }}"></label>
+        <label class="block"><span class="label">до</span><input name="do" class="input" inputmode="numeric" placeholder="дд.мм.гггг" data-date value="{{ f.do|default:'' }}"></label>
+        <label class="flex items-center gap-2 sm:col-span-4"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="bez_dokument" value="1" {% if f.bez_dokument %}checked{% endif %}> Само без скен</label>
+      </div>
+    </details>
   </div>
 </form>

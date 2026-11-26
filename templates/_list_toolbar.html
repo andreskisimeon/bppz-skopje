@@ -1,8 +1,13 @@
 {% load icons %}
 <div class="mb-2 mt-6 flex flex-wrap items-center justify-between gap-3">
   <p class="text-sm text-slate-600">{% if total %}{{ total }} лист{{ total|pluralize:"ови" }}{% else %}Нема листови{% endif %}</p>
-  {% if total %}<div class="actions">
-    <a class="btn-secondary py-1.5" href="{{ excel_url }}?{{ export_query }}" title="Сите полиња на избраните листови, со табелите">{% icon "excel" %}Преглед во Excel</a>
-    {% if can_print %}<a class="btn-secondary py-1.5" href="{{ pdf_url }}?{{ export_query }}" target="_blank" rel="noopener" title="Избраните листови во еден PDF (најмногу {{ pdf_max }})">{% icon "pdf" %}PDF за избраните листови</a>{% endif %}
-  </div>{% endif %}
+  {% if total %}
+  <details class="menu">
+    <summary class="btn-secondary cursor-pointer list-none py-1.5">{% icon "excel" %}Преземи</summary>
+    <div class="menu-panel" role="menu">
+      <a role="menuitem" href="{{ excel_url }}?{{ export_query }}">{% icon "excel" %}<span>Excel<span class="block text-xs text-slate-500">сите полиња, со табелите</span></span></a>
+      {% if can_print %}<a role="menuitem" href="{{ pdf_url }}?{{ export_query }}" target="_blank" rel="noopener">{% icon "pdf" %}<span>PDF<span class="block text-xs text-slate-500">листовите за печатење, најмногу {{ pdf_max }}</span></span></a>{% endif %}
+    </div>
+  </details>
+  {% endif %}
 </div>

@@ -35,10 +35,13 @@ def _int(value):
 
 
 def _date(value):
-    try:
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    except (TypeError, ValueError):
-        return None
+    """A date typed as 14.01.2026 (as shown everywhere on the site); 2026-01-14 is accepted too."""
+    for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime((value or "").strip(), fmt).date()
+        except ValueError:
+            continue
+    return None
 
 
 
@@ -113,7 +116,22 @@ def _error_tabs(form, formset):
     return tabs
 
 
+def _done_tabs(form, sheet, error_tabs, missing_required):
+    """Tabs with everything required filled: a ✓ in the tab list. Nothing for a new, empty sheet."""
+    from .completeness import incomplete_tabs
+
+    if form.is_bound:
+        bad = set(error_tabs) | {tab for _, tab in missing_required}
+    elif sheet.pk:
+        bad = incomplete_tabs(sheet)
+    else:
+        return set()
+    return {t[0] for t in TABS} - bad
+
+
 def _render_form(request, form, formset, sheet, read_only):
+    error_tabs = _error_tabs(form, formset) if form.is_bound else set()
+    missing_required = (getattr(form, "missing_required", []) + getattr(formset, "missing_required", [])) if form.is_bound else []
     documents = sheet.dokumenti.select_related("tip", "created_by") if sheet.pk else []
     return render(request, "p1/forma.html", {
         "form": form,
@@ -123,9 +141,9 @@ def _render_form(request, form, formset, sheet, read_only):
             (key, title, [(heading, [form[f] for f in fields]) for heading, fields in sections])
             for key, title, sections in TABS
         ],
-        "error_tabs": _error_tabs(form, formset) if form.is_bound else set(),
-        "missing_required": (getattr(form, "missing_required", []) + getattr(formset, "missing_required", []))
-        if form.is_bound else [],
+        "error_tabs": error_tabs,
+        "done_tabs": _done_tabs(form, sheet, error_tabs, missing_required),
+        "missing_required": missing_required,
         "read_only": read_only,
         "documents": documents,
         "upload_form": DokumentUploadForm(default_tip=SCAN_P1),

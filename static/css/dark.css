@@ -2,9 +2,8 @@
    Tailwind rewrites custom selectors that name its utility classes (.text-garnet-700 ...).
    The theme colours themselves (greys, paper, surface, ink) are CSS variables in frontend/app.css. */
 /* ---------- dark theme: emblem red as text and pale tints need their own shades on a dark page */
-[data-theme="dark"] .sidebar, [data-theme="dark"] .topbar, [data-theme="dark"] .mobile-panel { background-color: #2c0d10; }
-[data-theme="dark"] .nav-item[aria-current="page"] { background-color: #4a1419; }
-[data-theme="dark"] .nav-item:hover { background-color: rgb(74 20 25 / .7); }
+[data-theme="dark"] .sidebar, [data-theme="dark"] .topbar, [data-theme="dark"] .mobile-panel { background-color: #1b1c20; }
+[data-theme="dark"] .sidebar { box-shadow: inset -1px 0 0 rgb(255 255 255 / .06); }
 [data-theme="dark"] .login-panel { background-color: #3a1014; }
 [data-theme="dark"] .demo-bar { background-color: #3d3013; border-color: #5c4a1c; color: #f3d27f; }
 [data-theme="dark"] .sheet { box-shadow: 0 1px 0 rgb(0 0 0 / .25), 0 2px 8px -2px rgb(0 0 0 / .45); }
@@ -27,7 +26,7 @@
 
 /* badges */
 [data-theme="dark"] .pill-ok { background-color: rgb(16 185 129 / .14); color: #a7f3d0; --tw-ring-color: rgb(16 185 129 / .35); }
-[data-theme="dark"] :is(.pill-warn, .pill-go, .ledger-row.warn .ledger-num) { background-color: rgb(231 181 60 / .18); color: #f3d27f; --tw-ring-color: rgb(231 181 60 / .45); border-color: rgb(231 181 60 / .5); }
+[data-theme="dark"] :is(.pill-warn, .pill-go, .ledger-row.warn .ledger-num, .ledger-num.warn) { background-color: rgb(231 181 60 / .18); color: #f3d27f; --tw-ring-color: rgb(231 181 60 / .45); border-color: rgb(231 181 60 / .5); }
 [data-theme="dark"] .pill-day { background-color: rgb(245 158 11 / .14); color: #fcd34d; --tw-ring-color: rgb(245 158 11 / .35); }
 [data-theme="dark"] .pill-night { background-color: rgb(99 102 241 / .18); color: #c7d2fe; --tw-ring-color: rgb(99 102 241 / .4); }
 [data-theme="dark"] .pill-b { background-color: rgb(244 63 94 / .16); color: #fecdd3; --tw-ring-color: rgb(244 63 94 / .4); }
@@ -38,7 +37,13 @@
 
 /* theme switch (side menu and phone menu) */
 .theme-switch { display: inline-flex; border-radius: .375rem; background: rgb(0 0 0 / .18); padding: 2px; }
-.theme-switch button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 1.75rem; border-radius: .3rem; color: #e9c2c4; }
+.theme-switch button { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 1.75rem; border-radius: .3rem; color: #a3a8b0; }
 .theme-switch button:hover { color: #fff; }
 .theme-switch button[aria-pressed="true"] { background: rgb(255 255 255 / .16); color: #fff; }
 .theme-switch button:focus-visible { outline: 2px solid #e7b53c; outline-offset: 1px; }
+[data-theme="dark"] .tab-done { color: #6ee7b7; }
+[data-theme="dark"] .person-days .c-day { background: #3b3014; color: #fcd34d; }
+[data-theme="dark"] .person-days .c-night { background: #262a4a; color: #c7d2fe; }
+[data-theme="dark"] .person-days .c-go { background: #5a4615; color: #f3d27f; }
+[data-theme="dark"] .person-days .c-b { background: #4a1d26; color: #fecdd3; }
+[data-theme="dark"] .person-days .c-po { background: #173a4d; color: #bae6fd; }

@@ -66,3 +66,32 @@ def check_tables(form, formsets):
         need("g1023", "10.2.3 оддел / пододдел", "t8")
         need("g1024", "10.2.4 структура на опожарената шума", "t8")
     return missing
+
+
+def incomplete_tabs(sheet):
+    """Tabs of a saved P-2 sheet that still have something required empty (for the ✓ in the tab list)."""
+    from core.completeness import instance_values, missing_tabs
+
+    from .layout import tab_of_field
+
+    where = tab_of_field()
+    values = instance_values(sheet, where)
+    tabs = missing_tabs(RULES, values, where)
+
+    def any_value(rows, cols):
+        return any(getattr(r, c) not in (None, "") for r in rows for c in cols)
+
+    if not any_value(sheet.gasnaci.all(), ["broj_lugje"]):
+        tabs.add("t5")
+    if not sheet.steta_vkupno()["ha"] > 0:
+        tabs.add("t6")
+    agri = is_filled(values.get("pasista_sifra")) or any_value(
+        sheet.zemjodelski.all(), ["drz_pov", "drz_kol", "priv_pov", "priv_kol", "drug_pov", "drug_kol"])
+    forest = is_filled(values.get("namena_suma"))
+    if not (agri or forest):
+        tabs.add("t7")
+    if forest and not (any_value(sheet.oddeli.all(), ["oddel", "pododdel", "zagrozenost"])
+                       and any_value(sheet.sumi.all(), ["red_sifra", "g1_drz", "g1_priv", "g2_drz", "g2_priv",
+                                                         "g3_drz", "g3_priv"])):
+        tabs.add("t8")
+    return tabs

@@ -1,7 +1,7 @@
 from django import forms
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
-from core.completeness import mark
+from core.completeness import mark, optional_fields
 from core.sheetforms import check_order, setup_sheet_fields
 
 from .completeness import RULES
@@ -20,6 +20,8 @@ class Pozar2Form(forms.ModelForm):
     def __init__(self, *args, read_only=False, **kwargs):
         super().__init__(*args, **kwargs)
         setup_sheet_fields(self, Pozar2, read_only)
+        # 10.1 / 10.2 are checked together with the tables (p2/completeness.check_tables).
+        self.optional_fields = optional_fields(self, RULES, also_required=("pasista_sifra", "namena_suma"))
         if self.instance.pk and self.instance.dokumenti.exists():
             # Scans are stored in a <year>/<number>/ folder: the number and year stay fixed once a scan is attached.
             for name in ("reden_broj", "godina"):

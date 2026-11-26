@@ -14,7 +14,7 @@
       <h2 class="font-cond text-xl font-semibold">{{ title }}</h2>
     </header>
     <ul class="ledger">
-      {% for r in reports %}<li><a class="ledger-row group" href="{% url 'statistika:report' r.key %}"><span class="font-medium text-ink group-hover:text-garnet-700">{{ r.title }}</span><span class="text-xs text-slate-400">{{ r.access_name }}</span></a></li>{% endfor %}
+      {% for r in reports %}<li><a class="ledger-row group" href="{% url 'statistika:report' r.key %}" title="Во Access: {{ r.access_name }}"><span class="font-medium text-ink group-hover:text-garnet-700">{{ r.title }}</span>{% load icons %}<span class="text-slate-300 group-hover:text-garnet-700">{% icon "back" "h-4 w-4 rotate-180" %}</span></a></li>{% endfor %}
     </ul>
   </section>
 {% endfor %}

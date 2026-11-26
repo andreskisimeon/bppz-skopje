@@ -54,4 +54,13 @@ def home(request):
         summaries.append(_summary(Pozar, "p1", year, request.user))
     if request.user.has_perm("p2.view_pozar2"):
         summaries.append(_summary(Pozar2, "p2", year, request.user))
-    return render(request, "core/home.html", {"roles": roles, "summaries": summaries})
+    # One small table (a column per sheet type) and one list of the latest sheets of both types.
+    rows = [
+        ("Внесени листови", "count", "url_year", False),
+        ("Недостасуваат податоци за статистиката", "incomplete", "url_incomplete", True),
+        ("Без прикачен скен", "without_doc", "url_without_doc", True),
+    ]
+    table = [(label, [(s[key], s[url], warn and s[key] > 0) for s in summaries]) for label, key, url, warn in rows]
+    latest = sorted(((x, s) for s in summaries for x in s["latest"]), key=lambda t: t[0].created_at, reverse=True)[:6]
+    return render(request, "core/home.html", {"roles": roles, "summaries": summaries, "table": table, "latest": latest,
+                                              "year": year})

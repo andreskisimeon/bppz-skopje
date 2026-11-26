@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <h1 class="page-title">Преглед за {% now "Y" %}</h1>
+    <h1 class="page-title">Преглед за {{ year }}</h1>
     {% with name=user.get_full_name|default:user.username %}<p class="page-sub">{% if roles %}{% if name not in roles %}{{ name }}, {% endif %}{{ roles|join:", " }}{% else %}{{ name }}. Немате доделена улога: јавете се на администраторот{% endif %}</p>{% endwith %}
   </div>
   {% if summaries %}<div class="actions">
@@ -13,54 +13,29 @@
 </div>
 
 {% if summaries %}
-<div class="grid gap-5 xl:grid-cols-2">
-  {% for s in summaries %}
-  <section class="sheet overflow-hidden">
-    <header class="flex items-center gap-3 border-b border-rule px-5 py-4">
-      <span class="flex h-9 w-9 items-center justify-center rounded bg-garnet-50 text-garnet-700">{% if s.app == 'p1' %}{% icon "p1" "h-5 w-5" %}{% else %}{% icon "p2" "h-5 w-5" %}{% endif %}</span>
-      <div>
-        <h2 class="font-cond text-xl font-semibold leading-tight">Лист {{ s.label }} во {{ s.year }}</h2>
-        <p class="text-sm text-slate-600">{% if s.app == 'p1' %}Пожари во објекти, возила и друго{% else %}Пожари на отворени простори{% endif %}</p>
-      </div>
-    </header>
-    <div class="ledger">
-      <a class="ledger-row" href="{{ s.url_year }}"><span>Внесени листови</span><span class="ledger-num">{{ s.count }}</span></a>
-      <a class="ledger-row {% if s.incomplete %}warn{% endif %}" href="{{ s.url_incomplete }}"><span>Недостасуваат податоци за статистиката</span><span class="ledger-num">{{ s.incomplete }}</span></a>
-      <a class="ledger-row {% if s.without_doc %}warn{% endif %}" href="{{ s.url_without_doc }}"><span>Без прикачен скен</span><span class="ledger-num">{{ s.without_doc }}</span></a>
-    </div>
-    {% if s.latest %}
-    <div class="border-t border-rule bg-slate-50/60 px-5 py-4">
-      <h3 class="mb-2 text-sm font-semibold text-slate-600">Последно внесени</h3>
-      <ul class="space-y-1.5 text-sm">
-        {% for x in s.latest %}<li class="grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-3">
-          <a class="sheet-no text-base" href="{% url s.app|add:':uredi' x.pk %}">{{ x.reden_broj }}/{{ x.godina }}</a>
-          <span class="truncate text-slate-700">{% if s.app == 'p1' %}{{ x.ulica_broj|default:"без адреса" }}{% else %}{{ x.naseleno_mesto_ime|default:x.pobliska_lokacija|default:"без локација" }}{% endif %}</span>
-          <span class="whitespace-nowrap text-xs text-slate-500">{{ x.created_at|date:"d.m.Y" }}</span>
-        </li>{% endfor %}
-      </ul>
-    </div>
-    {% endif %}
+<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+  <section class="table-wrap" aria-label="Листови во {{ year }}">
+    <table class="table table-plain home-table">
+      <thead><tr><th>Листови во {{ year }}</th>{% for s in summaries %}<th class="num w-28"><a class="hover:text-garnet-700" href="{% url s.app|add:':lista' %}">Лист {{ s.label }}</a></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for label, cells in table %}<tr><td>{{ label }}</td>{% for n, url, warn in cells %}<td class="num"><a class="ledger-num {% if warn %}warn{% endif %}" href="{{ url }}">{{ n }}</a></td>{% endfor %}</tr>{% endfor %}
+      </tbody>
+    </table>
   </section>
-  {% endfor %}
+
+  <section class="sheet" aria-label="Последно внесени">
+    <h2 class="border-b border-rule px-5 py-3 font-cond text-base font-semibold text-slate-700">Последно внесени</h2>
+    {% if latest %}
+    <ul class="divide-y divide-slate-100 text-sm">
+      {% for x, s in latest %}<li><a class="grid grid-cols-[3rem_4.5rem_1fr_auto] items-baseline gap-3 px-5 py-2.5 hover:bg-slate-50" href="{% url s.app|add:':uredi' x.pk %}">
+        <span class="text-xs text-slate-500">{{ s.label }}</span>
+        <span class="sheet-no text-base">{{ x.reden_broj }}/{{ x.godina }}</span>
+        <span class="truncate text-slate-700">{% if s.app == 'p1' %}{{ x.ulica_broj|default:"без адреса" }}{% else %}{{ x.naseleno_mesto_ime|default:x.pobliska_lokacija|default:"без локација" }}{% endif %}</span>
+        <span class="whitespace-nowrap text-xs text-slate-500">{{ x.created_at|date:"d.m.Y" }}</span>
+      </a></li>{% endfor %}
+    </ul>
+    {% else %}<p class="px-5 py-6 text-sm text-slate-500">Сè уште нема внесени листови.</p>{% endif %}
+  </section>
 </div>
 {% endif %}
-
-<div class="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-  {% if perms.smeni.view_raspored %}
-  <a href="{% url 'smeni:pregled' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
-    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "shifts" "h-5 w-5" %}</span>
-    <span><span class="block font-cond text-lg font-semibold">Распоред на смени</span><span class="block text-sm text-slate-600">Кој дежура сега, месечен распоред, отсуства и пресметка на часови по смена</span></span>
-  </a>
-  {% endif %}
-  {% if perms.statistika.view_statistika %}
-  <a href="{% url 'statistika:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
-    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "stat" "h-5 w-5" %}</span>
-    <span><span class="block font-cond text-lg font-semibold">Статистика</span><span class="block text-sm text-slate-600">19 прегледи како во Access, по година, со преглед во Excel</span></span>
-  </a>
-  {% endif %}
-  <a href="{% url 'codebooks:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
-    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "codes" "h-5 w-5" %}</span>
-    <span><span class="block font-cond text-lg font-semibold">Шифри</span><span class="block text-sm text-slate-600">43 листи на шифри од листовите П-1 и П-2, истите како во Access</span></span>
-  </a>
-</div>
 {% endblock %}

@@ -2,7 +2,14 @@
 <a class="crumb" href="{{ list_url }}">{% icon "back" "h-4 w-4" %}Лист {{ kind }}</a>
 <div class="page-head mb-4">
   <div>
-    <h1 class="page-title">{% if sheet.pk %}Лист {{ kind }} бр. {{ sheet.reden_broj }}/{{ sheet.godina }}{% else %}Нов лист {{ kind }}{% endif %}</h1>
+    <h1 class="page-title flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span>{% if sheet.pk %}Лист {{ kind }} бр.{% else %}Нов лист {{ kind }}, бр.{% endif %}</span>
+      <span class="{% if form.reden_broj.errors %}has-error{% endif %}">{{ form.reden_broj }}</span><span class="text-slate-400">/</span>
+      <span class="{% if form.godina.errors %}has-error{% endif %}">{{ form.godina }}</span>
+    </h1>
+    {% for e in form.reden_broj.errors %}<p class="field-error">{{ e }}</p>{% endfor %}{% for e in form.godina.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    {% if sheet.pk and form.reden_broj.field.disabled and not read_only %}<p class="mt-1 text-sm text-slate-500">Бројот и годината не може да се сменат: листот има прикачени скенови.</p>{% endif %}
+    {% if not sheet.pk %}<p class="mt-1 text-sm text-slate-500">Бројот е следниот слободен за годината{% if kind == "П-2" %}, одделно од П-1{% endif %}. Може да се смени.</p>{% endif %}
     <p class="page-sub">{{ subtitle }}{% if sheet.pk %}. Внесено {{ sheet.created_at|date:"d.m.Y H:i" }}{% if sheet.created_by %} од {{ sheet.created_by }}{% endif %}, последна измена {{ sheet.updated_at|date:"d.m.Y H:i" }}{% if sheet.updated_by %} од {{ sheet.updated_by }}{% endif %}{% endif %}</p>
   </div>
   {% if sheet.pk %}
@@ -35,9 +42,3 @@
 </div>
 {% elif error_tabs %}<div class="error-box mb-4" role="alert">Листот не е зачуван. Поправете ги полињата во деловите означени со црвена точка.</div>{% endif %}
 
-<div class="strip mb-5 flex flex-wrap items-end gap-x-6 gap-y-3">
-  <div class="{% if form.reden_broj.errors %}has-error{% endif %}"><label class="block"><span class="label">Реден број на листот</span>{{ form.reden_broj }}</label>{% for e in form.reden_broj.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-  <div class="{% if form.godina.errors %}has-error{% endif %}"><label class="block"><span class="label">Година</span>{{ form.godina }}</label>{% for e in form.godina.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
-  {% if sheet.pk and form.reden_broj.field.disabled and not read_only %}<p class="pb-2 text-sm text-slate-600">Бројот и годината не може да се сменат: листот има прикачени скенови.</p>{% endif %}
-  {% if not sheet.pk %}<p class="pb-2 text-sm text-slate-600">Бројот е следниот слободен за годината{% if kind == "П-2" %}, одделно од П-1{% endif %}. Може да се смени.</p>{% endif %}
-</div>

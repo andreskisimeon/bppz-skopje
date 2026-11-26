@@ -20,7 +20,39 @@
   {% include "smeni/_month_switch.html" %}
 </div>
 
-<div class="matrix-wrap">{% include "smeni/_matrix.html" %}</div>
+<div class="matrix-wrap hidden md:block">{% include "smeni/_matrix.html" %}</div>
+
+{# Phones: a list of people with their totals; a tap opens the days and the hours by type. #}
+<div class="sheet md:hidden">
+  <div class="flex items-baseline justify-between border-b border-rule px-4 py-3 text-sm text-slate-600">
+    <span>{{ rep.rows|length }} вработени</span><span>Вкупно · норма {{ rep.rows.0.norm|default:"" }}</span>
+  </div>
+  <ul class="divide-y divide-slate-100">
+  {% for r in rep.rows %}
+    <li>
+      <details class="person">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+          <span class="min-w-0"><span class="block truncate font-medium">{{ r.employee.prezime }} {{ r.employee.ime }}</span><span class="text-xs text-slate-500">{{ r.employee.sluzben_broj }}</span></span>
+          <span class="shrink-0 text-right tabular-nums"><span class="font-semibold">{{ r.total }} ч</span>
+            <span class="block text-xs {% if r.difference > 0 %}text-garnet-700{% elif r.difference < 0 %}text-sky-800{% else %}text-slate-500{% endif %}">{% if r.difference > 0 %}+{% endif %}{{ r.difference }}</span></span>
+        </summary>
+        <div class="px-4 pb-4">
+          <div class="person-days">
+            {% for c in r.cells %}<span class="{{ c.1 }}" title="{{ forloop.counter }}. {{ c.2 }}"><b>{{ forloop.counter }}</b>{{ c.0 }}</span>{% endfor %}
+          </div>
+          <dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums">
+            <dt class="text-slate-600">Одработени</dt><dd class="text-right">{{ r.worked }}</dd>
+            <dt class="text-slate-600">од нив дневни / ноќни</dt><dd class="text-right">{{ r.day }} / {{ r.night }}</dd>
+            <dt class="text-slate-600">во недела / на празник</dt><dd class="text-right">{{ r.sunday }} / {{ r.holiday }}</dd>
+            <dt class="text-slate-600">ГО / Б / ПО</dt><dd class="text-right">{{ r.vacation }} / {{ r.sick }} / {{ r.paid }}</dd>
+            <dt class="text-slate-600">Норма</dt><dd class="text-right">{{ r.norm }}</dd>
+          </dl>
+        </div>
+      </details>
+    </li>
+  {% empty %}<li class="px-4 py-6 text-sm text-slate-500">Нема активни вработени во оваа смена.</li>{% endfor %}
+  </ul>
+</div>
 
 <div class="strip mt-4 space-y-2">
   <div class="legend">

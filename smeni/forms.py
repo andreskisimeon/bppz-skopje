@@ -1,6 +1,8 @@
 from django import forms
 from django.db.models import Q
 
+from core.sheetforms import D_FORMAT, D_INPUT_FORMATS
+
 from .models import Otsustvo, Vraboten
 
 
@@ -23,12 +25,14 @@ class OtsustvoForm(forms.ModelForm):
         model = Otsustvo
         fields = ["vraboten", "vid", "od", "do", "zabeleska"]
         widgets = {
-            "od": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
-            "do": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "od": forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""}, format=D_FORMAT),
+            "do": forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""}, format=D_FORMAT),
         }
 
     def __init__(self, *args, show_sick_note=True, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("od", "do"):
+            self.fields[name].input_formats = D_INPUT_FORMATS
         # An existing absence keeps its employee even after they were set inactive, so it can still be corrected.
         self.fields["vraboten"].queryset = Vraboten.objects.filter(
             Q(aktiven=True) | Q(pk=self.instance.vraboten_id)).select_related("smena")

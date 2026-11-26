@@ -65,6 +65,12 @@ def flatten(*rule_lists):
     return [r for rules in rule_lists for r in rules]
 
 
+def optional_fields(form, rules, also_required=()):
+    """Form fields no rule ever asks for: shown with "(не е задолжително)" next to the label."""
+    ruled = {f for r in rules for f in r.fields} | set(also_required) | {"reden_broj", "godina", "loaded_version"}
+    return {name for name in form.fields if name not in ruled}
+
+
 def check(rules, data):
     return [r for r in rules if r.missing(data)]
 
@@ -99,3 +105,12 @@ def grid_has_values(formset, columns=None):
         if any(data.get(c) is not None and data.get(c) != "" for c in cols):
             return True
     return False
+
+
+def missing_tabs(rules, values, tab_of_field):
+    """Tabs with an empty required field, for a saved sheet (values: field name -> stored value)."""
+    return {tab_of_field.get(r.fields[0], "t1") for r in check(rules, values)}
+
+
+def instance_values(instance, names):
+    return {n: getattr(instance, n, None) for n in names}

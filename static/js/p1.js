@@ -24,6 +24,10 @@
       e.preventDefault();
       show(a.dataset.gotoTab);
       history.replaceState(null, "", "#" + a.dataset.gotoTab);
+      if (a.hasAttribute("data-scroll")) {
+        var top = document.querySelector(".form-layout");
+        if (top) top.scrollIntoView({ block: "start" });
+      }
     });
   });
 

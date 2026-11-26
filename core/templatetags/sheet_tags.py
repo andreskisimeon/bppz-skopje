@@ -11,3 +11,11 @@ def by_tab(missing, tabs):
     for label, tab in missing:
         groups.setdefault(tab, []).append(label)
     return [(key, title, groups[key]) for key, title in titles if key in groups]
+
+
+@register.filter
+def next_tab(tabs, key):
+    """(key, title) of the tab after `key`, or None for the last one."""
+    keys = [t[0] for t in tabs]
+    i = keys.index(key) if key in keys else -1
+    return (tabs[i + 1][0], tabs[i + 1][1]) if 0 <= i < len(keys) - 1 else None

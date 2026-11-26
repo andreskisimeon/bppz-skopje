@@ -8,7 +8,7 @@ module.exports = {
   darkMode: ["selector", '[data-theme="dark"]'],
   // Python files too: form widgets set classes such as "input input-cell" and "w-40".
   // Classes whose names are built in templates (pill-{{ vid }}, s{{ shift }}).
-  safelist: ["pill-day", "pill-night", "pill-go", "pill-b", "pill-po", "s1", "s2", "s3", "s4"],
+  safelist: ["pill-day", "pill-night", "pill-go", "pill-b", "pill-po", "s1", "s2", "s3", "s4", "c-go", "c-b", "c-po", "c-free"],
   content: ["./templates/**/*.html", "./*/templates/**/*.html", "./*/*.py", "./*/templatetags/*.py", "./static/js/*.js"],
   theme: {
     extend: {

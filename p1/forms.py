@@ -2,7 +2,7 @@ from django import forms
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
 from codebooks.models import TipUcesnik
-from core.completeness import grid_has_values, mark
+from core.completeness import grid_has_values, mark, optional_fields
 from core.sheetforms import check_order, setup_sheet_fields
 
 from .completeness import RULES
@@ -23,6 +23,7 @@ class PozarForm(forms.ModelForm):
     def __init__(self, *args, read_only=False, **kwargs):
         super().__init__(*args, **kwargs)
         setup_sheet_fields(self, Pozar, read_only)
+        self.optional_fields = optional_fields(self, RULES)
         if self.instance.pk and self.instance.dokumenti.exists():
             # Scans are stored in a <year>/<number>/ folder: the number and year stay fixed once a scan is attached.
             for name in ("reden_broj", "godina"):

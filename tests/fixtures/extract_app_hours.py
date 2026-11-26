@@ -1,5 +1,5 @@
 """Cut the commander's app hours calculation out of its bundle, unchanged, into one plain JS file."""
-import sys, re
+import sys
 
 src = open(sys.argv[1], encoding="utf-8").read()
 

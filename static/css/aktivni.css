@@ -60,8 +60,8 @@
 .leaflet-container { font: inherit; }
 .fire-map:focus:not(:focus-visible) { outline: none; }
 .leaflet-tooltip { font-size: .8125rem; }
-/* Dark theme: darker map tiles so the map doesn't glare. */
-[data-theme="dark"] .fire-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.6); }
+/* Dark theme: the map is only dimmed a little, so streets, parks and water keep their colours. */
+[data-theme="dark"] .fire-map .leaflet-tile-pane { filter: brightness(.82) contrast(1.05); }
 [data-theme="dark"] .leaflet-bar a, [data-theme="dark"] .leaflet-control-attribution { background: #1f2125; color: #c9ccd2; border-color: #3a3d43; }
 [data-theme="dark"] .leaflet-control-attribution a { color: #e9a6ab; }
 [data-theme="dark"] .fire-vid:has(input:checked) { border-color: #e9a6ab; box-shadow: inset 0 0 0 1px #e9a6ab; }

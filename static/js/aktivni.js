@@ -7,6 +7,9 @@
   function data(id) { var s = document.getElementById(id); return s ? JSON.parse(s.textContent) : null; }
   var mode = el.getAttribute("data-mode");
   var map = L.map(el, { scrollWheelZoom: mode === "pick" }).setView(data("map-centre"), Number(el.getAttribute("data-zoom")) || 12);
+  // The map's box changes size when the side menu is collapsed or expanded, or the window resizes: redraw then,
+  // or the new area stays empty.
+  if (window.ResizeObserver) new ResizeObserver(function () { map.invalidateSize(); }).observe(el);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     // OpenStreetMap refuses tiles without a Referer ("Access blocked"); the site sends none elsewhere, so the

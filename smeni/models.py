@@ -233,3 +233,34 @@ class IzmenaDen(models.Model):
 
     def __str__(self):
         return f"{self.vraboten.polno_ime} {self.datum:%d.%m.%Y}: {self.get_vid_display()}"
+
+
+class Zamena(models.Model):
+    """Two firefighters swap: for one date (each works the other's shift that day, as day changes) or for good
+    (their shifts are exchanged, as \"Замени смена\" in the commander's app)."""
+
+    class Vid(models.TextChoices):
+        DEN = "den", "За еден ден"
+        TRAJNA = "trajna", "Трајна (ги заменува смените)"
+
+    prv = models.ForeignKey(Vraboten, verbose_name="прв вработен (кој бара замена)", on_delete=models.CASCADE,
+                            related_name="zameni_prv")
+    vtor = models.ForeignKey(Vraboten, verbose_name="втор вработен", on_delete=models.CASCADE, related_name="zameni_vtor")
+    vid = models.CharField("вид", max_length=6, choices=Vid.choices, default=Vid.DEN)
+    datum = models.DateField("датум", help_text="За еден ден: денот на замената. Трајна: од кога важи.")
+    pricina = models.CharField("причина за замената", max_length=255, default="Лични причини / договор меѓу работниците")
+    smena_prv = models.PositiveSmallIntegerField("смена на првиот пред замената", null=True, blank=True)
+    smena_vtor = models.PositiveSmallIntegerField("смена на вториот пред замената", null=True, blank=True)
+    created_at = models.DateTimeField("внесено на", auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="внесено од", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "замена на смена"
+        verbose_name_plural = "замени на смени"
+        ordering = ["-datum", "-id"]
+        constraints = [models.CheckConstraint(condition=~Q(prv=F("vtor")), name="zamena_dvajca")]
+
+    def __str__(self):
+        return f"Замена {self.prv.polno_ime} ↔ {self.vtor.polno_ime} ({self.get_vid_display().lower()}, {self.datum:%d.%m.%Y})"

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Замени на смени · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Замени на смени</h1>
+    <p class="page-sub">Двајца пожарникари се заменуваат. За еден ден: секој ја работи смената на другиот, часовите се пресметуваат по замената. Трајна: смените на двајцата се заменуваат.</p></div>
+</div>
+{% include "smeni/_nav.html" %}
+
+{% if form %}
+<form method="post" class="card mb-6 grid max-w-4xl gap-5 sm:grid-cols-2" novalidate>{% csrf_token %}
+  <h2 class="font-cond text-lg font-semibold sm:col-span-2">Нова замена</h2>
+  {% if form.non_field_errors %}<div class="error-box sm:col-span-2">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+  <div class="field {% if form.prv.errors %}has-error{% endif %}"><label class="block"><span class="label">{{ form.prv.label }}</span>{{ form.prv }}</label>{% for e in form.prv.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  <div class="field {% if form.vtor.errors %}has-error{% endif %}"><label class="block"><span class="label">{{ form.vtor.label }}</span>{{ form.vtor }}</label>{% for e in form.vtor.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  <fieldset class="sm:col-span-2"><legend class="label">{{ form.vid.label }}</legend>
+    <div class="grid gap-2 sm:grid-cols-2">{% for r in form.vid %}<label class="flex items-start gap-2 rounded border border-rule p-3 text-sm">{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div></fieldset>
+  <div class="field {% if form.datum.errors %}has-error{% endif %}"><label class="block"><span class="label">{{ form.datum.label }}</span>{{ form.datum }}</label>
+    <p class="mt-1 text-sm text-slate-500">За трајна замена: од кога важи.</p>{% for e in form.datum.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  <div class="field {% if form.pricina.errors %}has-error{% endif %}"><label class="block"><span class="label">{{ form.pricina.label }}</span>{{ form.pricina }}</label>{% for e in form.pricina.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</div>
+  <div class="flex justify-end border-t border-slate-100 pt-4 sm:col-span-2"><button class="btn">{% icon "check" %}Потврди замена</button></div>
+</form>
+{% endif %}
+
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th class="w-28">Датум</th><th>Прв вработен</th><th>Втор вработен</th><th class="w-40">Вид</th><th class="hidden md:table-cell">Причина</th><th class="hidden lg:table-cell w-40">Внесил</th></tr></thead>
+  <tbody>
+  {% for z in rows %}
+    <tr><td class="whitespace-nowrap">{{ z.datum|date:"d.m.Y" }}</td>
+      <td>{{ z.prv.prezime }} {{ z.prv.ime }} <span class="text-sm text-slate-500">(смена {{ z.smena_prv }})</span></td>
+      <td>{{ z.vtor.prezime }} {{ z.vtor.ime }} <span class="text-sm text-slate-500">(смена {{ z.smena_vtor }})</span></td>
+      <td>{{ z.get_vid_display }}</td>
+      <td class="hidden text-sm text-slate-600 md:table-cell">{{ z.pricina }}</td>
+      <td class="hidden text-sm text-slate-500 lg:table-cell">{{ z.created_by.get_full_name|default:z.created_by.username|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="py-8 text-center text-slate-500">Нема внесени замени.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -66,3 +66,69 @@ def set_day(employee, d, value, user=None):
     else:
         Otsustvo.objects.create(vraboten=employee, vid=value, od=d, do=d, created_by=user)
 
+
+
+def value_on(employee, d):
+    """What an employee does on day d: GO / B / PO (absence), else the day change, else the schedule (D / N / OFF)."""
+    a = Otsustvo.objects.filter(vraboten=employee, od__lte=d, do__gte=d).first()
+    if a is not None:
+        return a.vid
+    change = IzmenaDen.objects.filter(vraboten=employee, datum=d).first()
+    if change is not None:
+        return change.vid
+    planned = raspored.day_plan(d, Postavki.current().anchor).phase_of(employee.smena_id)
+    return {raspored.DAY: "D", raspored.NIGHT: "N"}.get(planned, "OFF")
+
+
+class SwapError(ValueError):
+    pass
+
+
+@transaction.atomic
+def swap(first, second, vid, d, reason, user=None):
+    """Record a swap and apply it. One day: each takes the other's shift on d. For good: the shifts are exchanged."""
+    from .models import Zamena
+
+    if first.pk == second.pk:
+        raise SwapError("Изберете двајца различни вработени.")
+    if vid == Zamena.Vid.TRAJNA:
+        if first.smena_id == second.smena_id:
+            raise SwapError("Двајцата се во иста смена: нема што да се замени.")
+        z = Zamena.objects.create(prv=first, vtor=second, vid=vid, datum=d, pricina=reason, created_by=user,
+                                  smena_prv=first.smena_id, smena_vtor=second.smena_id)
+        first.smena_id, second.smena_id = second.smena_id, first.smena_id
+        for v in (first, second):  # save() so the audit log records the change
+            v.save(update_fields=["smena"])
+        return z
+    va, vb = value_on(first, d), value_on(second, d)
+    if va in LEAVE_VALUES or vb in LEAVE_VALUES:
+        raise SwapError("Еден од двајцата е на отсуство тој ден: прво променете го отсуството.")
+    if va == vb:
+        raise SwapError("Двајцата тој ден се во иста смена (или двајцата се слободни): нема што да се замени.")
+    z = Zamena.objects.create(prv=first, vtor=second, vid=vid, datum=d, pricina=reason, created_by=user,
+                              smena_prv=first.smena_id, smena_vtor=second.smena_id)
+    set_day(first, d, vb, user)
+    set_day(second, d, va, user)
+    return z
+
+
+def day_roster(d, shifts):
+    """Who works the day and the night shift of day d and who is absent, for the employees of `shifts`."""
+    from .models import Vraboten
+
+    plan = raspored.day_plan(d, Postavki.current().anchor)
+    staff = list(Vraboten.objects.filter(aktiven=True, smena_id__in=shifts).select_related("smena"))
+    absent = {a.vraboten_id: a for a in Otsustvo.objects.filter(vraboten__in=staff, od__lte=d, do__gte=d)}
+    changes = {c.vraboten_id: c.vid for c in IzmenaDen.objects.filter(vraboten__in=staff, datum=d)}
+    day, night, away = [], [], []
+    for e in staff:
+        if e.pk in absent:
+            away.append((e, absent[e.pk]))
+            continue
+        phase = plan.phase_of(e.smena_id)
+        value = changes.get(e.pk, {raspored.DAY: "D", raspored.NIGHT: "N"}.get(phase, "OFF"))
+        if value == "D":
+            day.append((e, e.pk in changes))
+        elif value == "N":
+            night.append((e, e.pk in changes))
+    return {"plan": plan, "day": day, "night": night, "away": away}

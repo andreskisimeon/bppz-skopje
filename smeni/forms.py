@@ -59,3 +59,25 @@ class OtsustvoForm(forms.ModelForm):
         if self.fields["zabeleska"].disabled:
             self.instance.zabeleska = Otsustvo.objects.get(pk=self.instance.pk).zabeleska
         return super().save(commit)
+
+
+class ZamenaForm(forms.Form):
+    prv = forms.ModelChoiceField(Vraboten.objects.none(), label="Прв вработен (кој бара замена)")
+    vtor = forms.ModelChoiceField(Vraboten.objects.none(), label="Втор вработен")
+    vid = forms.ChoiceField(label="Вид на замена", widget=forms.RadioSelect,
+                            choices=[("den", "За еден ден: секој ја работи смената на другиот"),
+                                     ("trajna", "Трајна: ги заменува смените на двајцата")], initial="den")
+    datum = forms.DateField(label="Датум", input_formats=D_INPUT_FORMATS,
+                            widget=forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""},
+                                                   format=D_FORMAT))
+    pricina = forms.CharField(label="Причина за замената", max_length=255, initial="Лични причини / договор меѓу работниците")
+
+    def __init__(self, *args, shifts=(1, 2, 3, 4), **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = Vraboten.objects.filter(aktiven=True, smena_id__in=shifts).select_related("smena").order_by("smena", "prezime", "ime")
+        for name in ("prv", "vtor"):
+            self.fields[name].queryset = qs
+            self.fields[name].label_from_instance = lambda v: f"{v.prezime} {v.ime} ({v.sluzben_broj}, смена {v.smena_id})"
+        for name, f in self.fields.items():
+            if name != "vid":
+                f.widget.attrs.setdefault("class", "input")

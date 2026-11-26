@@ -18,8 +18,8 @@ from core.excel import as_text
 from core.pdf import render_pdf
 
 from . import days, raspored
-from .forms import OtsustvoForm, VrabotenForm
-from .models import Otsustvo, Postavki, Smena, Vraboten, can_see_sick_note, visible_shifts
+from .forms import OtsustvoForm, VrabotenForm, ZamenaForm
+from .models import Otsustvo, Postavki, Smena, Vraboten, Zamena, can_see_sick_note, visible_shifts
 
 
 def _month(request):
@@ -342,3 +342,90 @@ def praznici(request):
     found = raspored.holidays_in(date(y, 1, 1), date(y, 12, 31))
     rows = sorted(((d, p) for d, ps in found.items() for p in ps), key=lambda x: (x[0], x[1].vid))
     return render(request, "smeni/praznici.html", {"rows": rows, "y": y, "can_edit": request.user.has_perm("smeni.change_praznik")})
+
+
+# ------------------------------------------------------------------ swaps, employee card, day view (as in the commander's app)
+
+def can_swap(user):
+    return user.has_perm("smeni.change_vraboten") and can_edit_days(user)
+
+
+@login_required
+@permission_required("smeni.view_vraboten", raise_exception=True)
+def zameni(request):
+    allowed = _allowed(request)
+    form = None
+    if can_swap(request.user):
+        form = ZamenaForm(request.POST or None, shifts=allowed,
+                          initial={"datum": timezone.localdate()} if request.method != "POST" else None)
+        if request.method == "POST" and form.is_valid():
+            c = form.cleaned_data
+            try:
+                z = days.swap(c["prv"], c["vtor"], c["vid"], c["datum"], c["pricina"], request.user)
+            except days.SwapError as e:
+                form.add_error(None, str(e))
+            else:
+                messages.success(request, f"Зачувано: {z}.")
+                return redirect("smeni:zameni")
+    elif request.method == "POST":
+        raise PermissionDenied
+    rows = Zamena.objects.select_related("prv", "vtor", "created_by").filter(
+        Q(prv__smena_id__in=allowed) | Q(vtor__smena_id__in=allowed))[:100]
+    return render(request, "smeni/zameni.html", {"form": form, "rows": rows})
+
+
+@login_required
+@permission_required("smeni.view_casovi", raise_exception=True)
+def karton(request, pk):
+    """Работнички картон: one person's month, day by day, with the hours by type (printable)."""
+    v = get_object_or_404(Vraboten.objects.select_related("smena"), pk=pk, smena_id__in=_allowed(request))
+    y, m, prev, nxt = _month(request)
+    rep = raspored.month_report(y, m, v.smena_id)
+    row = next((r for r in rep["rows"] if r.employee.pk == v.pk), None)
+    if row is None:  # inactive: compute just this person
+        from .models import IzmenaDen
+
+        plan = rep["plan"]
+        absences = list(Otsustvo.objects.filter(vraboten=v, od__lte=plan[-1].date, do__gte=plan[0].date))
+        changes = {c.datum: c.vid for c in IzmenaDen.objects.filter(vraboten=v, datum__range=(plan[0].date, plan[-1].date))}
+        row = raspored.employee_month(v, plan, absences, rep["holidays"], rep["anchor"], changes)
+    lines = []
+    for p, (code, css, title) in zip(rep["plan"], row.cells):
+        leave = any(k in css for k in ("c-go", "c-b", "c-po"))
+        hours = 12 if code in ("Д", "Н") else (8 if leave and "c-free" not in css else 0)
+        lines.append({"date": p.date, "wd": raspored.WEEKDAYS[p.date.weekday()], "code": code, "css": css, "title": title,
+                      "hours": hours, "night": 8 if code == "Н" else 0, "changed": "c-edit" in css,
+                      "hol": rep["holidays"].get(p.date, [])})
+    swaps = Zamena.objects.filter(Q(prv=v) | Q(vtor=v), datum__year=y, datum__month=m).select_related("prv", "vtor")
+    return render(request, "smeni/karton.html", {"v": v, "row": row, "lines": lines, "y": y, "m": m, "prev": prev,
+                                                  "nxt": nxt, "month_name": raspored.MONTHS[m], "swaps": swaps,
+                                                  "printed_at": timezone.localtime()})
+
+
+@login_required
+@permission_required("smeni.view_raspored", raise_exception=True)
+def den(request):
+    """Дневен преглед: who works the day and the night shift of one date, who is absent, and the commander on duty."""
+    today = timezone.localdate()
+    try:
+        d = date.fromisoformat(request.GET.get("datum", ""))
+    except ValueError:
+        d = today
+    shifts = visible_shifts(request.user)
+    roster = days.day_roster(d, shifts)
+    plan = roster["plan"]
+    smeni = {s.broj: s for s in Smena.objects.select_related("komandir")}
+    now = timezone.localtime()
+    duty = raspored.now_on_duty(now, Postavki.current().anchor) if d == today else None
+    end = None
+    if duty:
+        end = now.replace(hour=19 if duty["phase"] == raspored.DAY else 7, minute=0, second=0, microsecond=0)
+        if end <= now:
+            end += timezone.timedelta(days=1)
+    return render(request, "smeni/den.html", {
+        "d": d, "wd": raspored.WEEKDAYS[d.weekday()], "plan": plan, "roster": roster, "names": bool(shifts),
+        "day_shift": smeni.get(plan.day), "night_shift": smeni.get(plan.night),
+        "off": [smeni.get(s) for s in plan.off], "hol": raspored.holidays_in(d, d).get(d, []),
+        "prev": d - timezone.timedelta(days=1), "next": d + timezone.timedelta(days=1), "today": today,
+        "duty": duty, "duty_shift": smeni.get(duty["shift"]) if duty else None, "end": end,
+    })

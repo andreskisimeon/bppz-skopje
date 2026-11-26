@@ -227,6 +227,22 @@
   .person-days .c-edit { background: #c8efd9; color: #0b5132; border-color: #1f9d63; box-shadow: inset 0 0 0 1px #1f9d63; }
   [data-theme="dark"] .person-days .c-edit { background: #123d2a; color: #9ff0c6; border-color: #34c27e; }
 
+  /* Работнички картон, дневен преглед */
+  .karton-code { @apply inline-flex h-6 min-w-8 items-center justify-center rounded border border-slate-200 px-1 text-xs font-semibold; }
+  .karton-code.c-day { @apply bg-amber-50 text-amber-900; }
+  .karton-code.c-night { @apply bg-indigo-50 text-indigo-900; }
+  .karton-code.c-off { @apply text-slate-400; }
+  .karton-code.c-go { @apply bg-gold-300/50 text-garnet-900; }
+  .karton-code.c-b { @apply bg-rose-50 text-rose-800; }
+  .karton-code.c-po { @apply bg-sky-50 text-sky-900; }
+  .karton-code.c-free { @apply line-through opacity-60; }
+  .karton-code.c-edit { background: #c8efd9; color: #0b5132; border-color: #1f9d63; }
+  .name-link { @apply hover:text-garnet-700 hover:underline; }
+  .pill-edit { background: #c8efd9; color: #0b5132; }
+  .duty-live { @apply flex flex-wrap items-center justify-between gap-3 rounded-md border border-garnet-600/30 bg-garnet-50 px-4 py-3 text-garnet-900; }
+  .day-head { @apply flex items-center gap-2 border-b border-rule px-5 py-3 font-cond text-base font-semibold; }
+  .roster { @apply grid gap-x-6 gap-y-1 px-5 pb-5 pt-2 text-sm sm:grid-cols-2; }
+
   /* Hours table, editable: each day is a button that opens the day menu. */
   .cell-btn { display: block; width: 100%; min-height: 1.25rem; font: inherit; color: inherit; cursor: pointer; border-radius: 2px; }
   .cell-btn:hover { box-shadow: inset 0 0 0 1.5px rgb(var(--slate-500)); }

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load icons static %}
+{% block title %}Дневен преглед {{ d|date:"d.m.Y" }} · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Дневен преглед: {{ wd }}, {{ d|date:"d.m.Y" }}</h1>
+    <p class="page-sub">Денска 07–19 и ноќна 19–07 (до 07:00 следниот ден).{% for h in hol %} {{ h.naziv }}{% if h.vid != 'state' %} ({{ h.veroispoved|default:h.nacionalnost }}){% endif %}.{% endfor %}</p></div>
+  <div class="actions">
+    <div class="month" role="group" aria-label="Ден">
+      <a href="?datum={{ prev|date:'Y-m-d' }}" aria-label="Претходен ден">←</a>
+      <span>{% if d == today %}Денес{% else %}{{ d|date:"d.m.Y" }}{% endif %}</span>
+      <a href="?datum={{ next|date:'Y-m-d' }}" aria-label="Следен ден">→</a>
+    </div>
+    {% if d != today %}<a class="btn-secondary" href="?">Денес</a>{% endif %}
+  </div>
+</div>
+{% include "smeni/_nav.html" %}
+
+{% if duty %}
+<div class="duty-live mb-5" data-end="{{ end|date:'c' }}">
+  <span>Сега дежура <b>{{ duty_shift }}</b>, {% if duty.phase == 'DAY' %}денска{% else %}ноќна{% endif %}{% if duty_shift.komandir %}, командир {{ duty_shift.komandir.polno_ime }}{% if duty_shift.komandir.telefon %} ({{ duty_shift.komandir.telefon }}){% endif %}{% endif %}.</span>
+  <span>До крајот на смената: <b data-countdown>{{ end|timeuntil }}</b></span>
+</div>
+{% endif %}
+
+<div class="grid gap-5 lg:grid-cols-2">
+  <section class="sheet">
+    <h2 class="day-head">{% icon "sun" "h-5 w-5 text-amber-600" %}Денска 07–19: <span class="shift s{{ plan.day }}">{{ day_shift }}</span></h2>
+    {% if day_shift.komandir %}<p class="px-5 pt-3 text-sm text-slate-600">Командир: {{ day_shift.komandir.polno_ime }}{% if day_shift.komandir.telefon %}, {{ day_shift.komandir.telefon }}{% endif %}</p>{% endif %}
+    {% if names %}<p class="px-5 pt-2 text-sm text-slate-600">Присутни: <b>{{ roster.day|length }}</b></p>
+    <ul class="roster">{% for e, changed in roster.day %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
+  </section>
+  <section class="sheet">
+    <h2 class="day-head">{% icon "moon" "h-5 w-5 text-indigo-600" %}Ноќна 19–07: <span class="shift s{{ plan.night }}">{{ night_shift }}</span></h2>
+    {% if night_shift.komandir %}<p class="px-5 pt-3 text-sm text-slate-600">Командир: {{ night_shift.komandir.polno_ime }}{% if night_shift.komandir.telefon %}, {{ night_shift.komandir.telefon }}{% endif %}</p>{% endif %}
+    {% if names %}<p class="px-5 pt-2 text-sm text-slate-600">Присутни: <b>{{ roster.night|length }}</b></p>
+    <ul class="roster">{% for e, changed in roster.night %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
+  </section>
+</div>
+
+<div class="mt-5 grid gap-5 lg:grid-cols-2">
+  <section class="sheet p-5 text-sm">
+    <h2 class="mb-2 font-cond text-base font-semibold">Слободни (48 ч одмор)</h2>
+    <p>{% for s in off %}<span class="shift s{{ s.broj }}">{{ s }}</span>{% if not forloop.last %} и {% endif %}{% endfor %}</p>
+  </section>
+  {% if names %}<section class="sheet p-5 text-sm">
+    <h2 class="mb-2 font-cond text-base font-semibold">Отсутни: {{ roster.away|length }}</h2>
+    <ul class="space-y-1">{% for e, a in roster.away %}<li><span class="pill pill-{{ a.vid|lower }}">{{ a.kratko }}</span> {{ e.prezime }} {{ e.ime }} <span class="text-slate-500">(смена {{ e.smena_id }})</span></li>{% empty %}<li class="text-slate-500">Нема отсутни.</li>{% endfor %}</ul>
+  </section>{% endif %}
+</div>
+{% if not names %}<p class="mt-4 text-sm text-slate-500">Имињата ги гледаат командирите на смени (за својата смена) и командантот.</p>{% endif %}
+<script src="{% static 'js/den.js' %}" defer></script>
+{% endblock %}

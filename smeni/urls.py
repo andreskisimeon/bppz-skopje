@@ -19,4 +19,7 @@ urlpatterns = [
     path("otsustva/<int:pk>/", views.otsustvo_uredi, name="otsustvo_uredi"),
     path("otsustva/<int:pk>/izbrisi/", views.otsustvo_izbrisi, name="otsustvo_izbrisi"),
     path("praznici/", views.praznici, name="praznici"),
+    path("zameni/", views.zameni, name="zameni"),
+    path("den/", views.den, name="den"),
+    path("vraboteni/<int:pk>/karton/", views.karton, name="karton"),
 ]

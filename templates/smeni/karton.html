@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Картон · {{ v.polno_ime }} · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<a class="crumb print:hidden" href="{% url 'smeni:casovi' %}?godina={{ y }}&mesec={{ m }}&smena={{ v.smena_id }}">{% icon "back" "h-4 w-4" %}Часови</a>
+<div class="page-head">
+  <div><h1 class="page-title">Работнички картон: {{ v.prezime }} {{ v.ime }}</h1>
+    <p class="page-sub">{{ v.sluzben_broj }}, {{ v.smena }}{% if v.rabotno_mesto %}, {{ v.rabotno_mesto }}{% endif %}</p></div>
+  <div class="actions print:hidden">
+    {% include "smeni/_month_switch.html" %}
+    <button type="button" class="btn-secondary" data-print>{% icon "print" %}Печати картон</button>
+  </div>
+</div>
+
+<div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+  <div class="table-wrap">
+  <table class="table karton">
+    <thead><tr><th class="w-28">Датум</th><th class="w-14">Ден</th><th class="w-16">Смена</th><th>Опис</th><th class="num w-20">Часови</th><th class="num w-24">Ноќни 22–06</th></tr></thead>
+    <tbody>
+    {% for l in lines %}
+      <tr class="{% if l.date.weekday == 6 %}sunday{% endif %}"><td>{{ l.date|date:"d.m.Y" }}</td><td>{{ l.wd }}</td>
+        <td><span class="karton-code {{ l.css }}">{{ l.code }}</span></td>
+        <td class="text-sm">{{ l.title }}{% for h in l.hol %}{% if h.naziv not in l.title %} · {{ h.naziv }}{% endif %}{% endfor %}</td>
+        <td class="num">{{ l.hours|default:"" }}</td><td class="num">{{ l.night|default:"" }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <aside class="sheet p-5 text-sm">
+    <h2 class="mb-3 font-cond text-lg font-semibold">Пресметка за {{ month_name|lower }}</h2>
+    <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 tabular-nums">
+      <dt>Одработени часови</dt><dd class="text-right font-medium">{{ row.worked }}</dd>
+      <dt class="pl-3 text-slate-600">дневни (06–22)</dt><dd class="text-right">{{ row.day }}</dd>
+      <dt class="pl-3 text-slate-600">ноќни (22–06)</dt><dd class="text-right">{{ row.night }}</dd>
+      <dt class="pl-3 text-slate-600">во недела</dt><dd class="text-right">{{ row.sunday }}</dd>
+      <dt class="pl-3 text-slate-600">на празник</dt><dd class="text-right">{{ row.holiday }}</dd>
+      <dt>Годишен одмор (ГО)</dt><dd class="text-right">{{ row.vacation }}</dd>
+      <dt>Боледување (Б)</dt><dd class="text-right">{{ row.sick }}</dd>
+      <dt>Платено отсуство (ПО)</dt><dd class="text-right">{{ row.paid }}</dd>
+      <dt class="border-t border-slate-100 pt-1.5 font-semibold">Вкупно</dt><dd class="border-t border-slate-100 pt-1.5 text-right font-semibold">{{ row.total }}</dd>
+      <dt>Норма</dt><dd class="text-right">{{ row.norm }}</dd>
+      <dt class="font-semibold">Салдо (±)</dt><dd class="text-right font-semibold {% if row.difference > 0 %}text-garnet-700{% elif row.difference < 0 %}text-sky-800{% endif %}">{% if row.difference > 0 %}+{% endif %}{{ row.difference }}</dd>
+    </dl>
+    {% if swaps %}<h3 class="mb-2 mt-5 font-semibold">Замени во месецот</h3>
+    <ul class="space-y-1 text-slate-600">{% for z in swaps %}<li>{{ z.datum|date:"d.m.Y" }}, {% if z.prv == v %}{{ z.vtor.polno_ime }}{% else %}{{ z.prv.polno_ime }}{% endif %} ({{ z.get_vid_display|lower }})</li>{% endfor %}</ul>{% endif %}
+    <div class="karton-sign mt-8 hidden grid-cols-2 gap-8 print:grid">
+      <p>Изготвил (Евидентичар):<br><br>______________________</p>
+      <p>Одобрил: Командант на БППЗ<br><br>______________________</p>
+    </div>
+    <p class="mt-4 hidden text-xs text-slate-500 print:block">Отпечатено {{ printed_at|date:"d.m.Y H:i" }}</p>
+  </aside>
+</div>
+{% load static %}<script src="{% static 'js/print.js' %}"></script>
+{% endblock %}

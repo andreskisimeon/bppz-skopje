@@ -13,10 +13,10 @@
   </thead>
   <tbody>
   {% for r in rep.rows %}
-    <tr>
+    <tr id="v{{ r.employee.pk }}">
       <td class="l no">{{ forloop.counter }}</td>
       <td class="l name">{{ r.employee.prezime }} {{ r.employee.ime }}{% if not pdf %} <span class="badge">{{ r.employee.sluzben_broj }}</span>{% endif %}</td>
-      {% for c in r.cells %}{% with d=days|index:forloop.counter0 %}<td class="{{ c.1 }}{% if d.p.date.weekday == 6 %} sun{% endif %}{% if d.hol %} hol{% endif %}{% if d.today and not pdf %} today{% endif %}" title="{{ c.2 }}">{{ c.0 }}</td>{% endwith %}{% endfor %}
+      {% for c in r.cells %}{% with d=days|index:forloop.counter0 %}<td class="{{ c.1 }}{% if d.p.date.weekday == 6 %} sun{% endif %}{% if d.hol %} hol{% endif %}{% if d.today and not pdf %} today{% endif %}" title="{{ c.2 }}">{% if can_edit and not pdf %}<button type="button" class="cell-btn" data-day-v="{{ r.employee.pk }}" data-day-d="{{ d.p.date|date:'Y-m-d' }}" data-day-label="{{ r.employee.prezime }} {{ r.employee.ime }}, {{ d.p.date|date:'d.m.Y' }}">{{ c.0 }}</button>{% else %}{{ c.0 }}{% endif %}</td>{% endwith %}{% endfor %}
       <td class="sum first">{{ r.worked }}</td><td class="sum">{{ r.day }}</td><td class="sum">{{ r.night }}</td><td class="sum">{{ r.sunday|default:"" }}</td><td class="sum">{{ r.holiday|default:"" }}</td>
       <td class="sum">{{ r.vacation|default:"" }}</td><td class="sum">{{ r.sick|default:"" }}</td><td class="sum">{{ r.paid|default:"" }}</td>
       <td class="sum tot">{{ r.total }}</td><td class="sum">{{ r.norm }}</td><td class="sum diff {% if r.difference > 0 %}plus{% elif r.difference < 0 %}minus{% endif %}">{% if r.difference > 0 %}+{% endif %}{{ r.difference }}</td>

@@ -47,7 +47,7 @@ SHIFTS_LEADER = SHIFTS_VIEW + [
 # Commandant: every shift, manages staff and absences.
 SHIFTS_COMMANDER = SHIFTS_LEADER + [
     "smeni.view_site_smeni", "smeni.add_otsustvo", "smeni.change_otsustvo", "smeni.delete_otsustvo",
-    "smeni.add_vraboten", "smeni.change_vraboten", "smeni.view_smena",
+    "smeni.add_vraboten", "smeni.change_vraboten", "smeni.view_smena", "smeni.view_licni_podatoci",
 ]
 SHIFTS_ADMIN = SHIFTS_COMMANDER + [
     "smeni.change_smena", "smeni.add_praznik", "smeni.change_praznik", "smeni.delete_praznik",

@@ -142,10 +142,16 @@ def shift_stats(plan, anchor=None):
 LEAVE_FIELD = {"GO": "vacation", "B": "sick", "PO": "paid"}
 
 
-def employee_month(employee, plan, absences, holidays, anchor=None):
+CHANGE_PHASE = {"D": DAY, "N": NIGHT, "OFF": None}
+PHASE_NAME = {DAY: "денска", NIGHT: "ноќна", None: "слободен"}
+
+
+def employee_month(employee, plan, absences, holidays, anchor=None, changes=None):
     """Hours of one employee for a month, exactly as the commander's app computes them (component `dw`, `D`).
-    absences: Otsustvo list of this employee."""
+    absences: Otsustvo list of this employee. changes: {date: "D" | "N" | "OFF"}, days set by hand in the hours
+    table (IzmenaDen) that replace the schedule; without them the result is the app's."""
     row = EmployeeMonth(employee)
+    changes = changes or {}
 
     def absence_on(d):
         return next((a for a in absences if a.od <= d <= a.do), None)
@@ -168,6 +174,11 @@ def employee_month(employee, plan, absences, holidays, anchor=None):
                                   f"{absence.get_vid_display()} · не се брои (викенд)"))
             continue
         phase = p.phase_of(employee.smena_id)
+        planned = phase if phase in (DAY, NIGHT) else None
+        changed = d in changes
+        if changed:
+            phase = CHANGE_PHASE[changes[d]]
+        mark = f" · изменето (по распоред: {PHASE_NAME[planned]})" if changed else ""
         if phase in (DAY, NIGHT):
             hours, night = SHIFT_HOURS[phase]
             row.worked += hours
@@ -176,16 +187,16 @@ def employee_month(employee, plan, absences, holidays, anchor=None):
                 row.sunday += hours
             if hol is not None:
                 row.holiday += hours
-            title = ("Денска 07–19" if phase == DAY else "Ноќна 19–07") + (f" · {hol.naziv}" if hol else "")
-            row.cells.append((PHASE_CODE[phase], "c-day" if phase == DAY else "c-night", title))
+            title = ("Денска 07–19" if phase == DAY else "Ноќна 19–07") + (f" · {hol.naziv}" if hol else "") + mark
+            row.cells.append((PHASE_CODE[phase], ("c-day" if phase == DAY else "c-night") + (" c-edit" if changed else ""), title))
         else:
-            row.cells.append(("·", "c-off", "Слободен" + (f" · {hol.naziv}" if hol else "")))
+            row.cells.append(("·", "c-off" + (" c-edit" if changed else ""), "Слободен" + (f" · {hol.naziv}" if hol else "") + mark))
     return row
 
 
 def month_report(year, month, smena=None, anchor=None):
     """Monthly matrix for one shift (or all): rows per employee plus totals."""
-    from .models import Otsustvo, Postavki, Vraboten
+    from .models import IzmenaDen, Otsustvo, Postavki, Vraboten
 
     anchor = anchor or Postavki.current().anchor
     plan = month_plan(year, month, anchor)
@@ -197,7 +208,10 @@ def month_report(year, month, smena=None, anchor=None):
     absences = {}
     for a in Otsustvo.objects.filter(od__lte=last, do__gte=first, vraboten__in=employees):
         absences.setdefault(a.vraboten_id, []).append(a)
-    rows = [employee_month(e, plan, absences.get(e.pk, []), holidays, anchor) for e in employees]
+    changes = {}
+    for c in IzmenaDen.objects.filter(datum__range=(first, last), vraboten__in=employees):
+        changes.setdefault(c.vraboten_id, {})[c.datum] = c.vid
+    rows = [employee_month(e, plan, absences.get(e.pk, []), holidays, anchor, changes.get(e.pk)) for e in employees]
     keys = ["worked", "day", "night", "sunday", "holiday", "vacation", "sick", "paid", "total", "norm", "difference"]
     totals = {k: sum(getattr(r, k) for r in rows) for k in keys}
     return {"plan": plan, "rows": rows, "totals": totals, "holidays": holidays, "stats": shift_stats(plan, anchor),

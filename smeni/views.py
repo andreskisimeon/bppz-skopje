@@ -8,6 +8,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -16,7 +17,7 @@ from audit.models import AuditEntry
 from core.excel import as_text
 from core.pdf import render_pdf
 
-from . import raspored
+from . import days, raspored
 from .forms import OtsustvoForm, VrabotenForm
 from .models import Otsustvo, Postavki, Smena, Vraboten, can_see_sick_note, visible_shifts
 
@@ -98,10 +99,44 @@ def _report_context(request):
     }
 
 
+def can_edit_days(user):
+    """Changing days in the hours table: the people who manage absences (Командант, administrators)."""
+    return all(user.has_perm(f"smeni.{p}_otsustvo") for p in ("add", "change", "delete"))
+
+
 @login_required
 @permission_required("smeni.view_casovi", raise_exception=True)
 def casovi(request):
-    return render(request, "smeni/casovi.html", _report_context(request))
+    ctx = _report_context(request)
+    ctx["can_edit"] = can_edit_days(request.user)
+    ctx["day_choices"] = days.CHOICES
+    return render(request, "smeni/casovi.html", ctx)
+
+
+@login_required
+@permission_required("smeni.view_casovi", raise_exception=True)
+@require_POST
+def casovi_den(request):
+    """One day of one employee set from the hours table; back to the same month and shift."""
+    if not can_edit_days(request.user):
+        raise PermissionDenied
+    try:
+        pk = int(request.POST.get("vraboten", ""))
+    except ValueError:
+        raise PermissionDenied
+    v = get_object_or_404(Vraboten, pk=pk, smena_id__in=_allowed(request))
+    try:
+        d = date.fromisoformat(request.POST.get("datum", ""))
+        days.set_day(v, d, request.POST.get("vrednost", ""), request.user)
+    except ValueError:
+        messages.error(request, "Денот не е променет: непознат датум или вредност.")
+    else:
+        label = next(t for k, _, t in days.CHOICES if k == request.POST["vrednost"])
+        messages.success(request, f"{v.polno_ime}, {d:%d.%m.%Y}: {label}.")
+    back = request.POST.get("next", "")
+    if not back.startswith(reverse("smeni:casovi")):
+        back = reverse("smeni:casovi")
+    return redirect(f"{back}#v{v.pk}")
 
 
 @login_required

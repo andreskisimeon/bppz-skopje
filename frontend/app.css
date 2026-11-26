@@ -223,7 +223,22 @@
   .person summary::-webkit-details-marker { display: none; }
   .person[open] summary { @apply bg-slate-50; }
   .person-days { @apply grid grid-cols-7 gap-1 text-center text-xs; }
-  .person-days span { @apply flex flex-col rounded border border-slate-200 py-1 font-semibold; }
+  .person-days span, .person-days button { @apply flex flex-col rounded border border-slate-200 py-1 font-semibold; }
+  .person-days .c-edit { box-shadow: inset 0 0 0 1.5px #7a1e24; }
+
+  /* Hours table, editable: each day is a button that opens the day menu. */
+  .cell-btn { display: block; width: 100%; min-height: 1.25rem; font: inherit; color: inherit; cursor: pointer; border-radius: 2px; }
+  .cell-btn:hover { box-shadow: inset 0 0 0 1.5px rgb(var(--slate-500)); }
+  .day-menu { @apply absolute z-50 w-72 rounded-md border border-rule bg-surface p-3 shadow-lg; }
+  .day-menu-title { @apply mb-2 font-cond text-base font-semibold text-ink; }
+  .day-menu-group { @apply mb-1 mt-2 text-xs text-slate-500; }
+  .day-menu-opts { @apply grid gap-1; }
+  .day-opt { @apply flex items-center gap-2 rounded px-2 py-1.5 text-left text-sm text-ink hover:bg-slate-100; }
+  .day-opt[aria-current="true"] { @apply bg-slate-100 font-semibold; }
+  .day-code { @apply inline-flex h-6 w-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 text-xs font-semibold; }
+  .day-menu-note { @apply mt-3 border-t border-slate-100 pt-2 text-xs text-slate-500; }
+  .edit-mark { @apply relative inline-block h-3 w-5 rounded-sm align-middle ring-1 ring-inset ring-slate-200;
+    background: linear-gradient(225deg, #7a1e24 0 30%, transparent 30%); }
   .person-days b { @apply text-[10px] font-normal text-slate-500; }
   .person-days .c-day { @apply bg-amber-50 text-amber-900; }
   .person-days .c-night { @apply bg-indigo-50 text-indigo-900; }

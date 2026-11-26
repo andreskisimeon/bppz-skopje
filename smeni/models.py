@@ -107,6 +107,8 @@ class Vraboten(models.Model):
         verbose_name = "вработен"
         verbose_name_plural = "вработени"
         ordering = ["smena", "redosled", "prezime", "ime"]
+        # Community and religion are special-category personal data: listed only for those with this permission.
+        permissions = [("view_licni_podatoci", "Ги гледа заедницата и вероисповедта на вработените")]
 
     def __str__(self):
         return f"{self.ime} {self.prezime} ({self.sluzben_broj})"
@@ -204,3 +206,30 @@ class Otsustvo(models.Model):
     @property
     def kratko(self):
         return self.KRATKO[self.vid]
+
+
+class IzmenaDen(models.Model):
+    """What an employee worked on one day when it differs from the schedule (a swap, an extra shift, a day off).
+    Leave on a day is an Otsustvo instead, so a day has either a change here or an absence, never both."""
+
+    class Vid(models.TextChoices):
+        DENSKA = "D", "Денска 07–19"
+        NOKNA = "N", "Ноќна 19–07"
+        SLOBODEN = "OFF", "Слободен"
+
+    vraboten = models.ForeignKey(Vraboten, verbose_name="вработен", on_delete=models.CASCADE, related_name="izmeni")
+    datum = models.DateField("датум")
+    vid = models.CharField("смена тој ден", max_length=3, choices=Vid.choices)
+    created_at = models.DateTimeField("внесено на", auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name="внесено од", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "измена на ден"
+        verbose_name_plural = "измени на денови"
+        ordering = ["datum"]
+        constraints = [models.UniqueConstraint(fields=["vraboten", "datum"], name="izmena_eden_den")]
+
+    def __str__(self):
+        return f"{self.vraboten.polno_ime} {self.datum:%d.%m.%Y}: {self.get_vid_display()}"

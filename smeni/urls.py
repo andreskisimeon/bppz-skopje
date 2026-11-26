@@ -7,6 +7,7 @@ app_name = "smeni"
 urlpatterns = [
     path("", views.pregled, name="pregled"),
     path("casovi/", views.casovi, name="casovi"),
+    path("casovi/den/", views.casovi_den, name="casovi_den"),
     path("casovi/pecati/", views.casovi_pecati, name="casovi_pecati"),
     path("casovi/pdf/", views.casovi_pdf, name="casovi_pdf"),
     path("casovi/excel/", views.casovi_excel, name="casovi_excel"),

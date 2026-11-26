@@ -11,5 +11,5 @@ class SmeniConfig(AppConfig):
 
         from . import models
 
-        for m in (models.Smena, models.Postavki, models.Vraboten, models.Praznik, models.Otsustvo):
+        for m in (models.Smena, models.Postavki, models.Vraboten, models.Praznik, models.Otsustvo, models.IzmenaDen):
             track(m)

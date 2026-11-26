@@ -15,14 +15,14 @@
 </form>
 <div class="table-wrap">
 <table class="table">
-  <thead><tr><th class="w-32">Службен број</th><th>Презиме и име</th><th class="w-24">Смена</th><th class="hidden md:table-cell">Работно место</th><th class="hidden xl:table-cell">Станица</th>{% if perms.smeni.change_vraboten %}<th class="act"></th>{% endif %}</tr></thead>
+  <thead><tr><th class="w-32">Службен број</th><th>Презиме и име</th><th class="w-24">Смена</th><th class="hidden md:table-cell">Работно место</th>{% if perms.smeni.view_licni_podatoci %}<th class="hidden lg:table-cell">Заедница</th><th class="hidden lg:table-cell">Вероисповед</th>{% endif %}{% if perms.smeni.change_vraboten %}<th class="act"></th>{% endif %}</tr></thead>
   <tbody>
   {% for v in page %}
     <tr class="{% if not v.aktiven %}text-slate-400{% endif %}"><td class="whitespace-nowrap text-slate-600">{{ v.sluzben_broj }}</td><td class="whitespace-nowrap font-medium">{{ v.prezime }} {{ v.ime }}{% if not v.aktiven %} <span class="pill pill-muted">неактивен</span>{% endif %}</td>
       <td><span class="shift s{{ v.smena_id }}">{{ v.smena_id }}</span></td>
-      <td class="hidden md:table-cell">{{ v.rabotno_mesto }}</td><td class="hidden whitespace-nowrap text-slate-600 xl:table-cell">{{ v.stanica }}</td>
+      <td class="hidden md:table-cell">{{ v.rabotno_mesto }}</td>{% if perms.smeni.view_licni_podatoci %}<td class="hidden whitespace-nowrap text-slate-600 lg:table-cell">{{ v.get_nacionalnost_display }}</td><td class="hidden whitespace-nowrap text-slate-600 lg:table-cell">{{ v.get_veroispoved_display }}</td>{% endif %}
       {% if perms.smeni.change_vraboten %}<td class="act"><a class="link text-sm" href="{% url 'smeni:vraboten_uredi' v.pk %}">Уреди</a></td>{% endif %}</tr>
-  {% empty %}<tr><td colspan="6" class="py-8 text-center text-slate-500">Нема вработени за избраното.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="8" class="py-8 text-center text-slate-500">Нема вработени за избраното.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

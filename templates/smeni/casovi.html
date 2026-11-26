@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load icons %}
+{% load icons static p1_print %}
 {% block title %}Часови · {{ smena }} · {{ ORG_NAME }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -38,7 +38,7 @@
         </summary>
         <div class="px-4 pb-4">
           <div class="person-days">
-            {% for c in r.cells %}<span class="{{ c.1 }}" title="{{ forloop.counter }}. {{ c.2 }}"><b>{{ forloop.counter }}</b>{{ c.0 }}</span>{% endfor %}
+            {% for c in r.cells %}{% with d=days|index:forloop.counter0 %}{% if can_edit %}<button type="button" class="{{ c.1 }}" title="{{ forloop.counter }}. {{ c.2 }}" data-day-v="{{ r.employee.pk }}" data-day-d="{{ d.p.date|date:'Y-m-d' }}" data-day-label="{{ r.employee.prezime }} {{ r.employee.ime }}, {{ d.p.date|date:'d.m.Y' }}"><b>{{ forloop.counter }}</b>{{ c.0 }}</button>{% else %}<span class="{{ c.1 }}" title="{{ forloop.counter }}. {{ c.2 }}"><b>{{ forloop.counter }}</b>{{ c.0 }}</span>{% endif %}{% endwith %}{% endfor %}
           </div>
           <dl class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums">
             <dt class="text-slate-600">Одработени</dt><dd class="text-right">{{ r.worked }}</dd>
@@ -61,6 +61,7 @@
     <span><span class="code">ГО</span>годишен одмор</span>
     <span><span class="code">Б</span>боледување</span>
     <span><span class="code">ПО</span>платено отсуство</span>
+    <span><span class="edit-mark"></span>изменето рачно (различно од распоредот)</span>
     <span><span class="inline-block h-3 w-5 rounded-sm bg-[#fbf0d3] align-middle ring-1 ring-inset ring-gold-400"></span> државен празник</span>
     <span><span class="inline-block h-3 w-5 rounded-sm align-middle shadow-[inset_0_-3px_0_#ecc25a] ring-1 ring-inset ring-slate-200"></span> празник само за дел од вработените</span>
   </div>
@@ -68,4 +69,19 @@
   <p class="text-sm text-slate-600"><b>Норма</b>: работните денови во месецот (пон–пет, без државните празници) × 8 ч, исто за сите, како во апликацијата на командантот. <b>±</b>: вкупно (одработени + отсуство) минус нормата; <span class="font-semibold text-garnet-700">+</span> се прекувремени часови, <span class="font-semibold text-sky-800">−</span> недостасуваат.</p>
 </div>
 {% if perms.smeni.add_otsustvo %}<p class="mt-3"><a class="btn-secondary" href="{% url 'smeni:otsustvo_novo' %}">{% icon "plus" %}Внеси отсуство</a></p>{% endif %}
+
+{% if can_edit %}
+<div class="day-menu" id="day-menu" hidden role="dialog" aria-modal="false" aria-labelledby="day-menu-title">
+  <form method="post" action="{% url 'smeni:casovi_den' %}">{% csrf_token %}
+    <input type="hidden" name="vraboten"><input type="hidden" name="datum"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <p class="day-menu-title" id="day-menu-title"></p>
+    <p class="day-menu-group">Смена тој ден</p>
+    <div class="day-menu-opts">{% for key, code, label in day_choices|slice:":3" %}<button name="vrednost" value="{{ key }}" class="day-opt" data-opt="{{ key }}"><span class="day-code">{{ code }}</span>{{ label }}</button>{% endfor %}</div>
+    <p class="day-menu-group">Отсуство</p>
+    <div class="day-menu-opts">{% for key, code, label in day_choices|slice:"3:" %}<button name="vrednost" value="{{ key }}" class="day-opt" data-opt="{{ key }}"><span class="day-code">{{ code }}</span>{{ label }}</button>{% endfor %}</div>
+    <p class="day-menu-note">Отсуството се зачувува и во „Отсуства“. Смена иста со распоредот ја брише измената.</p>
+  </form>
+</div>
+<script src="{% static 'js/casovi.js' %}" defer></script>
+{% endif %}
 {% endblock %}

@@ -81,7 +81,7 @@ class CompletenessTests(Base):
         page = self.client.get("/p1/?nepotpolni=1")
         self.assertEqual([s.reden_broj for s in page.context["page"]], [2])
         self.assertContains(page, "недостасува 6")
-        self.assertContains(self.client.get("/p1/"), "✓")
+        self.assertContains(self.client.get("/p1/"), "пополнет")
 
     def test_sheet_page_lists_what_is_missing(self):
         s = Pozar.objects.create(godina=2026, reden_broj=2)

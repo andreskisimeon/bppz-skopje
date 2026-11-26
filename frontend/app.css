@@ -106,7 +106,7 @@
   .choice:has(input:checked) { @apply border-garnet-600 bg-garnet-50 text-garnet-900; }
   .choice:has(input:focus-visible) { @apply ring-2 ring-gold-500; }
   .choice:has(input:disabled) { @apply cursor-default; }
-  .code { @apply inline-flex min-w-[2.1rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-1 py-0.5 font-cond text-sm font-semibold text-slate-600; }
+  .code { @apply inline-flex min-w-[2.25rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-1 py-0.5 font-cond text-sm font-semibold text-slate-600; }
   .choice:has(input:checked) .code { @apply border-garnet-600 bg-garnet-700 text-white; }
   /* "not filled in" is the empty state, not an answer: it stays neutral even when selected */
   .choice-none { @apply text-slate-500; }

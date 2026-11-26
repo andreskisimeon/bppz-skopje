@@ -4,8 +4,8 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <h1 class="page-title">Добредојдовте, {{ user.first_name|default:user.username }}</h1>
-    <p class="page-sub">{{ roles|join:", "|default:"Немате доделена улога. Јавете се на администраторот." }}</p>
+    <h1 class="page-title">Преглед за {% now "Y" %}</h1>
+    {% with name=user.get_full_name|default:user.username %}<p class="page-sub">{% if roles %}{% if name not in roles %}{{ name }}, {% endif %}{{ roles|join:", " }}{% else %}{{ name }}. Немате доделена улога: јавете се на администраторот{% endif %}</p>{% endwith %}
   </div>
   {% if summaries %}<div class="actions">
     {% for s in summaries %}{% if s.can_add %}<a class="btn" href="{% url s.app|add:':nov' %}">{% icon "plus" %}Нов лист {{ s.label }}</a>{% endif %}{% endfor %}
@@ -49,18 +49,18 @@
   {% if perms.smeni.view_raspored %}
   <a href="{% url 'smeni:pregled' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "shifts" "h-5 w-5" %}</span>
-    <span><span class="block font-cond text-lg font-semibold">Распоред на смени</span><span class="block text-sm text-slate-600">Кој дежура сега, месечен распоред, отсуства и пресметка на часови по смена.</span></span>
+    <span><span class="block font-cond text-lg font-semibold">Распоред на смени</span><span class="block text-sm text-slate-600">Кој дежура сега, месечен распоред, отсуства и пресметка на часови по смена</span></span>
   </a>
   {% endif %}
   {% if perms.statistika.view_statistika %}
   <a href="{% url 'statistika:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "stat" "h-5 w-5" %}</span>
-    <span><span class="block font-cond text-lg font-semibold">Статистика</span><span class="block text-sm text-slate-600">19 прегледи како во Access, по година, со преглед во Excel.</span></span>
+    <span><span class="block font-cond text-lg font-semibold">Статистика</span><span class="block text-sm text-slate-600">19 прегледи како во Access, по година, со преглед во Excel</span></span>
   </a>
   {% endif %}
   <a href="{% url 'codebooks:index' %}" class="sheet flex items-start gap-4 p-5 hover:border-slate-400">
     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-700">{% icon "codes" "h-5 w-5" %}</span>
-    <span><span class="block font-cond text-lg font-semibold">Шифри</span><span class="block text-sm text-slate-600">43 листи на шифри од листовите П-1 и П-2, истите како во Access.</span></span>
+    <span><span class="block font-cond text-lg font-semibold">Шифри</span><span class="block text-sm text-slate-600">43 листи на шифри од листовите П-1 и П-2, истите како во Access</span></span>
   </a>
 </div>
 {% endblock %}

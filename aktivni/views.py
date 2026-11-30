@@ -1,11 +1,13 @@
 from datetime import datetime
+from pathlib import Path
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
 from django.db.models import F
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse
+from django.conf import settings
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -89,6 +91,7 @@ def _form(request, fire):
         form = AktivenPozarForm(instance=fire, initial=initial)
     centre = (float(fire.lat), float(fire.lng)) if fire.pk else SKOPJE
     return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES,
+                                                  "address_lookup": settings.ADDRESS_LOOKUP,
                                                   "duty": on_duty(fire.prijaven if fire.pk else timezone.now())})
 
 
@@ -97,6 +100,8 @@ def adresa(request):
     """Address of the point the form's pin is on (the form fills it in)."""
     if not (request.user.has_perm("aktivni.add_aktivenpozar") or request.user.has_perm("aktivni.change_aktivenpozar")):
         raise PermissionDenied
+    if not settings.ADDRESS_LOOKUP:
+        raise Http404("Address lookup is off.")
     try:
         lat, lng = float(request.GET["lat"]), float(request.GET["lng"])
     except (KeyError, ValueError):
@@ -169,3 +174,38 @@ def izbrisi(request, pk):
     fire.delete()
     messages.success(request, f"Избришано: {text}")
     return redirect("aktivni:karta")
+
+
+# ------------------------------------------------------------------ the map of Skopje, served from this PC
+
+MAP_FILE = Path(__file__).resolve().parent / "map" / "skopje.pmtiles"
+_map = {}
+
+
+def _map_reader():
+    """The map file (deploy/fetch_map.py), opened once per worker; None when it is not there."""
+    if "reader" not in _map:
+        from pmtiles.reader import MmapSource, Reader
+
+        try:
+            f = open(MAP_FILE, "rb")
+        except FileNotFoundError:
+            _map["reader"] = None
+        else:
+            _map["reader"] = Reader(MmapSource(f))  # the file stays open for the life of the worker
+    return _map["reader"]
+
+
+@login_required
+@permission_required("aktivni.view_aktivenpozar", raise_exception=True)
+def tile(request, z, x, y):
+    """One vector tile of the map (gzip, as stored). No tile there (outside Skopje, beyond zoom 15): 204."""
+    reader = _map_reader()
+    data = reader.get(z, x, y) if reader is not None and z <= 15 else None
+    if not data:
+        return HttpResponse(status=204)
+    response = HttpResponse(data, content_type="application/x-protobuf")
+    if data[:2] == b"\x1f\x8b":
+        response["Content-Encoding"] = "gzip"
+    response["Cache-Control"] = "private, max-age=604800"
+    return response

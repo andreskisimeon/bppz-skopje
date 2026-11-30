@@ -20,7 +20,7 @@
     <div id="fire-list" aria-live="polite">{% include "aktivni/_lista.html" %}</div>
   </section>
   <div class="fire-map-box">
-    <div id="fire-map" class="fire-map fire-map-full" data-mode="view" data-feed="{% url 'aktivni:podatoci' %}" role="region" aria-label="Карта на Скопје со активните пожари"></div>
+    <div id="fire-map" class="fire-map fire-map-full" data-mode="view" data-tiles="{% url 'aktivni:karta' %}karta/{z}/{x}/{y}.mvt" data-feed="{% url 'aktivni:podatoci' %}" role="region" aria-label="Карта на Скопје со активните пожари"></div>
     <p class="fire-legend" aria-label="Легенда">
       <span class="fire-aktiven"><span class="fire-dot"></span>Активен</span>
       <span class="fire-lokaliziran"><span class="fire-dot"></span>Локализиран</span>

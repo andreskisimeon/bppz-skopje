@@ -205,6 +205,8 @@ X_FRAME_OPTIONS = "DENY"
 # Plain HTTP on the brigade's local network only (http://192.168.x.x), chosen 30.11.2026: everything above
 # stays; only the HTTPS-only parts are off. Never with an address reachable from the internet.
 PLAIN_HTTP_LAN = env_bool("DJANGO_PLAIN_HTTP_LAN")
+# Address from the map pin through OpenStreetMap's Nominatim (internet). Off: everything stays on this server.
+ADDRESS_LOOKUP = env_bool("MAP_ADDRESS_LOOKUP")
 if PLAIN_HTTP_LAN and os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     raise ImproperlyConfigured("DJANGO_PLAIN_HTTP_LAN is for a local network only, not for a site on the internet.")
 

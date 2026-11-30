@@ -44,7 +44,7 @@
       <dt>Внесил</dt><dd>{% if fire.created_by %}{{ fire.created_by.get_full_name|default:fire.created_by.username }}, {% endif %}{{ fire.created_at|date:"d.m.Y H:i" }}</dd>
     </dl>
   </section>
-  <div id="fire-map" class="fire-map fire-map-small" data-mode="one" data-zoom="15" role="region" aria-label="Место на пожарот на картата"></div>
+  <div id="fire-map" class="fire-map fire-map-small" data-mode="one" data-tiles="{% url 'aktivni:karta' %}karta/{z}/{x}/{y}.mvt" data-zoom="15" role="region" aria-label="Место на пожарот на картата"></div>
 </div>
 
 {% if perms.aktivni.delete_aktivenpozar %}

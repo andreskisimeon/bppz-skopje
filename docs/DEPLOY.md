@@ -97,8 +97,8 @@ Optional extra gate before the login page: Cloudflare Access or a VPN (PLAN.md).
 
 ## C. Local network only, plain address (http://192.168.x.x, no HTTPS)
 
-Chosen 30.11.2026: the system runs on one PC in the brigade and is opened only inside the building, at a fixed
-local address. Tested PC: Intel i3-7100, 8 GB RAM, 1000 GB disk (uses about 0.6 GB RAM; a PDF takes about 3 s).
+Chosen 30.11.2026: the whole system runs on one PC in the brigade (no Render, no Neon, no outside service) and is
+opened only inside the building, at a fixed local address. Internet is needed only once, to install. Tested PC: Intel i3-7100, 8 GB RAM, 1000 GB disk (uses about 0.6 GB RAM; a PDF takes about 3 s).
 
 1. Ubuntu Server 24.04 LTS and Docker on the PC. Give it a fixed address on the network, e.g. `192.168.1.50`
    (in the router: a DHCP reservation, or a static address on the PC).
@@ -121,8 +121,11 @@ What this means:
   only: no port forwarding on the router, no public address. Everything else (roles, lockout after wrong
   passwords, the activity log, backups) works the same.
 - The settings refuse `DJANGO_PLAIN_HTTP_LAN` on Render, so the internet demo cannot be switched to plain HTTP.
-- With internet access on the PC, the map tiles and the address from the pin (Активни пожари) work as online.
-  Without internet the map is blank and the address is typed by hand; everything else works.
+- The map of Skopje (Активни пожари) is stored in the project (`aktivni/map/skopje.pmtiles`, OpenStreetMap data)
+  and served by the PC itself: it works without internet. Refresh it now and then (e.g. once a year, with
+  internet): `docker compose exec web python deploy/fetch_map.py`, then `docker compose restart web`.
+- The address from the map pin used an outside service (OpenStreetMap Nominatim), so it is off: the address is
+  typed, the municipality is still suggested from the pin. `MAP_ADDRESS_LOOKUP=1` turns it back on (needs internet).
 - Backups (below) are just as necessary: to a second disk or a USB drive, not only to the same disk. A small UPS
   protects the database from power cuts.
 - `manage.py check --deploy` warns about the cookies not being HTTPS-only: expected in this mode.

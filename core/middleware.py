@@ -1,7 +1,7 @@
 CSP = "; ".join(
     [
         "default-src 'self'",
-        "img-src 'self' data: https://tile.openstreetmap.org",  # map tiles on the active-fires page
+        "img-src 'self' data: blob:",  # the map draws its pieces in the browser
         "style-src 'self' 'unsafe-inline'",  # Django admin uses style attributes
         "script-src 'self'",
         "form-action 'self'",

@@ -7,6 +7,7 @@ app_name = "aktivni"
 urlpatterns = [
     path("", views.karta, name="karta"),
     path("podatoci/", views.podatoci, name="podatoci"),
+    path("karta/<int:z>/<int:x>/<int:y>.mvt", views.tile, name="tile"),
     path("istorija/", views.istorija, name="istorija"),
     path("nov/", views.nov, name="nov"),
     path("adresa/", views.adresa, name="adresa"),

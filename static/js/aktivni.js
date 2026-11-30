@@ -10,13 +10,22 @@
   // The map's box changes size when the side menu is collapsed or expanded, or the window resizes: redraw then,
   // or the new area stays empty.
   if (window.ResizeObserver) new ResizeObserver(function () { map.invalidateSize(); }).observe(el);
-  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    // OpenStreetMap refuses tiles without a Referer ("Access blocked"); the site sends none elsewhere, so the
-    // tiles alone send the site's origin (domain only, never the page path).
-    referrerPolicy: "strict-origin-when-cross-origin",
-    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  map.setMaxZoom(18);
+  // The map of Skopje comes from this server (deploy/fetch_map.py), no internet needed. Light or dark like the site.
+  var base = null;
+  var drawBase = function () {
+    if (!window.protomapsL) return;
+    if (base) map.removeLayer(base);
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    base = protomapsL.leafletLayer({
+      url: el.getAttribute("data-tiles"), maxDataZoom: 15, flavor: dark ? "dark" : "light", lang: "mk",
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Protomaps'
+    }).addTo(map);
+    base.bringToBack();
+  };
+  drawBase();
+  new MutationObserver(drawBase).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   function pin(status) {
     return L.divIcon({ className: "fire-pin-box", html: '<span class="fire-pin fire-pin-' + status + '"></span>',
@@ -84,6 +93,7 @@
       }
     };
     var lookup = function (ll) {
+      if (!geocodeUrl) return;  // address lookup off (no outside service): the address is typed
       window.clearTimeout(timer);
       timer = window.setTimeout(function () {
         var n = ++asked;

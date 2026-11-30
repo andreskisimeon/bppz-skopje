@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -64,8 +64,8 @@ class AccessTests(FireBase):
         self.assertEqual(self.client.get(reverse("aktivni:karta")).status_code, 403)
         self.assertNotContains(self.client.get(reverse("core:home")), "Активни пожари")
 
-    def test_map_tiles_allowed_by_csp(self):
-        self.assertIn("https://tile.openstreetmap.org", CSP)
+    def test_nothing_loaded_from_outside(self):
+        self.assertNotIn("http", CSP)  # the map comes from this server
 
 
 class FormTests(FireBase):
@@ -188,6 +188,7 @@ NOMINATIM_STREET = {"name": "", "address": {"road": "Улица Македони
 NOMINATIM_FIELD = {"name": "", "address": {"village": "Чучер", "municipality": "Општина Чучер-Сандево"}}
 
 
+@override_settings(ADDRESS_LOOKUP=True)
 class AddressLookupTests(FireBase):
     def setUp(self):
         from django.core.cache import cache
@@ -280,3 +281,23 @@ class SquadOnDutyTests(FireBase):
         self.assertEqual(self.client.get(reverse("aktivni:dezurna"), {"vreme": "утре"}).status_code, 400)
         login_fully(self.client, self.reader)
         self.assertEqual(self.client.get(reverse("aktivni:dezurna"), {"vreme": "01.01.2027 10:00"}).status_code, 403)
+
+
+class OfflineMapTests(FireBase):
+    def test_tiles_from_this_server(self):
+        from aktivni.views import MAP_FILE
+
+        login_fully(self.client, self.reader)
+        if not MAP_FILE.exists():
+            self.skipTest("map file not downloaded (deploy/fetch_map.py)")
+        r = self.client.get(reverse("aktivni:tile", args=[12, 2291, 1520]))  # central Skopje
+        self.assertEqual((r.status_code, r["Content-Type"]), (200, "application/x-protobuf"))
+        self.assertGreater(len(r.content), 1000)
+        self.assertEqual(self.client.get(reverse("aktivni:tile", args=[12, 100, 100])).status_code, 204)  # not Skopje
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("aktivni:tile", args=[12, 2291, 1520])).status_code, 302)
+
+    def test_address_lookup_off_by_default(self):
+        login_fully(self.client, self.leader)
+        self.assertEqual(self.client.get(reverse("aktivni:adresa"), {"lat": "41.99", "lng": "21.43"}).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("aktivni:nov")), "data-geocode")

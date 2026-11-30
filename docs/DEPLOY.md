@@ -95,6 +95,40 @@ If the proxy passes the public host in `X-Forwarded-Host` instead of `Host`, set
 
 Optional extra gate before the login page: Cloudflare Access or a VPN (PLAN.md).
 
+## C. Local network only, plain address (http://192.168.x.x, no HTTPS)
+
+Chosen 30.11.2026: the system runs on one PC in the brigade and is opened only inside the building, at a fixed
+local address. Tested PC: Intel i3-7100, 8 GB RAM, 1000 GB disk (uses about 0.6 GB RAM; a PDF takes about 3 s).
+
+1. Ubuntu Server 24.04 LTS and Docker on the PC. Give it a fixed address on the network, e.g. `192.168.1.50`
+   (in the router: a DHCP reservation, or a static address on the PC).
+2. `git clone <repo> /opt/bppz && cd /opt/bppz`, then `cp .env.example .env` and set in `.env`:
+   leave `DJANGO_DEBUG` and `DEMO_MODE` unset; `DJANGO_SECRET_KEY` (50+ random characters), `POSTGRES_PASSWORD`, and
+
+   ```
+   DJANGO_PLAIN_HTTP_LAN=1
+   DJANGO_ALLOWED_HOSTS=192.168.1.50
+   DJANGO_CSRF_TRUSTED_ORIGINS=http://192.168.1.50
+   WEB_BIND=0.0.0.0
+   WEB_PORT=80
+   PROXY_COUNT=0
+   ```
+3. `docker compose up -d --build`, then create the first administrator (as in B).
+4. On every computer and phone: open `http://192.168.1.50`.
+
+What this means:
+- Without HTTPS, passwords and data cross the brigade's network unencrypted. Keep the PC on the internal network
+  only: no port forwarding on the router, no public address. Everything else (roles, lockout after wrong
+  passwords, the activity log, backups) works the same.
+- The settings refuse `DJANGO_PLAIN_HTTP_LAN` on Render, so the internet demo cannot be switched to plain HTTP.
+- With internet access on the PC, the map tiles and the address from the pin (Активни пожари) work as online.
+  Without internet the map is blank and the address is typed by hand; everything else works.
+- Backups (below) are just as necessary: to a second disk or a USB drive, not only to the same disk. A small UPS
+  protects the database from power cuts.
+- `manage.py check --deploy` warns about the cookies not being HTTPS-only: expected in this mode.
+- Moving to HTTPS later: remove `DJANGO_PLAIN_HTTP_LAN`, set the address with `https://` and put Caddy in front
+  (section B; `tls internal` gives a certificate for a local address).
+
 ### Backups (required before real data)
 
 `deploy/backup.sh` dumps the database and the scans, encrypts both with GPG and keeps 30 days.

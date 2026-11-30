@@ -202,7 +202,13 @@ SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 
-if not DEBUG:
+# Plain HTTP on the brigade's local network only (http://192.168.x.x), chosen 30.11.2026: everything above
+# stays; only the HTTPS-only parts are off. Never with an address reachable from the internet.
+PLAIN_HTTP_LAN = env_bool("DJANGO_PLAIN_HTTP_LAN")
+if PLAIN_HTTP_LAN and os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    raise ImproperlyConfigured("DJANGO_PLAIN_HTTP_LAN is for a local network only, not for a site on the internet.")
+
+if not DEBUG and not PLAIN_HTTP_LAN:
     SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", True)
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True

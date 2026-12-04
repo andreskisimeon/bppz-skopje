@@ -15,8 +15,8 @@ autoinstall:
   ssh:
     install-server: true
     allow-pw: true
-  # Ubuntu goes only on the NVMe disk. The 2 TB HDD is not touched here (it becomes the backup disk later,
-  # with "sudo bppz-backup-disk", which asks before it erases anything). No NVMe: the install stops.
+  # Ubuntu goes only on the NVMe disk. The two 1 TB HDDs are not touched here (they become the mirrored backup
+  # disk later, with "sudo bppz-backup-disk", which asks before it erases anything). No NVMe: the install stops.
   storage:
     layout:
       name: lvm
@@ -29,6 +29,7 @@ autoinstall:
     - gnupg
     - cron
     - parted
+    - mdadm
   late-commands:
     - mkdir -p /target/opt/bppz
     - tar -xzf /cdrom/bppz/bppz-skopje.tar.gz -C /target/opt/bppz

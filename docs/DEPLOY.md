@@ -97,7 +97,8 @@ Optional extra gate before the login page: Cloudflare Access or a VPN (PLAN.md).
 
 ## C. Local network only, plain address (http://192.168.x.x, no HTTPS)
 
-Easiest: the USB install kit does all of this by itself (Ubuntu on the NVMe, Docker, the project, secrets, the
+Backups on the brigade PC go to two 1 TB HDDs mirrored as RAID 1 (`sudo bppz-backup-disk`, which also checks
+the mirror every morning and warns at login when a disk fails). Easiest: the USB install kit does all of this by itself (Ubuntu on the NVMe, Docker, the project, secrets, the
 address); see `docs/USB_INSTALL.md` and `bash deploy/usb/build.sh`. The steps below are the same by hand.
 
 Chosen 30.11.2026: the whole system runs on one PC in the brigade (no Render, no Neon, no outside service) and is

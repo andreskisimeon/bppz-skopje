@@ -1,0 +1,22 @@
+#!/bin/bash
+# Check the backup mirror (RAID 1) and warn at login when a disk has failed (run daily by cron, or by hand).
+# Exit 0: mirror healthy (or no mirror); 1: a disk is missing or failed (the warning is on screen and in SSH).
+set -euo pipefail
+MOTD=/etc/motd
+ISSUE=/etc/issue
+MARK="!!! BPPZ"
+status=$(cat /proc/mdstat 2>/dev/null || true)
+# A healthy two-disk mirror shows [UU]; a missing or failed disk shows [U_] or [_U] or (F).
+if grep -qE '\[(U_|_U|__)\]|\(F\)' <<<"$status"; then
+  msg="$MARK: ЕДЕН ДИСК ОД ОГЛЕДАЛОТО ЗА РЕЗЕРВНИ КОПИИ НЕ РАБОТИ. Заменете го (docs/USB_INSTALL.md, дел 5). Состојба: cat /proc/mdstat"
+  for f in "$MOTD" "$ISSUE"; do
+    touch "$f"; grep -qF "$MARK" "$f" || printf '\n%s\n\n' "$msg" >> "$f"
+  done
+  logger -t bppz-raid-check "backup mirror degraded"
+  echo "$msg"
+  exit 1
+fi
+for f in "$MOTD" "$ISSUE"; do
+  [ -f "$f" ] && sed -i "/$MARK/d" "$f"
+done
+echo "Backup mirror OK."

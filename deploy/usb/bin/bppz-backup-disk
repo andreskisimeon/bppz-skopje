@@ -1,16 +1,23 @@
 #!/bin/bash
-# Make the 2 TB HDD the backup disk and switch on the nightly backup:  sudo bppz-backup-disk [/dev/sdX]
-# A disk already prepared (label BPPZ-BACKUP) is only mounted. Otherwise the disk is ERASED, after you type its
-# name to confirm. The backup passphrase is printed once: write it down, without it backups cannot be opened.
+# Make the backup disk and switch on the nightly backup:   sudo bppz-backup-disk [/dev/sdX [/dev/sdY]]
+# Two HDDs (the brigade PC: two 1 TB disks) become one mirror, RAID 1: the same backups on both, so one disk can
+# die without losing them. One HDD is used as it is. Disks are found by themselves, or given by name.
+# A backup disk already prepared (label BPPZ-BACKUP) is only mounted. Otherwise the disks are ERASED, after you
+# type their names to confirm. The backup passphrase is printed once: write it down, without it backups cannot
+# be opened.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
 MOUNT=/srv/backup
 PASS=/root/.bppz-backup-pass
 LABEL=BPPZ-BACKUP
+MD=/dev/md/bppz-backup
 
 mount_and_schedule() {
   mkdir -p "$MOUNT"
-  local uuid; uuid=$(blkid -s UUID -o value -L "$LABEL")
+  local dev uuid
+  dev=$(blkid -L "$LABEL")
+  uuid=$(blkid -s UUID -o value "$dev")
+  [ -n "$uuid" ] || { echo "No UUID on $dev"; exit 1; }
   grep -q "$uuid" /etc/fstab || echo "UUID=$uuid $MOUNT ext4 defaults,nofail 0 2" >> /etc/fstab
   mountpoint -q "$MOUNT" || mount "$MOUNT"
   if [ ! -s "$PASS" ]; then
@@ -24,9 +31,16 @@ mount_and_schedule() {
     echo
   fi
   cat > /etc/cron.d/bppz-backup <<EOF
-# Nightly encrypted backup of the BPPZ database and scans to the HDD (keeps 30 days).
+# Nightly encrypted backup of the BPPZ database and scans to the backup disk (keeps 30 days).
 15 2 * * * root BACKUP_DIR=$MOUNT BACKUP_PASSPHRASE_FILE=$PASS COMPOSE_DIR=/opt/bppz /opt/bppz/deploy/backup.sh >> /var/log/bppz-backup.log 2>&1
 EOF
+  if [ -e /proc/mdstat ] && grep -q '^md' /proc/mdstat; then
+    cat > /etc/cron.d/bppz-raid-check <<'EOF'
+# Every morning: warn at login (screen and SSH) when a disk of the backup mirror has failed.
+30 6 * * * root /usr/local/sbin/bppz-raid-check
+EOF
+    /usr/local/sbin/bppz-raid-check || true
+  fi
   echo "Nightly backup at 02:15 to $MOUNT is on. Running a first backup now..."
   BACKUP_DIR=$MOUNT BACKUP_PASSPHRASE_FILE=$PASS COMPOSE_DIR=/opt/bppz /opt/bppz/deploy/backup.sh
   # shellcheck disable=SC2012  # just showing the newest backup files
@@ -40,32 +54,60 @@ fi
 
 # The physical disk under / (through LVM and partitions): the NVMe on this PC.
 ROOT_DISK=/dev/$(lsblk -rnso NAME,TYPE "$(findmnt -no SOURCE /)" | awk '$2 == "disk" {print $1; exit}')
-DISK=${1:-}
-if [ -z "$DISK" ]; then
+if [ $# -gt 0 ]; then
+  DISKS=("$@")
+else
   # Spinning disks of at least 500 GB that are not the system disk and not on USB.
-  mapfile -t found < <(lsblk -dbno NAME,ROTA,SIZE,TRAN,TYPE |
+  mapfile -t DISKS < <(lsblk -dbno NAME,ROTA,SIZE,TRAN,TYPE |
     awk -v root="$ROOT_DISK" '$NF == "disk" && $2 == 1 && $3 >= 500e9 && $4 != "usb" && "/dev/" $1 != root {print "/dev/" $1}')
-  if [ "${#found[@]}" -ne 1 ]; then
-    echo "Could not pick the HDD by itself. Disks:"; lsblk -o NAME,SIZE,ROTA,TRAN,MODEL,MOUNTPOINTS
-    echo "Run again with the disk, e.g.: sudo bppz-backup-disk /dev/sda"; exit 2
-  fi
-  DISK=${found[0]}
 fi
-[ -b "$DISK" ] || { echo "No such disk: $DISK"; exit 2; }
-[ "$DISK" != "$ROOT_DISK" ] || { echo "$DISK is the system disk. Refusing."; exit 2; }
+if [ "${#DISKS[@]}" -lt 1 ] || [ "${#DISKS[@]}" -gt 2 ]; then
+  echo "Could not pick the backup disks by themselves. Disks:"; lsblk -o NAME,SIZE,ROTA,TRAN,MODEL,MOUNTPOINTS
+  echo "Run again with them, e.g.: sudo bppz-backup-disk /dev/sda /dev/sdb"; exit 2
+fi
+for d in "${DISKS[@]}"; do
+  [ -b "$d" ] || { echo "No such disk: $d"; exit 2; }
+  [ "$d" != "$ROOT_DISK" ] || { echo "$d is the system disk. Refusing."; exit 2; }
+done
+if [ "${#DISKS[@]}" = 2 ] && [ "${DISKS[0]}" = "${DISKS[1]}" ]; then echo "The same disk twice."; exit 2; fi
 
-echo "This disk will become the backup disk:"
-lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MODEL,MOUNTPOINTS "$DISK"
+names=$(for d in "${DISKS[@]}"; do basename "$d"; done | paste -sd ' ')
+if [ "${#DISKS[@]}" = 2 ]; then
+  echo "These two disks will become one mirrored backup disk (RAID 1, the size of the smaller one):"
+else
+  echo "This disk will become the backup disk:"
+fi
+lsblk -o NAME,SIZE,TYPE,FSTYPE,LABEL,MODEL,MOUNTPOINTS "${DISKS[@]}"
 echo
-echo "EVERYTHING ON $DISK WILL BE ERASED."
-read -r -p "Type the disk name ($(basename "$DISK")) to erase it, anything else to stop: " answer
-[ "$answer" = "$(basename "$DISK")" ] || { echo "Stopped. Nothing was changed."; exit 1; }
+echo "EVERYTHING ON $names WILL BE ERASED."
+read -r -p "Type the disk names exactly ($names) to erase them, anything else to stop: " answer
+[ "$answer" = "$names" ] || { echo "Stopped. Nothing was changed."; exit 1; }
 
-umount "${DISK}"* 2>/dev/null || true
-wipefs -a "$DISK"
-parted -s "$DISK" mklabel gpt mkpart backup ext4 0% 100%
-udevadm settle
-PART=$(lsblk -lnpo NAME,TYPE "$DISK" | awk '$2 == "part" {print $1; exit}')
-mkfs.ext4 -F -L "$LABEL" "$PART"
+parts=()
+for d in "${DISKS[@]}"; do
+  for p in $(lsblk -lnpo NAME "$d"); do umount "$p" 2>/dev/null || true; done
+  mdadm --zero-superblock --force "$d" 2>/dev/null || true
+  wipefs -a "$d"
+  parted -s "$d" mklabel gpt mkpart backup ext4 0% 100%
+  [ "${#DISKS[@]}" = 2 ] && parted -s "$d" set 1 raid on
+  udevadm settle
+  parts+=("$(lsblk -lnpo NAME,TYPE "$d" | awk '$2 == "part" {print $1; exit}')")
+done
+
+if [ "${#DISKS[@]}" = 2 ]; then
+  for p in "${parts[@]}"; do wipefs -a "$p"; mdadm --zero-superblock --force "$p" 2>/dev/null || true; done
+  mdadm --create "$MD" --level=1 --raid-devices=2 --metadata=1.2 --homehost=any --run "${parts[@]}"
+  # Assemble the mirror at every start, before the backup disk is mounted.
+  mkdir -p /etc/mdadm
+  sed -i '/bppz-backup/d' /etc/mdadm/mdadm.conf 2>/dev/null || true
+  mdadm --detail --brief "$MD" >> /etc/mdadm/mdadm.conf
+  update-initramfs -u >/dev/null 2>&1 || true
+  echo "The two disks copy themselves into one mirror in the background (a few hours for 1 TB);"
+  echo "backups work already. Progress: cat /proc/mdstat"
+  TARGET=$MD
+else
+  TARGET=${parts[0]}
+fi
+mkfs.ext4 -F -L "$LABEL" "$TARGET"
 udevadm settle
 mount_and_schedule

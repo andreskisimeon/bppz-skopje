@@ -228,8 +228,9 @@ def month_report(year, month, smena=None, anchor=None):
     holidays = holidays_in(first, last)
     employees = list(Vraboten.objects.filter(aktiven=True).select_related("smena"))
     history = shift_history([e.pk for e in employees])
-    if smena:  # listed under the shift held on the month's last day (hours still follow each day's shift)
-        employees = [e for e in employees if shift_on(e, last, history.get(e.pk, [])) == smena]
+    # Listed under the shift held on the month's last day (hours still follow each day's shift); no shift = not listed.
+    on_last = {e.pk: shift_on(e, last, history.get(e.pk, [])) for e in employees}
+    employees = [e for e in employees if on_last[e.pk] is not None and (not smena or on_last[e.pk] == smena)]
     absences = {}
     for a in Otsustvo.objects.filter(od__lte=last, do__gte=first, vraboten__in=employees):
         absences.setdefault(a.vraboten_id, []).append(a)

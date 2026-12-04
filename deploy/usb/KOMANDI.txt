@@ -192,7 +192,29 @@ echo 'THE-WRITTEN-DOWN-PASSPHRASE' | sudo tee /root/.bppz-backup-pass >/dev/null
 
 
 ======================================================================
-J. ONCE A YEAR: REFRESH THE MAP OF SKOPJE (needs internet)
+J. IMPORT THE STAFF LIST FROM EXCEL (.xls or .xlsx)
+======================================================================
+
+# Columns are found by their headings: Име and Презиме (required), Смена, Работно место,
+# Националност / Заедница, вероисповед, Службен број, Станица, Телефон.
+# People are matched by службен број, or by name + surname. A changed shift counts from today
+# (or add --od 2027-01-01); past months keep the old shift. Nobody is deleted or set inactive.
+
+# 1. Copy the file to the PC (on the Windows computer, in the folder with the file):
+scp "Пожарникари.xls" bppz@<address of the PC>:~/vraboteni.xls
+
+# 2. Check it: prints what would change and any row errors, SAVES NOTHING:
+cd /opt/bppz && sudo docker compose exec -T web python manage.py import_staff - --dry-run < ~/vraboteni.xls
+
+# 3. Save it (same line without --dry-run):
+cd /opt/bppz && sudo docker compose exec -T web python manage.py import_staff - < ~/vraboteni.xls
+
+# 4. Remove the copy of the file from the PC:
+rm ~/vraboteni.xls
+
+
+======================================================================
+K. ONCE A YEAR: REFRESH THE MAP OF SKOPJE (needs internet)
 ======================================================================
 
 cd /opt/bppz && sudo docker compose exec web python deploy/fetch_map.py && sudo docker compose restart web

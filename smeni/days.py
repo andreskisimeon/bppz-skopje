@@ -114,11 +114,11 @@ def swap(first, second, vid, d, reason, user=None):
 
 
 @transaction.atomic
-def set_shift(employee, smena_id, od, old_smena_id=None):
-    """The employee is in shift smena_id from date od; days before od keep their shift.
-    old_smena_id: the shift before this change when employee.smena was already changed in memory (a form)."""
+def set_shift(employee, smena_id, od):
+    """The employee is in shift smena_id (None = no shift) from date od; days before od keep their shift.
+    employee.smena_id must still be the shift before this change."""
     if not VoSmena.objects.filter(vraboten=employee).exists():
-        VoSmena.objects.create(vraboten=employee, od=OD_POCETOK, smena_id=old_smena_id or employee.smena_id)
+        VoSmena.objects.create(vraboten=employee, od=OD_POCETOK, smena_id=employee.smena_id)
     VoSmena.objects.update_or_create(vraboten=employee, od=od, defaults={"smena_id": smena_id})
     # The current shift (lists, permissions) is the latest one, also when od is in the future.
     employee.smena_id = VoSmena.objects.filter(vraboten=employee).latest("od").smena_id

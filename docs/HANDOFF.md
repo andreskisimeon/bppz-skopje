@@ -109,7 +109,12 @@ permanent swaps from their date), so past months keep their shift. A person is l
 they had on its last day. Still open from QUESTIONS 22: "неактивен од" (a deactivated person still drops out of
 past months).
 
-Next, in this order (agreed with the user): 1. done (above); 2. import the real staff list from Excel (QUESTIONS 20);
+Done 2026-12-04: staff import from Excel (`manage.py import_staff`, KOMANDI.txt section J, `smeni/staff_import.py`).
+The HR list (208 people) has no badge numbers and 3 people without a shift, so `sluzben_broj` and `smena` are now
+optional (decided with the user); people are matched by name. Religion: the вероисповед column, else a note in the
+community column, else by community (decided with the user). The real file is never put in the repo.
+
+Next, in this order (agreed with the user): 1. done; 2. done (real data waits for the backup disks);
 3. one command on the PC that imports the real Access database and prints a check summary. Then: shift
 commanders chosen in Смени, payroll export (+35 / +50 / +100 %), `bppz-backup-usb`, phone-code login,
 monthly restore test, Cockpit (server page in the browser, port 9090), the Commandant's open questions.

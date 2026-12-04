@@ -28,13 +28,13 @@
     <h2 class="day-head">{% icon "sun" "h-5 w-5 text-amber-600" %}Денска 07–19: <span class="shift s{{ plan.day }}">{{ day_shift }}</span></h2>
     {% if day_shift.komandir %}<p class="px-5 pt-3 text-sm text-slate-600">Командир: {{ day_shift.komandir.polno_ime }}{% if day_shift.komandir.telefon %}, {{ day_shift.komandir.telefon }}{% endif %}</p>{% endif %}
     {% if names %}<p class="px-5 pt-2 text-sm text-slate-600">Присутни: <b>{{ roster.day|length }}</b></p>
-    <ul class="roster">{% for e, changed in roster.day %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
+    <ul class="roster">{% for e, changed in roster.day %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj|default:"" }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
   </section>
   <section class="sheet">
     <h2 class="day-head">{% icon "moon" "h-5 w-5 text-indigo-600" %}Ноќна 19–07: <span class="shift s{{ plan.night }}">{{ night_shift }}</span></h2>
     {% if night_shift.komandir %}<p class="px-5 pt-3 text-sm text-slate-600">Командир: {{ night_shift.komandir.polno_ime }}{% if night_shift.komandir.telefon %}, {{ night_shift.komandir.telefon }}{% endif %}</p>{% endif %}
     {% if names %}<p class="px-5 pt-2 text-sm text-slate-600">Присутни: <b>{{ roster.night|length }}</b></p>
-    <ul class="roster">{% for e, changed in roster.night %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
+    <ul class="roster">{% for e, changed in roster.night %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj|default:"" }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
   </section>
 </div>
 

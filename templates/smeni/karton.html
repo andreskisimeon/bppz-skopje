@@ -5,7 +5,7 @@
 <a class="crumb print:hidden" href="{% url 'smeni:casovi' %}?godina={{ y }}&mesec={{ m }}&smena={{ v.smena_id }}">{% icon "back" "h-4 w-4" %}Часови</a>
 <div class="page-head">
   <div><h1 class="page-title">Работнички картон: {{ v.prezime }} {{ v.ime }}</h1>
-    <p class="page-sub">{{ v.sluzben_broj }}, {{ v.smena }}{% if v.rabotno_mesto %}, {{ v.rabotno_mesto }}{% endif %}</p></div>
+    <p class="page-sub">{{ v.sluzben_broj|default:"" }}, {{ v.smena }}{% if v.rabotno_mesto %}, {{ v.rabotno_mesto }}{% endif %}</p></div>
   <div class="actions print:hidden">
     {% include "smeni/_month_switch.html" %}
     <button type="button" class="btn-secondary" data-print>{% icon "print" %}Печати картон</button>

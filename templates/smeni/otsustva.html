@@ -20,7 +20,7 @@
   <tbody>
   {% for r in rows %}
     <tr><td><span class="pill pill-{{ r.o.vid|lower }}" title="{{ r.o.get_vid_display }}">{{ r.o.kratko }}</span></td>
-      <td><span class="whitespace-nowrap font-medium">{{ r.o.vraboten.prezime }} {{ r.o.vraboten.ime }}</span> <span class="badge">{{ r.o.vraboten.sluzben_broj }}</span></td>
+      <td><span class="whitespace-nowrap font-medium">{{ r.o.vraboten.prezime }} {{ r.o.vraboten.ime }}</span> <span class="badge">{{ r.o.vraboten.sluzben_broj|default:"" }}</span></td>
       <td><span class="shift s{{ r.o.vraboten.smena_id }}">{{ r.o.vraboten.smena_id }}</span></td>
       <td class="whitespace-nowrap">{{ r.o.od|date:"d.m.Y" }}{% if r.o.do != r.o.od %} – {{ r.o.do|date:"d.m.Y" }}{% endif %}</td>
       <td class="num">{{ r.denovi }}</td><td class="num font-medium">{% widthratio r.denovi 1 8 %}</td>

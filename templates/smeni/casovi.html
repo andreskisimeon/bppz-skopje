@@ -32,7 +32,7 @@
     <li>
       <details class="person">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
-          <span class="min-w-0"><span class="block truncate font-medium">{{ r.employee.prezime }} {{ r.employee.ime }}</span><span class="text-xs text-slate-500">{{ r.employee.sluzben_broj }}</span></span>
+          <span class="min-w-0"><span class="block truncate font-medium">{{ r.employee.prezime }} {{ r.employee.ime }}</span><span class="text-xs text-slate-500">{{ r.employee.sluzben_broj|default:"" }}</span></span>
           <span class="shrink-0 text-right tabular-nums"><span class="font-semibold">{{ r.total }} ч</span>
             <span class="block text-xs {% if r.difference > 0 %}text-garnet-700{% elif r.difference < 0 %}text-sky-800{% else %}text-slate-500{% endif %}">{% if r.difference > 0 %}+{% endif %}{{ r.difference }}</span></span>
         </summary>

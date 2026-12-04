@@ -188,7 +188,7 @@ def casovi_excel(request):
     fills = {"c-day": "FDE68A", "c-night": "C7D2FE", "c-go": "FCD34D", "c-b": "FECDD3", "c-po": "BAE6FD"}
     for i, r in enumerate(rep["rows"], start=1):
         e = r.employee
-        ws.append([i, e.sluzben_broj, f"{e.prezime} {e.ime}", e.rabotno_mesto] + [c[0] for c in r.cells] + [
+        ws.append([i, e.sluzben_broj or "", f"{e.prezime} {e.ime}", e.rabotno_mesto] + [c[0] for c in r.cells] + [
             r.worked, r.day, r.night, r.sunday, r.holiday, r.vacation, r.sick, r.paid, r.total, r.norm, r.difference])
         for j, c in enumerate(r.cells):
             cell = ws.cell(row=ws.max_row, column=5 + j)
@@ -219,7 +219,10 @@ def casovi_excel(request):
 @permission_required("smeni.view_vraboten", raise_exception=True)
 def vraboteni(request):
     allowed = _allowed(request)
-    qs = Vraboten.objects.select_related("smena").filter(smena_id__in=allowed)
+    shown = Q(smena_id__in=allowed)
+    if request.user.has_perm("smeni.view_site_smeni"):
+        shown |= Q(smena__isnull=True)  # staff without a shift: only for those who see all shifts
+    qs = Vraboten.objects.select_related("smena").filter(shown)
     smena = _smena(request)
     q = (request.GET.get("q") or "").strip()
     if smena:
@@ -237,12 +240,13 @@ def vraboteni(request):
 
 
 def _vraboten_form(request, obj):
-    old_smena = obj.smena_id if obj.pk else None  # read before the form changes obj
+    existed, old_smena = bool(obj.pk), obj.smena_id  # read before the form changes obj
     form = VrabotenForm(request.POST or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         v = form.save()
-        if old_smena and v.smena_id != old_smena:
-            days.set_shift(v, v.smena_id, form.cleaned_data["smena_od"] or timezone.localdate(), old_smena_id=old_smena)
+        if existed and v.smena_id != old_smena:
+            new, v.smena_id = v.smena_id, old_smena
+            days.set_shift(v, new, form.cleaned_data["smena_od"] or timezone.localdate())
         messages.success(request, f"Зачуван е {v}.")
         return redirect("smeni:vraboteni")
     return render(request, "smeni/vraboten_forma.html", {"form": form, "obj": obj})

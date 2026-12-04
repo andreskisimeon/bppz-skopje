@@ -43,7 +43,7 @@ class OtsustvoForm(forms.ModelForm):
             self.fields[name].input_formats = D_INPUT_FORMATS
         # An existing absence keeps its employee even after they were set inactive, so it can still be corrected.
         self.fields["vraboten"].queryset = Vraboten.objects.filter(
-            Q(aktiven=True) | Q(pk=self.instance.vraboten_id)).select_related("smena")
+            Q(aktiven=True, smena__isnull=False) | Q(pk=self.instance.vraboten_id)).select_related("smena")
         self.fields["vraboten"].label_from_instance = lambda v: f"{v.prezime} {v.ime} ({v.sluzben_broj}, смена {v.smena_id})"
         for name, f in self.fields.items():
             f.widget.attrs.setdefault("class", "input")

@@ -85,10 +85,12 @@ NATIONALITIES = [(n, n) for n in ["Македонец", "Албанец", "Ту�
 
 
 class Vraboten(models.Model):
-    sluzben_broj = models.CharField("службен број", max_length=20, unique=True)
+    # Optional: the staff list from HR has no badge numbers yet (people are matched by name, smeni/staff_import.py).
+    sluzben_broj = models.CharField("службен број", max_length=20, unique=True, null=True, blank=True)
     ime = models.CharField("име", max_length=60)
     prezime = models.CharField("презиме", max_length=60)
-    smena = models.ForeignKey(Smena, verbose_name="смена", on_delete=models.PROTECT, related_name="vraboteni")
+    smena = models.ForeignKey(Smena, verbose_name="смена", on_delete=models.PROTECT, related_name="vraboteni",
+                              null=True, blank=True, help_text="Празно = не работи во смени (нема распоред и часови).")
     rabotno_mesto = models.CharField("работно место", max_length=120, blank=True)
     stanica = models.CharField("противпожарна станица", max_length=120, blank=True)
     telefon = models.CharField("телефон", max_length=30, blank=True)
@@ -111,7 +113,7 @@ class Vraboten(models.Model):
         permissions = [("view_licni_podatoci", "Ги гледа заедницата и вероисповедта на вработените")]
 
     def __str__(self):
-        return f"{self.ime} {self.prezime} ({self.sluzben_broj})"
+        return f"{self.ime} {self.prezime}" + (f" ({self.sluzben_broj})" if self.sluzben_broj else "")
 
     @property
     def polno_ime(self):
@@ -123,7 +125,8 @@ class VoSmena(models.Model):
     No rows = always in Vraboten.smena. The first change also stores the old shift from OD_POCETOK."""
 
     vraboten = models.ForeignKey(Vraboten, verbose_name="вработен", on_delete=models.CASCADE, related_name="smeni_od")
-    smena = models.ForeignKey(Smena, verbose_name="смена", on_delete=models.PROTECT, related_name="+")
+    smena = models.ForeignKey(Smena, verbose_name="смена", on_delete=models.PROTECT, related_name="+",
+                              null=True, blank=True)  # empty = no shift from that date
     od = models.DateField("во смената од")
 
     class Meta:

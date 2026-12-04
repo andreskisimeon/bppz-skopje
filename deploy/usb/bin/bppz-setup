@@ -1,0 +1,53 @@
+#!/bin/bash
+# First start of the BPPZ system on this PC (run once by bppz-firstboot.service; safe to run again).
+# Writes /opt/bppz/.env with new random secrets and this PC's local address, builds and starts the system.
+# Needs internet this one time (Docker downloads the program parts). Log: /var/log/bppz-setup.log
+set -euo pipefail
+exec > >(tee -a /var/log/bppz-setup.log) 2>&1
+echo "=== bppz-setup $(date '+%Y-%m-%d %H:%M') ==="
+cd /opt/bppz
+
+for _ in $(seq 1 60); do
+  ip -4 route get 1.1.1.1 >/dev/null 2>&1 && break
+  echo "waiting for the network..."; sleep 5
+done
+systemctl start docker
+
+ADDR=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
+if [ -z "$ADDR" ]; then
+  echo "No network address. Connect the network cable and run: sudo bppz-setup"; exit 1
+fi
+
+if [ ! -f .env ]; then
+  umask 077
+  secret() { python3 -c "import secrets; print(secrets.token_urlsafe($1))"; }
+  cat > .env <<EOF
+# Written by bppz-setup on $(date '+%Y-%m-%d'). Secret: readable by root only. A new install writes new secrets.
+DJANGO_SECRET_KEY=$(secret 50)
+POSTGRES_DB=bppz
+POSTGRES_USER=bppz
+POSTGRES_PASSWORD=$(secret 24)
+ORG_NAME=БППЗ Скопје
+# Local network only, plain address (docs/DEPLOY.md, section C). Change the address with: sudo bppz-address
+DJANGO_PLAIN_HTTP_LAN=1
+DJANGO_ALLOWED_HOSTS=$ADDR
+DJANGO_CSRF_TRUSTED_ORIGINS=http://$ADDR
+WEB_BIND=0.0.0.0
+WEB_PORT=80
+PROXY_COUNT=0
+EOF
+  echo ".env written for http://$ADDR"
+fi
+
+docker compose up -d --build
+systemctl disable bppz-firstboot.service >/dev/null 2>&1 || true
+
+ADDR_NOW=$(sed -n 's/^DJANGO_ALLOWED_HOSTS=//p' .env)
+cat > /etc/issue <<EOF
+БППЗ Скопје — систем за пожари и смени: http://$ADDR_NOW
+Прва најава на компјутерот: корисник bppz, привремена лозинка bppz-promeni (мора да се смени).
+Потоа: sudo bppz-admin <корисничко-име>   и   sudo bppz-backup-disk
+
+EOF
+echo "Done: open http://$ADDR_NOW from a computer on the network."
+echo "Next: sudo bppz-admin <username>   (first administrator)   and   sudo bppz-backup-disk"

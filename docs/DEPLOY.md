@@ -97,6 +97,9 @@ Optional extra gate before the login page: Cloudflare Access or a VPN (PLAN.md).
 
 ## C. Local network only, plain address (http://192.168.x.x, no HTTPS)
 
+Easiest: the USB install kit does all of this by itself (Ubuntu on the NVMe, Docker, the project, secrets, the
+address); see `docs/USB_INSTALL.md` and `bash deploy/usb/build.sh`. The steps below are the same by hand.
+
 Chosen 30.11.2026: the whole system runs on one PC in the brigade (no Render, no Neon, no outside service) and is
 opened only inside the building, at a fixed local address. Internet is needed only once, to install. Tested PC: Intel i3-7100, 8 GB RAM, 1000 GB disk (uses about 0.6 GB RAM; a PDF takes about 3 s).
 

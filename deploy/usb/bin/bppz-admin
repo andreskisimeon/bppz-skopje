@@ -1,0 +1,7 @@
+#!/bin/bash
+# Create an administrator of the BPPZ system:  sudo bppz-admin <username> [--first-name Име --last-name Презиме]
+# Asks for a temporary password; the person changes it (and sets up the phone code if required) at first login.
+set -euo pipefail
+[ $# -ge 1 ] || { echo "Usage: sudo bppz-admin <username> [--first-name Име --last-name Презиме]"; exit 2; }
+cd /opt/bppz
+docker compose exec web python manage.py create_admin "$@"

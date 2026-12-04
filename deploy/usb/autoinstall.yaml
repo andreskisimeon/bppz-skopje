@@ -1,0 +1,40 @@
+# Ubuntu Server 24.04 automatic install for the brigade PC (docs/USB_INSTALL.md).
+# Put this file in the root of the Ubuntu installer USB stick, next to the folder "bppz".
+# The installer asks "Continue with autoinstall?" before it changes any disk: answer yes only on the brigade PC.
+autoinstall:
+  version: 1
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: Europe/Skopje
+  identity:
+    hostname: bppz-server
+    username: bppz
+    # Temporary password "bppz-promeni"; it must be changed at the first login (late-commands below).
+    password: "$6$bppzsetupsalt$jDMJlyTwDbZQKpjj9k6UCb.YDdMZH5Q7Ci9J61Y1xdtpgIYdKBzLClS3DXVoXBu2gg9E5SDtPt9LX6M86N/F91"
+  ssh:
+    install-server: true
+    allow-pw: true
+  # Ubuntu goes only on the NVMe disk. The 2 TB HDD is not touched here (it becomes the backup disk later,
+  # with "sudo bppz-backup-disk", which asks before it erases anything). No NVMe: the install stops.
+  storage:
+    layout:
+      name: lvm
+      sizing-policy: all
+      match:
+        path: /dev/nvme0n1
+  packages:
+    - docker.io
+    - docker-compose-v2
+    - gnupg
+    - cron
+    - parted
+  late-commands:
+    - mkdir -p /target/opt/bppz
+    - tar -xzf /cdrom/bppz/bppz-skopje.tar.gz -C /target/opt/bppz
+    - sh -c 'for f in /cdrom/bppz/bin/*; do install -m 755 "$f" /target/usr/local/sbin/; done'
+    - install -m 644 /cdrom/bppz/bppz-firstboot.service /target/etc/systemd/system/bppz-firstboot.service
+    - chmod 755 /target/opt/bppz/deploy/backup.sh /target/opt/bppz/deploy/restore.sh
+    - curtin in-target -- systemctl enable bppz-firstboot.service
+    - curtin in-target -- usermod -aG docker bppz
+    - curtin in-target -- chage -d 0 bppz

@@ -13,6 +13,7 @@ cp deploy/usb/autoinstall.yaml "$OUT/"
 cp deploy/usb/bppz-firstboot.service "$OUT/bppz/"
 cp deploy/usb/bin/* "$OUT/bppz/bin/"
 cp docs/USB_INSTALL.md "$OUT/bppz/UPATSTVO-USB.md"
+cp deploy/usb/KOMANDI.txt "$OUT/bppz/KOMANDI.txt"
 echo "$(git rev-parse --short HEAD) $(date '+%Y-%m-%d')" > "$OUT/bppz/VERSION"
 (cd "$OUT" && find . -type f | sort)
 echo "Copy everything in $OUT onto the Ubuntu USB stick (root of the stick)."

@@ -1,0 +1,200 @@
+BPPZ SKOPJE - FIRE AND SHIFT SYSTEM ON THE BRIGADE PC
+Copy-paste commands. Type them on the PC, or over SSH:  ssh bppz@<address of the PC>
+Each command is on its own line. Copy the whole line. Lines starting with # are explanations.
+
+PC: i3-9100, 12 GB RAM, 250 GB NVMe (Ubuntu, system, data), 2 x 1 TB HDD (backups, mirror RAID 1)
+Full guide: UPATSTVO-USB.md (in the bppz folder on the stick)
+
+
+======================================================================
+A. MAKE THE USB STICK (on a Windows computer)
+======================================================================
+
+1. Download Ubuntu Server 24.04.5 (about 4 GB):
+   https://releases.ubuntu.com/noble/ubuntu-24.04.5-live-server-amd64.iso
+
+2. Optional check that the download is complete (Windows PowerShell):
+   Get-FileHash $HOME\Downloads\ubuntu-24.04.5-live-server-amd64.iso
+   The result must be:
+   97F3D7FFB032C3EB3B23D2C8BE9CC76E60C2C1F2C0146BA5BA9FE01CAFAE0FD8
+
+3. Rufus (https://rufus.ie): Device = the USB stick, SELECT = the .iso file,
+   Partition scheme = GPT, Target system = UEFI (non CSM), START.
+   If asked: "Write in ISO Image mode (Recommended)". Wait for READY.
+
+4. Unzip bppz-usb-kit.zip. Copy "autoinstall.yaml" and the folder "bppz"
+   to the top level of the stick (next to boot, casper, EFI). Eject the stick safely.
+
+
+======================================================================
+B. INSTALL ON THE BRIGADE PC
+======================================================================
+
+1. Copy anything you need off the PC first: the NVMe disk will be ERASED.
+2. Plug in the network cable (internet is needed during the install) and the stick.
+3. Power on, press F12 (or F11 / F8 / Esc), choose the USB stick (the "UEFI" entry).
+4. Choose "Try or Install Ubuntu Server".
+5. At "Continue with autoinstall? (yes|no)" type:
+   yes
+6. Wait 10-20 minutes. When the PC restarts, take the stick out.
+7. First start: the system builds itself, another 10-20 minutes.
+   The screen then shows the address, e.g. http://192.168.1.50
+
+
+======================================================================
+C. FIRST LOGIN ON THE PC (once)
+======================================================================
+
+Login:     bppz
+Password:  bppz-promeni
+It asks for the current password (bppz-promeni) and then a NEW password, twice.
+Choose a strong one and write it down.
+
+# Is the first start finished? (shows "Done: open http://..." at the end)
+sudo tail -n 20 /var/log/bppz-setup.log
+
+# Still running? Watch it live (Ctrl+C to stop watching):
+sudo tail -f /var/log/bppz-setup.log
+
+# Are the system's two parts running? (db and web must say "Up" / "running")
+cd /opt/bppz && sudo docker compose ps
+
+# Create the first administrator of the system (it asks for a temporary password):
+sudo bppz-admin admin --first-name Ime --last-name Prezime
+
+Then on another computer on the network open the address (e.g. http://192.168.1.50),
+log in as "admin" with that temporary password and set a new one.
+
+
+======================================================================
+D. BACKUP DISKS: TWO 1 TB HDDs AS A MIRROR (RAID 1) (once)
+======================================================================
+
+# Prepares both HDDs. It shows them and asks you to type their names (e.g.: sda sdb).
+# EVERYTHING ON THEM IS ERASED. Nothing is erased if you type anything else.
+sudo bppz-backup-disk
+
+WRITE DOWN THE BACKUP PASSPHRASE IT SHOWS. Without it the backups cannot be opened.
+
+# The mirror: [UU] means both disks are working. "resync" with % = still copying (a few hours, normal).
+cat /proc/mdstat
+
+# Details of the mirror:
+sudo mdadm --detail /dev/md/bppz-backup
+
+# The backup files (a new pair every night at 02:15, kept 30 days):
+ls -lh /srv/backup
+
+# Check the mirror now (it also runs by itself every morning):
+sudo bppz-raid-check
+
+
+======================================================================
+E. FIXED ADDRESS
+======================================================================
+
+In the router: reserve the PC's current address for it (DHCP reservation), so it never changes.
+
+# If the address changed anyway (replace with the new address):
+sudo bppz-address 192.168.1.50
+
+# This PC's current address:
+hostname -I
+
+
+======================================================================
+F. EVERYDAY CHECKS AND REPAIRS
+======================================================================
+
+# Status of the system:
+cd /opt/bppz && sudo docker compose ps
+
+# The last messages of the web part (when something does not open):
+cd /opt/bppz && sudo docker compose logs --tail 50 web
+
+# Restart the system (when the site does not answer):
+cd /opt/bppz && sudo docker compose restart
+
+# Free disk space (the NVMe is "/", the backups "/srv/backup"):
+df -h / /srv/backup
+
+# Last backup messages:
+sudo tail -n 20 /var/log/bppz-backup.log
+
+# Make a backup right now (besides the nightly one):
+sudo BACKUP_DIR=/srv/backup BACKUP_PASSPHRASE_FILE=/root/.bppz-backup-pass COMPOSE_DIR=/opt/bppz /opt/bppz/deploy/backup.sh
+
+# Ubuntu security updates (once a month):
+sudo apt update && sudo apt upgrade -y
+
+# After updates, if it says "System restart required":
+sudo reboot
+
+# Turn the PC off properly:
+sudo shutdown now
+
+
+======================================================================
+G. COPY THE BACKUPS TO A USB DRIVE (weekly or monthly, keep it elsewhere)
+======================================================================
+
+# 1. Plug in the USB drive and find its name (the new disk, e.g. sdc, partition sdc1):
+lsblk -o NAME,SIZE,MODEL,FSTYPE
+
+# 2. Mount it (replace sdc1 with the name from step 1):
+sudo mount /dev/sdc1 /mnt
+
+# Only if step 2 fails on a drive formatted in Windows (NTFS):
+sudo mount -t ntfs3 /dev/sdc1 /mnt
+
+# 3. Copy the backups into a folder with today's date:
+sudo cp -r /srv/backup "/mnt/bppz-backup-$(date +%F)"
+
+# 4. Unmount before unplugging:
+sudo umount /mnt
+
+
+======================================================================
+H. A DISK OF THE MIRROR FAILED (warning "!!! BPPZ" at login)
+======================================================================
+
+# 1. Which disk failed ("faulty" or "removed") and the serial numbers to find it in the case:
+sudo mdadm --detail /dev/md/bppz-backup
+lsblk -o NAME,SIZE,SERIAL,MODEL
+
+# 2. Turn the PC off, replace the failed disk with a new one of at least 1 TB, turn it on:
+sudo shutdown now
+
+# 3. Find the new, empty disk (e.g. sdb). CHECK IT IS THE NEW ONE, the next lines erase it:
+lsblk -o NAME,SIZE,SERIAL,MODEL,FSTYPE
+
+# 4. Put the new disk into the mirror (replace sdb with its name, in both lines):
+sudo parted -s /dev/sdb mklabel gpt mkpart backup ext4 0% 100% set 1 raid on
+sudo mdadm --add /dev/md/bppz-backup /dev/sdb1
+
+# 5. Watch it copy (a few hours), then check:
+cat /proc/mdstat
+sudo bppz-raid-check
+
+
+======================================================================
+I. RESTORE FROM A BACKUP (only when data was lost; it OVERWRITES the current data)
+======================================================================
+
+# 1. Choose a pair of files with the same date and time:
+ls -lh /srv/backup
+
+# 2. Restore (replace the date and time in BOTH file names; always the full path /srv/backup/...):
+cd /opt/bppz && sudo BACKUP_PASSPHRASE_FILE=/root/.bppz-backup-pass deploy/restore.sh /srv/backup/db_20270115_0215.dump.gpg /srv/backup/dokumenti_20270115_0215.tar.gpg
+
+# On a NEW installation the passphrase file is not there yet: create it with the written-down passphrase:
+echo 'THE-WRITTEN-DOWN-PASSPHRASE' | sudo tee /root/.bppz-backup-pass >/dev/null && sudo chmod 600 /root/.bppz-backup-pass
+
+
+======================================================================
+J. ONCE A YEAR: REFRESH THE MAP OF SKOPJE (needs internet)
+======================================================================
+
+cd /opt/bppz && sudo docker compose exec web python deploy/fetch_map.py && sudo docker compose restart web
+
+(A program update brings its own map again; refresh after updating if it is older.)

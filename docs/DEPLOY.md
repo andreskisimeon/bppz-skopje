@@ -152,6 +152,18 @@ sudo crontab -e   # 15 2 * * * BACKUP_DIR=/srv/backup BACKUP_PASSPHRASE_FILE=/ro
 cd /opt/bppz && git pull && docker compose up -d --build
 ```
 
+On the brigade PC (`/opt/bppz` is an unpacked archive, not a git checkout), from a checkout on any computer:
+
+```bash
+git archive --format=tar.gz -o bppz-update.tar.gz HEAD -- . ':(exclude)reference' ':(exclude)tests' ':(exclude)Dokumenti' ':(exclude)*.zip'
+git archive --format=tar.gz -o bppz-tests.tar.gz HEAD tests reference
+scp bppz-update.tar.gz bppz-tests.tar.gz deploy/update.sh bppz@<address>:~/
+ssh -t bppz@<address> bash update.sh
+```
+
+`update.sh` runs every test against the new image in a separate test database and restarts only when they all pass.
+`.gitattributes` keeps Linux line endings for the server's scripts, also in an archive made on Windows.
+
 Migrations run automatically at start (`deploy/start.sh`).
 
 ### Importing the real Access data (go-live)

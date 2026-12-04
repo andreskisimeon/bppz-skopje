@@ -1,0 +1,8 @@
+# Files the Linux server runs keep Linux line endings, also in a Windows checkout and in `git archive`
+# (CRLF in a shell script stops the server: "set: Illegal option -").
+*.sh text eol=lf
+deploy/usb/bin/* text eol=lf
+*.service text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf

@@ -142,14 +142,38 @@ def shift_stats(plan, anchor=None):
 LEAVE_FIELD = {"GO": "vacation", "B": "sick", "PO": "paid"}
 
 
+def shift_history(employee_ids):
+    """{employee id: [(od, shift)] sorted by date} from VoSmena, for shift_on()."""
+    from .models import VoSmena
+
+    out = {}
+    for od, vid, smena in VoSmena.objects.filter(vraboten_id__in=employee_ids).order_by("od").values_list(
+            "od", "vraboten_id", "smena_id"):
+        out.setdefault(vid, []).append((od, smena))
+    return out
+
+
+def shift_on(employee, d, history=None):
+    """The employee's shift on date d. history: this employee's list from shift_history(); None = read it now."""
+    if history is None:
+        history = shift_history([employee.pk]).get(employee.pk, [])
+    shift = employee.smena_id
+    for od, smena in history:
+        if od > d:
+            break
+        shift = smena
+    return shift
+
+
 CHANGE_PHASE = {"D": DAY, "N": NIGHT, "OFF": None}
 PHASE_NAME = {DAY: "денска", NIGHT: "ноќна", None: "слободен"}
 
 
-def employee_month(employee, plan, absences, holidays, anchor=None, changes=None):
+def employee_month(employee, plan, absences, holidays, anchor=None, changes=None, history=()):
     """Hours of one employee for a month, exactly as the commander's app computes them (component `dw`, `D`).
     absences: Otsustvo list of this employee. changes: {date: "D" | "N" | "OFF"}, days set by hand in the hours
-    table (IzmenaDen) that replace the schedule; without them the result is the app's."""
+    table (IzmenaDen) that replace the schedule; without them the result is the app's. history: the employee's
+    shifts by date (shift_history), so a month keeps the shift the employee had on each day."""
     row = EmployeeMonth(employee)
     changes = changes or {}
 
@@ -173,7 +197,7 @@ def employee_month(employee, plan, absences, holidays, anchor=None, changes=None
                 row.cells.append((absence.kratko, f"c-{absence.vid.lower()} c-free",
                                   f"{absence.get_vid_display()} · не се брои (викенд)"))
             continue
-        phase = p.phase_of(employee.smena_id)
+        phase = p.phase_of(shift_on(employee, d, history))
         planned = phase if phase in (DAY, NIGHT) else None
         changed = d in changes
         if changed:
@@ -202,20 +226,22 @@ def month_report(year, month, smena=None, anchor=None):
     plan = month_plan(year, month, anchor)
     first, last = plan[0].date, plan[-1].date
     holidays = holidays_in(first, last)
-    employees = Vraboten.objects.filter(aktiven=True).select_related("smena")
-    if smena:
-        employees = employees.filter(smena_id=smena)
+    employees = list(Vraboten.objects.filter(aktiven=True).select_related("smena"))
+    history = shift_history([e.pk for e in employees])
+    if smena:  # listed under the shift held on the month's last day (hours still follow each day's shift)
+        employees = [e for e in employees if shift_on(e, last, history.get(e.pk, [])) == smena]
     absences = {}
     for a in Otsustvo.objects.filter(od__lte=last, do__gte=first, vraboten__in=employees):
         absences.setdefault(a.vraboten_id, []).append(a)
     changes = {}
     for c in IzmenaDen.objects.filter(datum__range=(first, last), vraboten__in=employees):
         changes.setdefault(c.vraboten_id, {})[c.datum] = c.vid
-    rows = [employee_month(e, plan, absences.get(e.pk, []), holidays, anchor, changes.get(e.pk)) for e in employees]
+    rows = [employee_month(e, plan, absences.get(e.pk, []), holidays, anchor, changes.get(e.pk),
+                           history.get(e.pk, [])) for e in employees]
     keys = ["worked", "day", "night", "sunday", "holiday", "vacation", "sick", "paid", "total", "norm", "difference"]
     totals = {k: sum(getattr(r, k) for r in rows) for k in keys}
     return {"plan": plan, "rows": rows, "totals": totals, "holidays": holidays, "stats": shift_stats(plan, anchor),
-            "anchor": anchor}
+            "anchor": anchor, "history": history}
 
 
 def leave_days(employee, vid, start, end, holidays=None):

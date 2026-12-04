@@ -12,8 +12,16 @@ class VrabotenForm(forms.ModelForm):
         fields = ["sluzben_broj", "ime", "prezime", "smena", "rabotno_mesto", "stanica", "telefon",
                   "veroispoved", "nacionalnost", "redosled", "aktiven"]
 
+    field_order = ["sluzben_broj", "ime", "prezime", "smena", "smena_od"]
+    smena_od = forms.DateField(
+        label="во новата смена од", required=False, input_formats=D_INPUT_FORMATS,
+        help_text="Само кога се менува смената. Празно = од денес. Деновите пред тоа остануваат во старата смена.",
+        widget=forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""}, format=D_FORMAT))
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.instance.pk:
+            del self.fields["smena_od"]
         for name, f in self.fields.items():
             if not isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs.setdefault("class", "input")

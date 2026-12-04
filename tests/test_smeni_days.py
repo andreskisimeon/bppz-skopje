@@ -8,13 +8,13 @@ from django.urls import reverse
 from accounts import roles
 from smeni.days import set_day
 from smeni.models import IzmenaDen, Otsustvo, Vraboten
-from smeni.raspored import month_report
+from smeni.raspored import month_days, month_report, shift_on
 
 from .helpers import login_fully, make_user
 
 
 def row(v, y=2026, m=11):
-    return next(r for r in month_report(y, m, smena=v.smena_id)["rows"] if r.employee == v)
+    return next(r for r in month_report(y, m, smena=shift_on(v, month_days(y, m)[-1]))["rows"] if r.employee == v)
 
 
 class SetDayTests(TestCase):

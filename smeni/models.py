@@ -118,6 +118,24 @@ class Vraboten(models.Model):
         return f"{self.ime} {self.prezime}"
 
 
+class VoSmena(models.Model):
+    """From date `od` the employee is in shift `smena`, so past months keep the shift they had then.
+    No rows = always in Vraboten.smena. The first change also stores the old shift from OD_POCETOK."""
+
+    vraboten = models.ForeignKey(Vraboten, verbose_name="вработен", on_delete=models.CASCADE, related_name="smeni_od")
+    smena = models.ForeignKey(Smena, verbose_name="смена", on_delete=models.PROTECT, related_name="+")
+    od = models.DateField("во смената од")
+
+    class Meta:
+        verbose_name = "смена на вработен од датум"
+        verbose_name_plural = "смени на вработени по датум"
+        ordering = ["vraboten", "od"]
+        constraints = [models.UniqueConstraint(fields=["vraboten", "od"], name="vo_smena_eden_datum")]
+
+    def __str__(self):
+        return f"{self.vraboten.polno_ime}: смена {self.smena_id} од {self.od:%d.%m.%Y}"
+
+
 class Praznik(models.Model):
     class Vid(models.TextChoices):
         DRZAVEN = "state", "државен (за сите)"

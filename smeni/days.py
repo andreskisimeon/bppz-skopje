@@ -3,18 +3,19 @@
 Leave is kept as an ordinary absence (Otsustvo), joined with the same kind of leave on the days next to it, so the
 "Отсуства" list stays the one place for all leave. A shift that equals the schedule removes the change."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.db import transaction
 
 from . import raspored
-from .models import IzmenaDen, Otsustvo, Postavki
+from .models import IzmenaDen, Otsustvo, Postavki, VoSmena
 
 SHIFT_VALUES = {"D", "N", "OFF"}
 LEAVE_VALUES = {"GO", "B", "PO"}
 CHOICES = [("D", "Д", "Денска 07–19"), ("N", "Н", "Ноќна 19–07"), ("OFF", "·", "Слободен"),
            ("GO", "ГО", "Годишен одмор"), ("B", "Б", "Боледување"), ("PO", "ПО", "Платено отсуство")]
 DAY = timedelta(days=1)
+OD_POCETOK = date(2000, 1, 1)  # "since always": the shift an employee had before their first recorded change
 
 
 def _free_day(employee, d):
@@ -45,7 +46,7 @@ def set_day(employee, d, value, user=None):
     _free_day(employee, d)
     IzmenaDen.objects.filter(vraboten=employee, datum=d).delete()
     if value in SHIFT_VALUES:
-        planned = raspored.day_plan(d, Postavki.current().anchor).phase_of(employee.smena_id)
+        planned = raspored.day_plan(d, Postavki.current().anchor).phase_of(raspored.shift_on(employee, d))
         planned = {raspored.DAY: "D", raspored.NIGHT: "N"}.get(planned, "OFF")
         if value != planned:
             IzmenaDen.objects.create(vraboten=employee, datum=d, vid=value, created_by=user)
@@ -76,7 +77,7 @@ def value_on(employee, d):
     change = IzmenaDen.objects.filter(vraboten=employee, datum=d).first()
     if change is not None:
         return change.vid
-    planned = raspored.day_plan(d, Postavki.current().anchor).phase_of(employee.smena_id)
+    planned = raspored.day_plan(d, Postavki.current().anchor).phase_of(raspored.shift_on(employee, d))
     return {raspored.DAY: "D", raspored.NIGHT: "N"}.get(planned, "OFF")
 
 
@@ -96,9 +97,9 @@ def swap(first, second, vid, d, reason, user=None):
             raise SwapError("Двајцата се во иста смена: нема што да се замени.")
         z = Zamena.objects.create(prv=first, vtor=second, vid=vid, datum=d, pricina=reason, created_by=user,
                                   smena_prv=first.smena_id, smena_vtor=second.smena_id)
-        first.smena_id, second.smena_id = second.smena_id, first.smena_id
-        for v in (first, second):  # save() so the audit log records the change
-            v.save(update_fields=["smena"])
+        a, b = first.smena_id, second.smena_id
+        set_shift(first, b, d)
+        set_shift(second, a, d)
         return z
     va, vb = value_on(first, d), value_on(second, d)
     if va in LEAVE_VALUES or vb in LEAVE_VALUES:
@@ -112,12 +113,27 @@ def swap(first, second, vid, d, reason, user=None):
     return z
 
 
+@transaction.atomic
+def set_shift(employee, smena_id, od, old_smena_id=None):
+    """The employee is in shift smena_id from date od; days before od keep their shift.
+    old_smena_id: the shift before this change when employee.smena was already changed in memory (a form)."""
+    if not VoSmena.objects.filter(vraboten=employee).exists():
+        VoSmena.objects.create(vraboten=employee, od=OD_POCETOK, smena_id=old_smena_id or employee.smena_id)
+    VoSmena.objects.update_or_create(vraboten=employee, od=od, defaults={"smena_id": smena_id})
+    # The current shift (lists, permissions) is the latest one, also when od is in the future.
+    employee.smena_id = VoSmena.objects.filter(vraboten=employee).latest("od").smena_id
+    employee.save(update_fields=["smena"])  # save() so the audit log records the change
+
+
 def day_roster(d, shifts):
     """Who works the day and the night shift of day d and who is absent, for the employees of `shifts`."""
     from .models import Vraboten
 
     plan = raspored.day_plan(d, Postavki.current().anchor)
-    staff = list(Vraboten.objects.filter(aktiven=True, smena_id__in=shifts).select_related("smena"))
+    staff = list(Vraboten.objects.filter(aktiven=True).select_related("smena"))
+    history = raspored.shift_history([e.pk for e in staff])
+    on_day = {e.pk: raspored.shift_on(e, d, history.get(e.pk, [])) for e in staff}
+    staff = [e for e in staff if on_day[e.pk] in shifts]
     absent = {a.vraboten_id: a for a in Otsustvo.objects.filter(vraboten__in=staff, od__lte=d, do__gte=d)}
     changes = {c.vraboten_id: c.vid for c in IzmenaDen.objects.filter(vraboten__in=staff, datum=d)}
     day, night, away = [], [], []
@@ -125,7 +141,7 @@ def day_roster(d, shifts):
         if e.pk in absent:
             away.append((e, absent[e.pk]))
             continue
-        phase = plan.phase_of(e.smena_id)
+        phase = plan.phase_of(on_day[e.pk])
         value = changes.get(e.pk, {raspored.DAY: "D", raspored.NIGHT: "N"}.get(phase, "OFF"))
         if value == "D":
             day.append((e, e.pk in changes))

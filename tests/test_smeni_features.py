@@ -8,6 +8,7 @@ from django.urls import reverse
 from accounts import roles
 from smeni import days
 from smeni.models import IzmenaDen, Otsustvo, Vraboten, Zamena
+from smeni.raspored import month_report
 
 from .helpers import login_fully, make_user
 from .test_smeni_days import row
@@ -53,6 +54,32 @@ class SwapTests(TestCase):
         self.assertEqual((self.a.smena_id, self.b.smena_id), (2, 1))
         with self.assertRaises(days.SwapError):
             days.swap(self.a, Vraboten.objects.create(sluzben_broj="D2", ime="Д", prezime="Д", smena_id=2), "trajna", D_02, "")
+
+    def test_permanent_swap_keeps_past_months(self):
+        nov_a, nov_b = row(self.a), row(self.b)
+        dec_c = row(self.c, 2026, 12)  # shift 1 in December
+        days.swap(self.a, self.b, "trajna", date(2026, 12, 1), "премин")
+        self.a.refresh_from_db(); self.b.refresh_from_db()
+        # November: same shift tables and the same hours as before the swap.
+        self.assertEqual(row(self.a).cells, nov_a.cells)
+        self.assertEqual(row(self.b).cells, nov_b.cells)
+        self.assertNotIn(self.a, [r.employee for r in month_report(2026, 11, smena=2)["rows"]])
+        # December: B works shift 1's days, A no longer does.
+        self.assertEqual(row(self.b, 2026, 12).cells, dec_c.cells)
+        self.assertNotEqual(row(self.a, 2026, 12).cells, dec_c.cells)
+        self.assertEqual(days.value_on(self.a, date(2026, 11, 2)), "D")  # still shift 1 on 02.11
+
+    def test_shift_change_in_the_staff_form_keeps_past_months(self):
+        nov = row(self.a)
+        login_fully(self.client, make_user("k", roles=[roles.COMMANDER]))
+        r = self.client.post(reverse("smeni:vraboten_uredi", args=[self.a.pk]), {
+            "sluzben_broj": "A1", "ime": "Ана", "prezime": "Прва", "smena": 3, "smena_od": "01.12.2026",
+            "veroispoved": "Православна", "nacionalnost": "Македонец", "redosled": 0, "aktiven": "on"})
+        self.assertEqual(r.status_code, 302)
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.smena_id, 3)
+        self.assertEqual(row(self.a).cells, nov.cells)
+        self.assertEqual(row(self.a, 2026, 12).employee, self.a)  # listed under shift 3 in December
 
 
 class FeaturePageTests(TestCase):

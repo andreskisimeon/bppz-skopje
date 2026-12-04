@@ -237,9 +237,12 @@ def vraboteni(request):
 
 
 def _vraboten_form(request, obj):
+    old_smena = obj.smena_id if obj.pk else None  # read before the form changes obj
     form = VrabotenForm(request.POST or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         v = form.save()
+        if old_smena and v.smena_id != old_smena:
+            days.set_shift(v, v.smena_id, form.cleaned_data["smena_od"] or timezone.localdate(), old_smena_id=old_smena)
         messages.success(request, f"Зачуван е {v}.")
         return redirect("smeni:vraboteni")
     return render(request, "smeni/vraboten_forma.html", {"form": form, "obj": obj})
@@ -380,7 +383,7 @@ def karton(request, pk):
     """Работнички картон: one person's month, day by day, with the hours by type (printable)."""
     v = get_object_or_404(Vraboten.objects.select_related("smena"), pk=pk, smena_id__in=_allowed(request))
     y, m, prev, nxt = _month(request)
-    rep = raspored.month_report(y, m, v.smena_id)
+    rep = raspored.month_report(y, m, raspored.shift_on(v, raspored.month_days(y, m)[-1]))
     row = next((r for r in rep["rows"] if r.employee.pk == v.pk), None)
     if row is None:  # inactive: compute just this person
         from .models import IzmenaDen
@@ -388,7 +391,8 @@ def karton(request, pk):
         plan = rep["plan"]
         absences = list(Otsustvo.objects.filter(vraboten=v, od__lte=plan[-1].date, do__gte=plan[0].date))
         changes = {c.datum: c.vid for c in IzmenaDen.objects.filter(vraboten=v, datum__range=(plan[0].date, plan[-1].date))}
-        row = raspored.employee_month(v, plan, absences, rep["holidays"], rep["anchor"], changes)
+        row = raspored.employee_month(v, plan, absences, rep["holidays"], rep["anchor"], changes,
+                                      raspored.shift_history([v.pk]).get(v.pk, []))
     lines = []
     for p, (code, css, title) in zip(rep["plan"], row.cells):
         leave = any(k in css for k in ("c-go", "c-b", "c-po"))

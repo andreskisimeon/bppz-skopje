@@ -104,8 +104,12 @@ Branch `bppz-p1-p2` has everything (merge to `main` not done yet).
   fixed address in the router, real staff list, old Access data.
 - The Render demo (+ Neon) stays until the PC is in use; then delete both in their dashboards.
 
-Next, in this order (agreed with the user): 1. remember each employee's shift by date, so a shift change or
-permanent swap does not change past months (QUESTIONS 22); 2. import the real staff list from Excel (QUESTIONS 20);
+Done 2026-12-04: each employee's shift is remembered by date (`VoSmena`; staff form field "во новата смена од",
+permanent swaps from their date), so past months keep their shift. A person is listed in a month under the shift
+they had on its last day. Still open from QUESTIONS 22: "неактивен од" (a deactivated person still drops out of
+past months).
+
+Next, in this order (agreed with the user): 1. done (above); 2. import the real staff list from Excel (QUESTIONS 20);
 3. one command on the PC that imports the real Access database and prints a check summary. Then: shift
 commanders chosen in Смени, payroll export (+35 / +50 / +100 %), `bppz-backup-usb`, phone-code login,
 monthly restore test, Cockpit (server page in the browser, port 9090), the Commandant's open questions.

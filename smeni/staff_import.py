@@ -133,7 +133,7 @@ def parse(content):
 
 
 @transaction.atomic
-def import_staff(content, od, dry_run=False, log=print):
+def import_staff(content, od, dry_run=False, log=lambda *a: None):
     """Create or update the employees of the file. Returns counts; raises StaffImportError (nothing saved) on any error."""
     from .days import set_shift
 

@@ -87,3 +87,29 @@ Not done in Phase 0: no hosted test server (hosting is still an open decision); 
 - Go-live: server, domain, HTTPS, backups, real staff list, Access import (docs/DEPLOY.md B).
 - Environment: PostgreSQL is pre-installed but stopped (`pg_ctlcluster 16 main start`); create the role/DB per README.
   `mdbtools` is not installed in a fresh container (`apt-get install mdbtools`).
+
+## State 2026-12-04: the system runs on the brigade PC
+
+Branch `bppz-p1-p2` has everything (merge to `main` not done yet).
+
+- Modules: П-1, П-2 (printed like the paper forms), statistics, shifts (schedule, hours identical to the
+  commander's app, day edits in green, swaps, employee card, day view, staff with nationality/religion for the
+  Commandant only), active fires (map of Skopje stored locally, `aktivni/map/skopje.pmtiles`), dark theme,
+  collapsible menu. 228 tests pass; browser walkthrough `75/75` on a fresh install.
+- Brigade PC: i3-9100, 12 GB, 250 GB NVMe, two 1 TB HDDs to come (backup mirror, RAID 1). Installed from the USB
+  kit (`deploy/usb/`, guide `docs/USB_INSTALL.md`, commands `deploy/usb/KOMANDI.txt`): Ubuntu Server 24.04.5,
+  project in `/opt/bppz`, `docker compose`, plain HTTP on the local network (`DJANGO_PLAIN_HTTP_LAN=1`, port 80),
+  secrets in `/opt/bppz/.env` (root only). Linux user `bppz`. First administrator created 2026-12-04.
+- Not yet on the PC: the two backup disks (`sudo bppz-backup-disk` when fitted; no real data before that), the
+  fixed address in the router, real staff list, old Access data.
+- The Render demo (+ Neon) stays until the PC is in use; then delete both in their dashboards.
+
+Next, in this order (agreed with the user): 1. remember each employee's shift by date, so a shift change or
+permanent swap does not change past months (QUESTIONS 22); 2. import the real staff list from Excel (QUESTIONS 20);
+3. one command on the PC that imports the real Access database and prints a check summary. Then: shift
+commanders chosen in Смени, payroll export (+35 / +50 / +100 %), `bppz-backup-usb`, phone-code login,
+monthly restore test, Cockpit (server page in the browser, port 9090), the Commandant's open questions.
+
+Rules kept throughout: the repo is private and holds no real fire reports, staff data or scans; never read the
+commander's Firestore data; no personal data in requests to outside services; passwords and database URLs are
+never pasted in chat; do not change the demo login until the Commandant decides.

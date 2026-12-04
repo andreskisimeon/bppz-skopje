@@ -8,6 +8,8 @@ Read `docs/PLAN.md` first, then `README.md` (how to run it).
 
 - Django 5.2 LTS + PostgreSQL 16 project (`config/`, apps `accounts`, `audit`, `codebooks`, `core`).
 - Login: password → TOTP code (enrolment with QR on first login) → forced change of temporary password.
+  Brigade PC: two-step login switched off by the user on 2026-12-04 (`REQUIRE_TWO_STEP=0` in /opt/bppz/.env);
+  delete that line and restart to turn it back on.
   Every page, including `/admin/`, needs both steps (`accounts/middleware.py`).
 - Five roles (`accounts/roles.py`), synced after each `migrate`.
 - Append-only audit log (DB trigger in `audit/migrations/0002_append_only.py`). Track more models with

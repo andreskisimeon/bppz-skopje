@@ -50,9 +50,9 @@ USE_X_FORWARDED_HOST = env_bool("DJANGO_USE_X_FORWARDED_HOST")
 # Demo installation: banner on every page, demo accounts, no real data (see docs/DEMO.md).
 DEMO_MODE = env_bool("DEMO_MODE")
 
-# Second login step (authenticator app). Can only be switched off in a DEMO installation:
-# on by default everywhere, off by default in demo mode (REQUIRE_TWO_STEP=1 turns it back on).
-TWO_STEP_REQUIRED = env_bool("REQUIRE_TWO_STEP", not DEMO_MODE) or not DEMO_MODE
+# Second login step (authenticator app): on by default, off by default in demo mode. REQUIRE_TWO_STEP=0 / =1
+# overrides it (brigade PC: switched off by the user on 2026-12-04, password only, local network).
+TWO_STEP_REQUIRED = env_bool("REQUIRE_TWO_STEP", not DEMO_MODE)
 
 # Name shown on screens. Still to be decided by the brigade (PLAN.md, decision 4).
 ORG_NAME = env("ORG_NAME", "БППЗ Скопје")

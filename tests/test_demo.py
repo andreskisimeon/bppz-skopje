@@ -71,7 +71,7 @@ class DemoWithoutTwoStepTests(TestCase):
 
         old = dict(os.environ)
         try:
-            for demo, req, expected in [("0", "0", True), ("1", None, False), ("1", "1", True), ("", "0", True)]:
+            for demo, req, expected in [("0", None, True), ("", None, True), ("0", "0", False), ("1", None, False), ("1", "1", True), ("", "1", True)]:
                 os.environ["DJANGO_DEBUG"] = "1"
                 os.environ["DEMO_MODE"] = demo
                 os.environ.pop("REQUIRE_TWO_STEP", None)

@@ -10,7 +10,8 @@ cd /opt/bppz
 sudo tar -xzf ~/bppz-update.tar.gz -C /opt/bppz
 sudo docker compose build web
 echo "=== tests (separate test database, real data not touched) ==="
-sudo docker run --rm --network bppz_default --env-file .env -e POSTGRES_HOST=db -e DJANGO_DEBUG=1 \
+# REQUIRE_TWO_STEP=1: the tests expect the default login, whatever this PC's .env says.
+sudo docker run --rm --network bppz_default --env-file .env -e POSTGRES_HOST=db -e DJANGO_DEBUG=1 -e REQUIRE_TWO_STEP=1 \
   -e DOCUMENTS_ROOT=/tmp/dok -v ~/bppz-tests/tests:/app/tests:ro -v ~/bppz-tests/reference:/app/reference:ro bppz-web \
   sh -c "python manage.py makemigrations --check --dry-run && python manage.py test --noinput"
 echo "=== all tests passed: restart ==="

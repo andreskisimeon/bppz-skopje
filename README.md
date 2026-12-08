@@ -23,7 +23,7 @@ This repository must stay **private**. Do not commit real fire reports, staff da
 
 Security settings: account (username + IP) locked for 30 min after 5 wrong passwords,
 wrong authenticator codes throttled, idle logout after 30 min and on browser close,
-passwords ≥ 12 characters, HTTPS-only cookies and HSTS when `DJANGO_DEBUG` is off.
+passwords ≥ 5 characters, HTTPS-only cookies and HSTS when `DJANGO_DEBUG` is off.
 
 ## Running it locally
 

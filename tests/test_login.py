@@ -115,7 +115,7 @@ class LoginFlowTests(TestCase):
         login_fully(self.client, user)
         response = self.client.post(
             reverse("accounts:password_change"),
-            {"old_password": PASSWORD, "new_password1": "kratka1", "new_password2": "kratka1"},
+            {"old_password": PASSWORD, "new_password1": "kr1a", "new_password2": "kr1a"},
         )
         self.assertEqual(response.status_code, 200)
         user.refresh_from_db()

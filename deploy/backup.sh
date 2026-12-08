@@ -20,9 +20,10 @@ docker compose exec -T web tar -C /data -cf - dokumenti \
   > "$BACKUP_DIR/dokumenti_$STAMP.tar.gpg"
 
 # Never delete old backups after a suspiciously small new one (an empty dump encrypts to a few hundred bytes).
-for f in "$BACKUP_DIR/db_$STAMP.dump.gpg" "$BACKUP_DIR/dokumenti_$STAMP.tar.gpg"; do
-  if [ "$(stat -c%s "$f")" -lt 10000 ]; then echo "backup FAILED: $f is too small, old backups kept" >&2; exit 1; fi
-done
+# Only the database: the documents folder is legitimately tiny until the first scan (a failing tar stops the
+# script through pipefail above).
+f="$BACKUP_DIR/db_$STAMP.dump.gpg"
+if [ "$(stat -c%s "$f")" -lt 10000 ]; then echo "backup FAILED: $f is too small, old backups kept" >&2; exit 1; fi
 find "$BACKUP_DIR" -name '*.gpg' -mtime +30 -delete
 echo "backup ok: $BACKUP_DIR/*_$STAMP.*"
 # Copy $BACKUP_DIR to a second location (another server / NAS / S3) after this, e.g. with rclone.

@@ -7,6 +7,7 @@ overwritten. Requires the `mdb-export` command (package mdbtools).
 """
 
 import csv
+import hashlib
 import io
 import shutil
 import subprocess
@@ -123,15 +124,21 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
     teskotii = read_table(accdb, "tbl_PozarTeskotija")
     dokumenti = read_table(accdb, "tbl_Dokument")
     stats = {"sheets": 0, "skipped": 0, "participants": 0, "difficulties": 0, "documents": 0, "documents_missing": 0,
-             "documents_of_skipped_sheets": 0}
-    id_map, skipped_ids = {}, set()
+             "documents_of_skipped_sheets": 0,
+             "documents_already_there": 0}
+    id_map, skipped_ids, earlier = {}, set(), {}  # earlier: sheets imported by a previous run (same fire)
     with storage.removed_on_error() as saved, transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
         for row in sheets:
             godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
             if Pozar.objects.filter(godina=godina, reden_broj=broj).exists():
                 stats["skipped"] += 1
-                skipped_ids.add(row["PozarID"])
-                log(f"skip   П-1 {broj}/{godina}: already in the database")
+                existing = Pozar.objects.get(godina=godina, reden_broj=broj)
+                if row.get("PozarNastanal") and existing.pozar_nastanal == convert(row["PozarNastanal"], datetime):
+                    earlier[row["PozarID"]] = existing  # same fire: its missing scans are still brought in
+                    log(f"skip   П-1 {broj}/{godina}: already in the database")
+                else:
+                    skipped_ids.add(row["PozarID"])
+                    log(f"CONFLICT П-1 {broj}/{godina}: a different fire has this number here; sheet and scans not imported")
                 continue
             sheet = Pozar(godina=godina, reden_broj=broj)
             try:  # name the sheet and column that stop the import
@@ -166,7 +173,7 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
         for sheet in id_map.values():
             sheet.create_participant_rows()  # any type missing in Access
         for row in dokumenti:
-            sheet = id_map.get(row.get("PozarID"))
+            sheet = id_map.get(row.get("PozarID")) or earlier.get(row.get("PozarID"))
             if sheet is None:
                 if row.get("PozarID") in skipped_ids:  # shown in the summary: a re-run does not bring these scans
                     stats["documents_of_skipped_sheets"] += 1
@@ -175,6 +182,10 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
             if source is None:
                 stats["documents_missing"] += 1
                 log(f"  missing file for П-1 {sheet.broj}: {row['PatekaDatoteka']}")
+                continue
+            if row.get("PozarID") in earlier and Dokument.objects.filter(
+                    pozar=sheet, sha256=hashlib.sha256(source.read_bytes()).hexdigest()).exists():
+                stats["documents_already_there"] += 1
                 continue
             with open(source, "rb") as fh:
                 upload = _FileUpload(fh, source.name)

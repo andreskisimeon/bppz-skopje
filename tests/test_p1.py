@@ -1,6 +1,6 @@
 import shutil
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
@@ -446,6 +447,19 @@ class AccessImportScansTests(P1Base):
         stats = import_p1(DEMO, documents_dir=self.src, log=lambda *a: None)
         self.assertEqual(stats["documents"], 1)
         self.assertEqual([p.name for p in self.files()], ["P1_foto1.jpg"])
+
+    def test_rerun_brings_missing_scans_once_and_never_onto_another_fire(self):
+        import_p1(DEMO, log=lambda *a: None)  # first run without the scans folder
+        stats = import_p1(DEMO, documents_dir=self.src, log=lambda *a: None)  # path fixed: scan comes in
+        self.assertEqual((stats["skipped"], stats["documents"]), (3, 1))
+        again = import_p1(DEMO, documents_dir=self.src, log=lambda *a: None)
+        self.assertEqual((again["documents"], again["documents_already_there"]), (0, 1))
+        self.assertEqual(Dokument.objects.count(), 1)
+        # A different fire under the same number on the web: its scans are not attached.
+        Dokument.objects.all().delete()
+        Pozar.objects.update(pozar_nastanal=F("pozar_nastanal") - timedelta(days=1))
+        other = import_p1(DEMO, documents_dir=self.src, log=lambda *a: None)
+        self.assertEqual((other["documents"], other["documents_of_skipped_sheets"]), (0, 1))
 
     def test_failed_import_removes_copied_scans(self):
         from unittest import mock

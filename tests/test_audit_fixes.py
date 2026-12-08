@@ -199,3 +199,15 @@ class SmallerFixes(TestCase):
             with connection.cursor() as cur:
                 cur.execute(sql, params)  # valid SQL
         self.assertIn("p.godina = ", BY_KEY["p1-opstina"].query(2026)[0])
+
+    def test_all_19_reports_run_without_access_tools(self):
+        """tests/test_statistika.py needs mdbtools for the DEMO data; this runs every report's SQL everywhere."""
+        from django.db import connection
+
+        from statistika.reports import REPORTS
+
+        with connection.cursor() as cur:
+            for r in REPORTS:
+                for year in (None, 2026):
+                    cur.execute(*r.query(year))
+                    self.assertEqual(len(cur.description), len(r.columns), r.key)

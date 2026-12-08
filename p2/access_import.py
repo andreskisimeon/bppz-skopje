@@ -1,5 +1,6 @@
 """Read P-2 sheets and their six tables from an Access back end (see p1.access_import)."""
 
+import hashlib
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -98,15 +99,21 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
     from dokumenti import storage
     from dokumenti.models import Dokument
 
-    stats = {"sheets": 0, "skipped": 0, "rows": 0, "documents": 0, "documents_missing": 0, "documents_of_skipped_sheets": 0}
-    id_map, skipped_ids = {}, set()
+    stats = {"sheets": 0, "skipped": 0, "rows": 0, "documents": 0, "documents_missing": 0, "documents_of_skipped_sheets": 0,
+             "documents_already_there": 0}
+    id_map, skipped_ids, earlier = {}, set(), {}  # earlier: sheets imported by a previous run (same fire)
     with storage.removed_on_error() as saved, transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
         for row in read_table(accdb, "tbl_Pozar2"):
             godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
             if Pozar2.objects.filter(godina=godina, reden_broj=broj).exists():
                 stats["skipped"] += 1
-                skipped_ids.add(row["P2ID"])
-                log(f"skip   П-2 {broj}/{godina}: already in the database")
+                existing = Pozar2.objects.get(godina=godina, reden_broj=broj)
+                if row.get("VremeNastanuvanje") and existing.vreme_nastanuvanje == convert(row["VremeNastanuvanje"], datetime):
+                    earlier[row["P2ID"]] = existing  # same fire: its missing scans are still brought in
+                    log(f"skip   П-2 {broj}/{godina}: already in the database")
+                else:
+                    skipped_ids.add(row["P2ID"])
+                    log(f"CONFLICT П-2 {broj}/{godina}: a different fire has this number here; sheet and scans not imported")
                 continue
             sheet = Pozar2(godina=godina, reden_broj=broj)
             try:  # name the sheet and column that stop the import
@@ -133,7 +140,7 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
         for sheet in id_map.values():
             sheet.create_grid_rows()  # rows missing in Access
         for row in read_table(accdb, "tbl_Dokument"):
-            sheet = id_map.get(row.get("P2ID"))
+            sheet = id_map.get(row.get("P2ID")) or earlier.get(row.get("P2ID"))
             if sheet is None:
                 if row.get("P2ID") in skipped_ids:  # shown in the summary: a re-run does not bring these scans
                     stats["documents_of_skipped_sheets"] += 1
@@ -142,6 +149,10 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
             if source is None:
                 stats["documents_missing"] += 1
                 log(f"  missing file for П-2 {sheet.broj}: {row['PatekaDatoteka']}")
+                continue
+            if row.get("P2ID") in earlier and Dokument.objects.filter(
+                    pozar2=sheet, sha256=hashlib.sha256(source.read_bytes()).hexdigest()).exists():
+                stats["documents_already_there"] += 1
                 continue
             with open(source, "rb") as fh:
                 upload = _FileUpload(fh, source.name)

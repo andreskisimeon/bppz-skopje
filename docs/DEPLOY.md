@@ -139,6 +139,8 @@ What this means:
 ### Backups (required before real data)
 
 `deploy/backup.sh` dumps the database and the scans, encrypts both with GPG and keeps 30 days.
+`BACKUP_DIR` must be a mounted disk (it refuses to write onto the system disk by accident); on a server without a
+separate backup disk add `BACKUP_ANY_DIR=1`. A failed backup leaves a warning at login until the next good one.
 Run nightly from cron and copy `BACKUP_DIR` to a second location. Test `deploy/restore.sh` monthly on a
 test server. Without a tested restore there is no backup.
 

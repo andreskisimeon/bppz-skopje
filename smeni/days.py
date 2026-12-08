@@ -88,16 +88,27 @@ class SwapError(ValueError):
 @transaction.atomic
 def swap(first, second, vid, d, reason, user=None):
     """Record a swap and apply it. One day: each takes the other's shift on d. For good: the shifts are exchanged."""
-    from .models import Zamena
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .models import Vraboten, Zamena
 
     if first.pk == second.pk:
         raise SwapError("Изберете двајца различни вработени.")
+    # Lock both people, so a double click or two users at once cannot run the same swap twice (and undo it).
+    list(Vraboten.objects.select_for_update().filter(pk__in=[first.pk, second.pk]))
+    if Zamena.objects.filter(prv=first, vtor=second, vid=vid, datum=d,
+                             created_at__gte=timezone.now() - timedelta(minutes=2)).exists():
+        raise SwapError("Оваа замена е штотуку зачувана (двоен клик?). Проверете го списокот подолу.")
     if vid == Zamena.Vid.TRAJNA:
-        if first.smena_id == second.smena_id:
+        if d > timezone.localdate():
+            raise SwapError("Трајна замена може да важи од денес или од минат датум.")
+        a, b = raspored.shift_on(first, d), raspored.shift_on(second, d)
+        if a == b:
             raise SwapError("Двајцата се во иста смена: нема што да се замени.")
         z = Zamena.objects.create(prv=first, vtor=second, vid=vid, datum=d, pricina=reason, created_by=user,
-                                  smena_prv=first.smena_id, smena_vtor=second.smena_id)
-        a, b = first.smena_id, second.smena_id
+                                  smena_prv=a, smena_vtor=b)
         set_shift(first, b, d)
         set_shift(second, a, d)
         return z
@@ -119,6 +130,7 @@ def set_shift(employee, smena_id, od):
     employee.smena_id must still be the shift before this change."""
     if not VoSmena.objects.filter(vraboten=employee).exists():
         VoSmena.objects.create(vraboten=employee, od=OD_POCETOK, smena_id=employee.smena_id)
+    VoSmena.objects.filter(vraboten=employee, od__gt=od).delete()  # "from od on": later changes are replaced
     VoSmena.objects.update_or_create(vraboten=employee, od=od, defaults={"smena_id": smena_id})
     # The current shift (lists, permissions) is the latest one, also when od is in the future.
     employee.smena_id = VoSmena.objects.filter(vraboten=employee).latest("od").smena_id

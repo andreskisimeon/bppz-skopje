@@ -30,3 +30,20 @@ def on_locked_out(sender, request, username=None, ip_address=None, **kwargs):
     username = (username or "")[:150]
     user = get_user_model().objects.filter(username=username).first()
     log(AuditEntry.Action.LOCKED_OUT, user, request=request, user=None, username=username)
+
+
+def roles_changed(field):
+    """m2m_changed handler for User.groups / User.user_permissions: who got or lost which role or permission."""
+
+    def handler(sender, instance, action, pk_set, model, reverse, **kwargs):
+        if reverse or action not in ("post_add", "post_remove", "pre_clear"):
+            return
+        if action == "pre_clear":  # clear() gives no pk_set afterwards: log what is being removed
+            pk_set, action = set(getattr(instance, field).values_list("pk", flat=True)), "post_remove"
+        if not pk_set:
+            return
+        names = sorted(str(o) for o in model.objects.filter(pk__in=pk_set))
+        log(AuditEntry.Action.UPDATE, instance,
+            changes={f"{field}_{'dodadeni' if action == 'post_add' else 'otstraneti'}": names})
+
+    return handler

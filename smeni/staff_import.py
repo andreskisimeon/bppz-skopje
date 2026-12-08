@@ -17,7 +17,7 @@ from django.db import transaction
 from .models import Vraboten
 
 COLUMNS = {
-    "sluzben_broj": ("службен број", "сл. број", "сл.број", "евиденциски број", "број"),
+    "sluzben_broj": ("службен број", "сл. број", "сл.број", "евиденциски број"),  # not "број": often a row number
     "ime": ("име",),
     "prezime": ("презиме",),
     "smena": ("смена",),
@@ -117,7 +117,9 @@ def parse(content):
             errors.append((n, "недостига име или презиме"))
             continue
         try:
-            p = {"ime": cell["ime"], "prezime": cell["prezime"], "smena": shift_of(cell.get("smena", ""))}
+            p = {"ime": cell["ime"], "prezime": cell["prezime"]}
+            if "smena" in cols:  # no shift column = keep everyone's shift
+                p["smena"] = shift_of(cell["smena"])
         except ValueError as exc:
             errors.append((n, str(exc)))
             continue
@@ -152,11 +154,16 @@ def import_staff(content, od, dry_run=False, log=lambda *a: None):
         v = by_badge.get(p.get("sluzben_broj"))
         if v is None:
             same = by_name.get((p["ime"].lower(), p["prezime"].lower()), [])
+            if p.get("sluzben_broj"):  # a row with a badge never takes over someone who has another badge
+                same = [x for x in same if not x.sluzben_broj]
             if len(same) > 1:
                 errors.append((n, "има повеќе вработени со исто име и презиме: внесете службен број"))
                 continue
             v = same[0] if same else None
-        new_shift = p.pop("smena")
+        if v is not None and v.pk in seen:
+            errors.append((n, "истиот вработен е веќе во друг ред од датотеката"))
+            continue
+        new_shift = p.pop("smena") if "smena" in p else (v.smena_id if v else None)
         order[new_shift] += 1
         p["redosled"] = order[new_shift]
         if v is None:

@@ -4,6 +4,7 @@ from pathlib import Path
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import F
 from django.core.exceptions import PermissionDenied
 from django.conf import settings
@@ -73,15 +74,22 @@ def detali(request, pk):
 
 def _form(request, fire):
     if request.method == "POST":
-        form = AktivenPozarForm(request.POST, instance=fire)
-        if form.is_valid():
-            creating = fire.pk is None
-            fire = form.save(commit=False)
-            if creating:
-                fire.created_by = request.user
-            fire.save()
-            messages.success(request, "Пожарот е внесен на картата." if creating else "Зачувани се промените.")
-            return redirect("aktivni:detali", pk=fire.pk)
+        with transaction.atomic():
+            if fire.pk:
+                fire = AktivenPozar.objects.select_for_update().get(pk=fire.pk)
+            form = AktivenPozarForm(request.POST, instance=fire)
+            if form.is_valid():
+                creating = fire.pk is None
+                if not creating and form.cleaned_data.get("loaded_version") != fire.updated_at.isoformat():
+                    form.add_error(None, "Пожарот е изменет од друг корисник откако го отворивте (на пр. локализиран "
+                                         "или ликвидиран). Отворете го повторно и внесете ги промените пак.")
+                else:
+                    fire = form.save(commit=False)
+                    if creating:
+                        fire.created_by = request.user
+                    fire.save()
+                    messages.success(request, "Пожарот е внесен на картата." if creating else "Зачувани се промените.")
+                    return redirect("aktivni:detali", pk=fire.pk)
     else:
         initial = {}
         if fire.pk is None:
@@ -150,7 +158,7 @@ def uredi(request, pk):
 def status(request, pk):
     """One-click buttons: localised now / extinguished now."""
     fire = get_object_or_404(AktivenPozar, pk=pk)
-    now = timezone.now()
+    now = max(timezone.now(), fire.prijaven)  # a report time typed a few minutes ahead is allowed by the form
     step = request.POST.get("status")
     if step == "lokaliziran" and not fire.lokaliziran and not fire.likvidiran:
         fire.lokaliziran = now

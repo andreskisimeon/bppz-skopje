@@ -74,13 +74,17 @@ def save(upload, relative_folder):
     if target.exists():
         target = folder / f"{timezone.localtime():%Y%m%d_%H%M%S}_{name}"
     n = 1
-    while target.exists():
-        target = folder / f"{timezone.localtime():%Y%m%d_%H%M%S}_{n}_{name}"
-        n += 1
+    while True:  # "xb" claims the name atomically: two uploads of scan.pdf at once get two files
+        try:
+            out = open(target, "xb")
+            break
+        except FileExistsError:
+            target = folder / f"{timezone.localtime():%Y%m%d_%H%M%S}_{n}_{name}"
+            n += 1
     digest = hashlib.sha256()
     size = 0
-    try:
-        with open(target, "xb") as out:
+    try:  # from here on the file is ours: cleanup can never remove another upload's file
+        with out:
             for chunk in upload.chunks():
                 digest.update(chunk)
                 size += len(chunk)

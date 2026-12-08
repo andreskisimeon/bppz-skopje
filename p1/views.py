@@ -215,9 +215,15 @@ def uredi(request, pk):
                     form.add_error(None, "Листот е изменет од друг корисник откако го отворивте. "
                                          "Отворете го повторно и внесете ги промените пак.")
                 else:
-                    sheet = _save(request, form, formset, creating=False)
-                    messages.success(request, f"Зачуван е {sheet}.")
-                    return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#{request.POST.get('_tab', 't1')}")
+                    try:
+                        with transaction.atomic():  # savepoint: a number clash keeps the form and the typed changes
+                            sheet = _save(request, form, formset, creating=False)
+                    except IntegrityError:
+                        form.add_error("reden_broj", "Бројот е зафатен во меѓувреме. Следен слободен: "
+                                       f"{Pozar.next_number(form.cleaned_data['godina'])}.")
+                    else:
+                        messages.success(request, f"Зачуван е {sheet}.")
+                        return redirect(f"{reverse('p1:uredi', args=[sheet.pk])}#{request.POST.get('_tab', 't1')}")
     else:
         log(AuditEntry.Action.VIEW, sheet)
         form = PozarForm(instance=sheet, read_only=read_only)

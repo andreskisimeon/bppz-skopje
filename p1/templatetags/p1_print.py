@@ -8,17 +8,6 @@ register = template.Library()
 
 
 @register.filter
-def kod(obj):
-    """Code for the box on the right side of the paper form."""
-    return f"{obj.sifra:02d}" if obj is not None else ""
-
-
-@register.filter
-def naziv(obj):
-    return obj.naziv if obj is not None else "—"
-
-
-@register.filter
 def broj(value, decimals=0):
     """Number with thousands separator, no trailing zeros; dash when empty."""
     if value is None or value == "":
@@ -126,7 +115,7 @@ def boxes(value, cells=2):
     if getattr(value, "sifra", None) is not None and cells >= 2:
         text = f"{value.sifra:02d}"
     full = text.strip()
-    text = text[-cells:].rjust(cells)
+    text = text.rjust(cells)  # longer than the boxes: more boxes, never cut digits (35,5 printed as 5,5)
     inner = format_html_join("", '<i aria-hidden="true">{}</i>', ((c.strip() or "\u00a0",) for c in text))
     # The whole value once more, hidden: screen readers read "15,5", not five separate boxes.
     label = format_html('<span class="sr">{}</span>', full) if full else ""

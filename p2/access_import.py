@@ -98,19 +98,23 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
     from dokumenti import storage
     from dokumenti.models import Dokument
 
-    stats = {"sheets": 0, "skipped": 0, "rows": 0, "documents": 0, "documents_missing": 0}
-    id_map = {}
+    stats = {"sheets": 0, "skipped": 0, "rows": 0, "documents": 0, "documents_missing": 0, "documents_of_skipped_sheets": 0}
+    id_map, skipped_ids = {}, set()
     with storage.removed_on_error() as saved, transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
         for row in read_table(accdb, "tbl_Pozar2"):
             godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
             if Pozar2.objects.filter(godina=godina, reden_broj=broj).exists():
                 stats["skipped"] += 1
+                skipped_ids.add(row["P2ID"])
                 log(f"skip   П-2 {broj}/{godina}: already in the database")
                 continue
             sheet = Pozar2(godina=godina, reden_broj=broj)
-            for column, (field, kind) in P2_COLUMNS.items():
-                setattr(sheet, field, convert(row.get(column), kind))
-            sheet.full_clean()
+            try:  # name the sheet and column that stop the import
+                for column, (field, kind) in P2_COLUMNS.items():
+                    setattr(sheet, field, convert(row.get(column), kind))
+                sheet.full_clean()
+            except Exception as exc:
+                raise ValueError(f"П-2 {broj}/{godina}, колона {column}: {exc}") from exc
             sheet.save()
             if row.get("VnesenoNa"):
                 Pozar2.objects.filter(pk=sheet.pk).update(created_at=convert(row["VnesenoNa"], datetime))
@@ -131,6 +135,8 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
         for row in read_table(accdb, "tbl_Dokument"):
             sheet = id_map.get(row.get("P2ID"))
             if sheet is None:
+                if row.get("P2ID") in skipped_ids:  # shown in the summary: a re-run does not bring these scans
+                    stats["documents_of_skipped_sheets"] += 1
                 continue
             source = _locate(row["PatekaDatoteka"], documents_dir)
             if source is None:
@@ -139,7 +145,10 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
                 continue
             with open(source, "rb") as fh:
                 upload = _FileUpload(fh, source.name)
-                content_type = storage.validate_upload(upload)
+                try:
+                    content_type = storage.validate_upload(upload)
+                except Exception as exc:
+                    raise ValueError(f"документ за П-2 {sheet.reden_broj}/{sheet.godina} ({source.name}): {exc}") from exc
                 if dry_run:  # only check the file: a dry run must not copy anything to disk
                     stats["documents"] += 1
                     continue

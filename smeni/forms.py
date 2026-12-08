@@ -6,6 +6,10 @@ from core.sheetforms import D_FORMAT, D_INPUT_FORMATS
 from .models import Otsustvo, Vraboten
 
 
+def staff_label(v):
+    return f"{v.prezime} {v.ime} ({v.sluzben_broj or '—'}, смена {v.smena_id or '—'})"
+
+
 class VrabotenForm(forms.ModelForm):
     class Meta:
         model = Vraboten
@@ -15,13 +19,22 @@ class VrabotenForm(forms.ModelForm):
     field_order = ["sluzben_broj", "ime", "prezime", "smena", "smena_od"]
     smena_od = forms.DateField(
         label="во новата смена од", required=False, input_formats=D_INPUT_FORMATS,
-        help_text="Само кога се менува смената. Празно = од денес. Деновите пред тоа остануваат во старата смена.",
+        help_text="Кога се менува смената (или за да се поправи датумот на промената). Празно = од денес. "
+                  "Деновите пред тоа остануваат во старата смена.",
         widget=forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""}, format=D_FORMAT))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
             del self.fields["smena_od"]
+
+    def clean_smena_od(self):
+        from django.utils import timezone
+
+        od = self.cleaned_data.get("smena_od")
+        if od and od > timezone.localdate():
+            raise forms.ValidationError("Промената може да важи од денес или од минат датум.")
+        return od
         for name, f in self.fields.items():
             if not isinstance(f.widget, forms.CheckboxInput):
                 f.widget.attrs.setdefault("class", "input")
@@ -44,7 +57,7 @@ class OtsustvoForm(forms.ModelForm):
         # An existing absence keeps its employee even after they were set inactive, so it can still be corrected.
         self.fields["vraboten"].queryset = Vraboten.objects.filter(
             Q(aktiven=True, smena__isnull=False) | Q(pk=self.instance.vraboten_id)).select_related("smena")
-        self.fields["vraboten"].label_from_instance = lambda v: f"{v.prezime} {v.ime} ({v.sluzben_broj}, смена {v.smena_id})"
+        self.fields["vraboten"].label_from_instance = staff_label
         for name, f in self.fields.items():
             f.widget.attrs.setdefault("class", "input")
             f.label = f.label[:1].upper() + f.label[1:]
@@ -85,7 +98,7 @@ class ZamenaForm(forms.Form):
         qs = Vraboten.objects.filter(aktiven=True, smena_id__in=shifts).select_related("smena").order_by("smena", "prezime", "ime")
         for name in ("prv", "vtor"):
             self.fields[name].queryset = qs
-            self.fields[name].label_from_instance = lambda v: f"{v.prezime} {v.ime} ({v.sluzben_broj}, смена {v.smena_id})"
+            self.fields[name].label_from_instance = staff_label
         for name, f in self.fields.items():
             if name != "vid":
                 f.widget.attrs.setdefault("class", "input")

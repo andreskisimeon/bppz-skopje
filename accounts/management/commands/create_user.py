@@ -28,7 +28,7 @@ class Command(BaseCommand):
         if User.objects.filter(username__iexact=username).exists():
             raise CommandError(f"User {username!r} already exists.")
         user = User(username=username, first_name=first_name, last_name=last_name, smena_id=smena,
-                    must_change_password=True)
+                    must_change_password=True, is_staff=role == "komandant")  # staff: opens the activity log
         password = secrets.token_urlsafe(12)  # 16 characters
         validate_password(password, user)
         with acting_as("create_user"):

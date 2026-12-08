@@ -59,7 +59,7 @@ def role_definitions():
     view_codebooks = _codebook_perms("view")
     return {
         ADMINISTRATOR: (
-            _codebook_perms("view", "add", "change", "delete")
+            _codebook_perms("view", "add", "change")  # no delete: start.sh re-imports deleted codes; deactivate instead
             + SHEETS_ALL
             + SHIFTS_ADMIN
             + FIRES_ALL

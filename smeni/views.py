@@ -62,6 +62,14 @@ def pregled(request):
     })
 
 
+def _staff_q(request, prefix=""):
+    """Staff this user may see: their shifts, plus people without a shift for those who see all shifts."""
+    q = Q(**{f"{prefix}smena_id__in": _allowed(request)})
+    if request.user.has_perm("smeni.view_site_smeni"):
+        q |= Q(**{f"{prefix}smena__isnull": True})
+    return q
+
+
 def _allowed(request):
     allowed = visible_shifts(request.user)
     if not allowed:
@@ -124,7 +132,7 @@ def casovi_den(request):
         pk = int(request.POST.get("vraboten", ""))
     except ValueError:
         raise PermissionDenied
-    v = get_object_or_404(Vraboten, pk=pk, smena_id__in=_allowed(request))
+    v = get_object_or_404(Vraboten.objects.filter(_staff_q(request)), pk=pk)
     try:
         d = date.fromisoformat(request.POST.get("datum", ""))
         days.set_day(v, d, request.POST.get("vrednost", ""), request.user)
@@ -219,10 +227,7 @@ def casovi_excel(request):
 @permission_required("smeni.view_vraboten", raise_exception=True)
 def vraboteni(request):
     allowed = _allowed(request)
-    shown = Q(smena_id__in=allowed)
-    if request.user.has_perm("smeni.view_site_smeni"):
-        shown |= Q(smena__isnull=True)  # staff without a shift: only for those who see all shifts
-    qs = Vraboten.objects.select_related("smena").filter(shown)
+    qs = Vraboten.objects.select_related("smena").filter(_staff_q(request))
     smena = _smena(request)
     q = (request.GET.get("q") or "").strip()
     if smena:
@@ -244,7 +249,7 @@ def _vraboten_form(request, obj):
     form = VrabotenForm(request.POST or None, instance=obj)
     if request.method == "POST" and form.is_valid():
         v = form.save()
-        if existed and v.smena_id != old_smena:
+        if existed and (v.smena_id != old_smena or form.cleaned_data.get("smena_od")):
             new, v.smena_id = v.smena_id, old_smena
             days.set_shift(v, new, form.cleaned_data["smena_od"] or timezone.localdate())
         messages.success(request, f"Зачуван е {v}.")
@@ -270,7 +275,7 @@ def vraboten_uredi(request, pk):
 @permission_required("smeni.view_otsustvo", raise_exception=True)
 def otsustva(request):
     allowed = _allowed(request)
-    qs = Otsustvo.objects.select_related("vraboten", "vraboten__smena", "created_by").filter(vraboten__smena_id__in=allowed)
+    qs = Otsustvo.objects.select_related("vraboten", "vraboten__smena", "created_by").filter(_staff_q(request, "vraboten__"))
     smena, vid = _smena(request), request.GET.get("vid")
     q = (request.GET.get("q") or "").strip()
     if smena:
@@ -285,9 +290,7 @@ def otsustva(request):
         last = raspored.month_days(int(y), int(m))[-1]
         qs = qs.filter(od__lte=last, do__gte=first)
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
-    objs = list(page)
-    hol = raspored.holidays_in(min(o.od for o in objs), max(o.do for o in objs)) if objs else {}  # once per page
-    rows = [{"o": o, "denovi": raspored.leave_days(o.vraboten, o.vid, o.od, o.do, holidays=hol), "note": o.zabeleska if (o.vid != "B" or can_see_sick_note(request.user, o)) else "•••"}
+    rows = [{"o": o, "denovi": raspored.leave_days(o.od, o.do), "note": o.zabeleska if (o.vid != "B" or can_see_sick_note(request.user, o)) else "•••"}
             for o in page]
     params = request.GET.copy()
     params.pop("page", None)
@@ -306,7 +309,7 @@ def _otsustvo_form(request, obj):
         if not o.pk:
             o.created_by = request.user
         o.save()
-        n = raspored.leave_days(o.vraboten, o.vid, o.od, o.do)
+        n = raspored.leave_days(o.od, o.do)
         messages.success(request, f"Зачувано: {o.kratko} {o.vraboten.polno_ime}, {n} работни дена ({n * raspored.LEAVE_HOURS} ч).")
         return redirect("smeni:otsustva")
     return render(request, "smeni/otsustvo_forma.html", {"form": form, "obj": obj})
@@ -385,9 +388,9 @@ def zameni(request):
 @permission_required("smeni.view_casovi", raise_exception=True)
 def karton(request, pk):
     """Работнички картон: one person's month, day by day, with the hours by type (printable)."""
-    v = get_object_or_404(Vraboten.objects.select_related("smena"), pk=pk, smena_id__in=_allowed(request))
+    v = get_object_or_404(Vraboten.objects.select_related("smena").filter(_staff_q(request)), pk=pk)
     y, m, prev, nxt = _month(request)
-    rep = raspored.month_report(y, m, raspored.shift_on(v, raspored.month_days(y, m)[-1]))
+    rep = raspored.month_report(y, m, raspored.listed_shift(v, raspored.month_days(y, m), raspored.shift_history([v.pk]).get(v.pk, [])))
     row = next((r for r in rep["rows"] if r.employee.pk == v.pk), None)
     if row is None:  # inactive: compute just this person
         from .models import IzmenaDen
@@ -419,7 +422,8 @@ def den(request):
         d = date.fromisoformat(request.GET.get("datum", ""))
     except ValueError:
         d = today
-    shifts = visible_shifts(request.user)
+    # Names only for those who may see staff (a data-entry user with a shift set sees the plan, not the people).
+    shifts = visible_shifts(request.user) if request.user.has_perm("smeni.view_vraboten") else []
     roster = days.day_roster(d, shifts)
     plan = roster["plan"]
     smeni = {s.broj: s for s in Smena.objects.select_related("komandir")}

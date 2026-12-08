@@ -169,6 +169,15 @@ CHANGE_PHASE = {"D": DAY, "N": NIGHT, "OFF": None}
 PHASE_NAME = {DAY: "денска", NIGHT: "ноќна", None: "слободен"}
 
 
+def listed_shift(employee, days, history):
+    """The shift whose hours table lists the employee for these days: the last shift they had in them."""
+    for d in reversed(days):
+        shift = shift_on(employee, d, history)
+        if shift is not None:
+            return shift
+    return None
+
+
 def employee_month(employee, plan, absences, holidays, anchor=None, changes=None, history=()):
     """Hours of one employee for a month, exactly as the commander's app computes them (component `dw`, `D`).
     absences: Otsustvo list of this employee. changes: {date: "D" | "N" | "OFF"}, days set by hand in the hours
@@ -228,9 +237,10 @@ def month_report(year, month, smena=None, anchor=None):
     holidays = holidays_in(first, last)
     employees = list(Vraboten.objects.filter(aktiven=True).select_related("smena"))
     history = shift_history([e.pk for e in employees])
-    # Listed under the shift held on the month's last day (hours still follow each day's shift); no shift = not listed.
-    on_last = {e.pk: shift_on(e, last, history.get(e.pk, [])) for e in employees}
-    employees = [e for e in employees if on_last[e.pk] is not None and (not smena or on_last[e.pk] == smena)]
+    # Listed under the last shift held in the month (hours still follow each day's shift); never in a shift = not listed.
+    days = [p.date for p in plan]
+    listed = {e.pk: listed_shift(e, days, history.get(e.pk, [])) for e in employees}
+    employees = [e for e in employees if listed[e.pk] is not None and (not smena or listed[e.pk] == smena)]
     absences = {}
     for a in Otsustvo.objects.filter(od__lte=last, do__gte=first, vraboten__in=employees):
         absences.setdefault(a.vraboten_id, []).append(a)
@@ -245,7 +255,7 @@ def month_report(year, month, smena=None, anchor=None):
             "anchor": anchor, "history": history}
 
 
-def leave_days(employee, vid, start, end, holidays=None):
+def leave_days(start, end):
     """Days of leave that count: Monday to Friday, holidays included (the app's `Dt` / `Et`)."""
     n, d = 0, start
     while d <= end:

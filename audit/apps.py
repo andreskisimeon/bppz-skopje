@@ -14,4 +14,10 @@ class AuditConfig(AppConfig):
 
         # Password hashes and the last-login timestamp never go into the log;
         # password changes are logged as their own event instead.
-        track(get_user_model(), exclude=("password", "last_login"))
+        User = get_user_model()
+        track(User, exclude=("password", "last_login"))
+        # Roles and extra permissions are many-to-many: not seen by track(), logged here.
+        from django.db.models.signals import m2m_changed
+
+        for name, through in (("groups", User.groups.through), ("user_permissions", User.user_permissions.through)):
+            m2m_changed.connect(signals.roles_changed(name), sender=through, dispatch_uid=f"audit.user.{name}")

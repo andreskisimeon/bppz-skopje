@@ -9,7 +9,7 @@
   <p class="page-sub">Кликнете на картата каде е пожарот. Точката може да се повлече. {% if address_lookup %}Адресата и општината се пополнуваат според точката: проверете ги.{% else %}Општината се предлага според точката: проверете ја.{% endif %} Задолжителни се местото, видот, описот и времето на пријава.</p>
 </div></div>
 
-<form method="post" class="fire-form" novalidate>{% csrf_token %}
+<form method="post" class="fire-form" novalidate>{% csrf_token %}{{ form.loaded_version }}
   <div class="fire-form-map">
     <div id="fire-map" class="fire-map fire-map-pick" data-mode="pick" {% if not fire.pk %}data-new {% endif %}data-tiles="{% url 'aktivni:karta' %}karta/{z}/{x}/{y}.mvt" {% if address_lookup %}data-geocode="{% url 'aktivni:adresa' %}" {% endif %}data-duty="{% url 'aktivni:dezurna' %}" data-zoom="{% if fire.pk %}16{% else %}12{% endif %}" role="region" aria-label="Карта: кликнете на местото на пожарот"></div>
     <div class="mt-3 grid grid-cols-2 gap-3">{% include "aktivni/_f.html" with field=form.lat %}{% include "aktivni/_f.html" with field=form.lng %}</div>

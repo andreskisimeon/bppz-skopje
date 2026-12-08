@@ -20,7 +20,7 @@ class CreateUserCommandTests(TestCase):
         k, s = User.objects.get(username="Komandant"), User.objects.get(username="Komandir2")
         self.assertEqual([g.name for g in k.groups.all()], [roles.COMMANDER])
         self.assertEqual(([g.name for g in s.groups.all()], s.smena_id), ([roles.SHIFT_LEADER], 2))
-        self.assertTrue(k.must_change_password and not k.is_superuser and not k.is_staff)
+        self.assertTrue(k.must_change_password and not k.is_superuser and k.is_staff and not s.is_staff)
         self.assertTrue(k.check_password(out.split()[-1]))  # the printed temporary password works
 
     def test_wrong_input(self):

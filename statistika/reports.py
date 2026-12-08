@@ -33,9 +33,10 @@ class Report:
     sql: str  # uses {year_p} (P-1 alias p / P-2 alias p) where a year filter applies
     columns: list = field(default_factory=list)
     note: str = ""
+    year_expr: str = "p.godina"  # reports grouped by the fire's year filter by that year, not the sheet's
 
     def query(self, year):
-        cond = "p.godina = %(year)s" if year else "TRUE"
+        cond = f"{self.year_expr} = %(year)s" if year else "TRUE"
         return self.sql.format(year=cond), {"year": year}
 
 
@@ -73,7 +74,7 @@ SELECT EXTRACT(YEAR FROM p.pozar_nastanal {LOCAL})::int, EXTRACT(MONTH FROM p.po
 FROM tbl_pozar p WHERE p.pozar_nastanal IS NOT NULL AND {{year}}
 GROUP BY 1, 2 ORDER BY 1 DESC, 2 DESC""",
         [c("Година", "int"), c("Месец", "int"), c("Број пожари", "int", True), c("Вкупна штета (ден)", "num", True),
-         c("Вкупна површина (m²)", "num", True), c("Погинати", "int", True), c("Повредени", "int", True)]),
+         c("Вкупна површина (m²)", "num", True), c("Погинати", "int", True), c("Повредени", "int", True)], year_expr=f"EXTRACT(YEAR FROM p.pozar_nastanal {LOCAL})::int"),
     Report("p1-opstina", "qry_Stat_PoOpstina", "P-1", "По општина", f"""
 SELECT o.naziv, COUNT(p.id), SUM(p.materijalna_steta_den),
  ROUND(AVG({MIN.format(a='p.prijava_primena', b='p.dojdeno_na_mesto')})::numeric, 1)
@@ -108,7 +109,7 @@ SELECT EXTRACT(YEAR FROM p.pozar_nastanal {LOCAL})::int, SUM(p.voda_l), SUM(p.pe
  SUM(p.mlazovi_voda), SUM(p.mlazovi_pena)
 FROM tbl_pozar p WHERE p.pozar_nastanal IS NOT NULL AND {{year}} GROUP BY 1 ORDER BY 1 DESC""",
         [c("Година", "int"), c("Вода (л)", "num", True), c("Пенило (л)", "num", True), c("Прашак (кгр)", "num", True),
-         c("CO2 (кгр)", "num", True), c("Млазови вода", "int", True), c("Млазови пена", "int", True)]),
+         c("CO2 (кгр)", "num", True), c("Млазови вода", "int", True), c("Млазови пена", "int", True)], year_expr=f"EXTRACT(YEAR FROM p.pozar_nastanal {LOCAL})::int"),
     Report("p1-bez-dokument", "qry_ListoviBezDokument", "P-1", "Листови без документ", """
 SELECT p.id, p.godina, p.reden_broj, p.pozar_nastanal, p.ulica_broj
 FROM tbl_pozar p WHERE NOT EXISTS (SELECT 1 FROM tbl_dokument d WHERE d.pozarid=p.id) AND {year}
@@ -143,7 +144,7 @@ FROM tbl_pozar2 p LEFT JOIN {STETA_SUB} st ON p.id=st.p2id
 WHERE p.vreme_nastanuvanje IS NOT NULL AND {{year}}
 GROUP BY 1, 2 ORDER BY 1 DESC, 2 DESC""",
         [c("Година", "int"), c("Месец", "int"), c("Број пожари", "int", True), c("Опожарено (ha)", "num", True),
-         c("Загуби (x1000 ден)", "num", True), c("Погинати", "int", True), c("Повредени", "int", True)]),
+         c("Загуби (x1000 ден)", "num", True), c("Погинати", "int", True), c("Повредени", "int", True)], year_expr=f"EXTRACT(YEAR FROM p.vreme_nastanuvanje {LOCAL})::int"),
     Report("p2-opstina", "qry_P2_Stat_PoOpstina", "P-2", "По општина", f"""
 SELECT o.naziv, COUNT(p.id), SUM(st.ha), SUM(st.zaguba),
  ROUND(AVG({MIN.format(a='p.vreme_prijavuvanje', b='p.vreme_pristignuvanje')})::numeric, 1)

@@ -1,7 +1,10 @@
 """Field setup shared by the P-1 and P-2 sheet forms."""
 
+from datetime import datetime, timezone as dt_timezone
+
 from django import forms
 from django.db.models import Q
+from django.utils import timezone
 
 from codebooks.models import Codebook
 
@@ -13,6 +16,24 @@ DT_INPUT_FORMATS = [DT_FORMAT, "%d.%m.%Y %H.%M", "%d.%m.%Y %H%M", "%Y-%m-%dT%H:%
 D_FORMAT = "%d.%m.%Y"
 D_INPUT_FORMATS = [D_FORMAT, "%Y-%m-%d"]
 NUMBER_ATTRS = {"class": "input w-40", "inputmode": "decimal"}
+
+
+class LocalDateTimeField(forms.DateTimeField):
+    """Also accepts the repeated hour of the autumn clock change (25.10.2026 02:30 exists twice), taking its first
+    occurrence; Django refuses it, so such a fire could not be entered. A time skipped in spring is still refused."""
+
+    def to_python(self, value):
+        if isinstance(value, str) and value.strip():
+            for fmt in self.input_formats:
+                try:
+                    naive = datetime.strptime(value.strip(), fmt)
+                except ValueError:
+                    continue
+                aware = timezone.make_aware(naive)  # zoneinfo: first occurrence of a repeated hour
+                if aware.astimezone(dt_timezone.utc).astimezone(aware.tzinfo).replace(tzinfo=None) == naive:
+                    return aware
+                break  # skipped hour: Django's own error below
+        return super().to_python(value)
 
 
 def codebook_queryset(model, current_pk=None):
@@ -102,6 +123,7 @@ def setup_sheet_fields(form, model, read_only=False):
                                                       "placeholder": "дд.мм.гггг чч:мм", "autocomplete": "off"},
                                                format=DT_FORMAT)
             field.input_formats = DT_INPUT_FORMATS
+            field.__class__ = LocalDateTimeField  # same field, only the parsing above differs
         elif model_field.get_internal_type() == "DateField":
             field.widget = forms.DateInput(attrs={"class": "input w-40", "inputmode": "numeric", "data-date": "",
                                                   "placeholder": "дд.мм.гггг", "autocomplete": "off"}, format=D_FORMAT)

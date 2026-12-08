@@ -24,6 +24,8 @@ def dt_widget():
 
 
 class AktivenPozarForm(forms.ModelForm):
+    loaded_version = forms.CharField(widget=forms.HiddenInput, required=False)  # as P-1: refuse a stale save
+
     class Meta:
         model = AktivenPozar
         fields = ["opis", "vid", "adresa", "opstina", "lat", "lng", "prijaven", "lokaliziran", "likvidiran",
@@ -58,6 +60,8 @@ class AktivenPozarForm(forms.ModelForm):
         self.fields["lat"].label = "Ширина"
         self.fields["lng"].label = "Должина"
         self.fields["opis"].required = True
+        if self.instance.pk:
+            self.fields["loaded_version"].initial = self.instance.updated_at.isoformat()
 
     def clean(self):
         cleaned = super().clean()

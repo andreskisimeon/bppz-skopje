@@ -4,8 +4,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from smeni import raspored
-from smeni.models import Otsustvo, Postavki, Smena, Vraboten
+from smeni import days, raspored
+from smeni.models import Postavki, Smena
 
 
 def on_duty(moment):
@@ -15,9 +15,10 @@ def on_duty(moment):
     # A night shift belongs to the day it started: 02:00 on the 27th is the night shift of the 26th.
     start = local.date() - timedelta(days=1) if night and local.hour < 7 else local.date()
     shift = Smena.objects.select_related("komandir").get(broj=duty["shift"])
-    staff = Vraboten.objects.filter(smena=shift, aktiven=True)
-    away = Otsustvo.objects.filter(vraboten__in=staff, od__lte=start, do__gte=start).values("vraboten").distinct().count()
-    total = staff.count()
+    # Who worked that shift on that date: shift history, day changes and swaps included (as the day view).
+    working = days.day_roster(start, [1, 2, 3, 4])["night" if night else "day"]
+    away = len(days.day_roster(start, [shift.broj])["away"])
+    total = len(working) + away
     return {
         "smena": shift.broj, "naziv": str(shift), "smena_vid": "ноќна" if night else "дневна",
         "rakovodi": shift.komandir.polno_ime if shift.komandir else "",

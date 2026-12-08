@@ -26,6 +26,8 @@ class AuditTests(TestCase):
         updated = AuditEntry.objects.get(action=A.UPDATE, object_id="50")
         self.assertEqual(updated.changes, {"naziv": ["Тест", "Тест 2"], "aktiven": [True, False]})
 
+        self.assertEqual(self.client.post("/admin/codebooks/opstina/50/delete/", {"post": "yes"}).status_code, 403)
+        login_fully(self.client, make_user("root", is_staff=True, is_superuser=True))  # only a superuser deletes
         self.client.post("/admin/codebooks/opstina/50/delete/", {"post": "yes"})
         deleted = AuditEntry.objects.get(action=A.DELETE, object_id="50")
         self.assertEqual(deleted.changes["naziv"], ["Тест 2", None])

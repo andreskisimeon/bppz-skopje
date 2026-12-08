@@ -96,7 +96,7 @@ class AbsenceRuleTests(TestCase):
         # 08.12.2026 (Tuesday) Св. Климент Охридски, state holiday: the app still credits 8 h (weekday).
         v = Vraboten.objects.filter(smena_id=1).first()
         Otsustvo.objects.create(vraboten=v, vid="GO", od=date(2026, 12, 7), do=date(2026, 12, 13))
-        self.assertEqual(leave_days(v, "GO", date(2026, 12, 7), date(2026, 12, 13)), 5)
+        self.assertEqual(leave_days(date(2026, 12, 7), date(2026, 12, 13)), 5)
         row = next(r for r in month_report(2026, 12, smena=1)["rows"] if r.employee == v)
         self.assertEqual(row.vacation, 40)
         self.assertIn("c-free", row.cells[11][1])  # Saturday 12.12: not counted
@@ -183,14 +183,13 @@ class CommanderLeavesTests(TestCase):
         cls.by_id = {e["id"]: staff[e["badge"]] for e in load_fixture()["employees"]}
 
     def test_credited_hours_match_the_app(self):
-        types = {"vacation": "GO", "sick": "B", "paid_leave": "PO"}
         checked = 0
         for leave in self.leaves:
             v = self.by_id.get(leave["employeeId"])
             if v is None:
                 continue
             od, do = date.fromisoformat(leave["startDate"]), date.fromisoformat(leave["endDate"])
-            days = leave_days(v, types[leave["type"]], od, do)
+            days = leave_days(od, do)
             self.assertEqual((days, days * 8), (leave["workingDaysCount"], leave["creditedHours"]), leave["id"])
             checked += 1
         self.assertEqual(checked, 40)

@@ -24,7 +24,7 @@ def dt_widget():
 
 
 class AktivenPozarForm(forms.ModelForm):
-    loaded_version = forms.CharField(widget=forms.HiddenInput, required=False)  # as P-1: refuse a stale save
+    loaded_version = forms.CharField(widget=forms.HiddenInput, required=False, label="")  # as P-1: refuse a stale save
 
     class Meta:
         model = AktivenPozar

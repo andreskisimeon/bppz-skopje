@@ -97,7 +97,8 @@ def swap(first, second, vid, d, reason, user=None):
     if first.pk == second.pk:
         raise SwapError("Изберете двајца различни вработени.")
     # Lock both people, so a double click or two users at once cannot run the same swap twice (and undo it).
-    list(Vraboten.objects.select_for_update().filter(pk__in=[first.pk, second.pk]))
+    # order_by(): the default order joins the shift table, which FOR UPDATE refuses for staff without a shift.
+    list(Vraboten.objects.select_for_update().filter(pk__in=[first.pk, second.pk]).order_by("pk"))
     if Zamena.objects.filter(prv=first, vtor=second, vid=vid, datum=d,
                              created_at__gte=timezone.now() - timedelta(minutes=2)).exists():
         raise SwapError("Оваа замена е штотуку зачувана (двоен клик?). Проверете го списокот подолу.")

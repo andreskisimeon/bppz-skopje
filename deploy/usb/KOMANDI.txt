@@ -217,9 +217,10 @@ rm ~/vraboteni.xls
 K. ONCE A YEAR: REFRESH THE MAP OF SKOPJE (needs internet)
 ======================================================================
 
-cd /opt/bppz && sudo docker compose exec web python deploy/fetch_map.py && sudo docker compose restart web
+cd /opt/bppz && sudo docker compose run --rm --no-deps --user root -v /opt/bppz/aktivni/map:/app/aktivni/map web python deploy/fetch_map.py && sudo docker compose up -d --build
 
-(A program update brings its own map again; refresh after updating if it is older.)
+(It takes a few minutes. A program update brings the map of its own version; refresh again after
+an update if that one is older.)
 
 ======================================================================
 L. TELEGRAM BOT: NEW FIRES TO THE SQUAD ON DUTY (once; details docs/TELEGRAM.md)

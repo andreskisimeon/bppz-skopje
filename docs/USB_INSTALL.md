@@ -99,5 +99,5 @@ sudo bppz-address 192.168.1.50
 - Дали работи: `cd /opt/bppz && sudo docker compose ps`
 - Записи од првото вклучување: `/var/log/bppz-setup.log`; од копиите: `/var/log/bppz-backup.log`
 - Обнова на картата (еднаш годишно, со интернет):
-  `cd /opt/bppz && sudo docker compose exec web python deploy/fetch_map.py && sudo docker compose restart web`
+  `cd /opt/bppz && sudo docker compose run --rm --no-deps --user root -v /opt/bppz/aktivni/map:/app/aktivni/map web python deploy/fetch_map.py && sudo docker compose up -d --build`
 - Повеќе: `docs/DEPLOY.md`, дел C.

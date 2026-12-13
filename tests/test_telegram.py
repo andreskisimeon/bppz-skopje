@@ -2,6 +2,8 @@
 
 import json
 import threading
+from datetime import timedelta
+from unittest import mock
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import StringIO
 
@@ -125,6 +127,60 @@ class SendTests(TelegramBase):
         self.assertEqual([c[1] for c in FakeTelegram.calls], ["sendMessage", "sendLocation"])
 
 
+class ReviewFixTests(TelegramBase):
+    def test_pending_then_no_double_send(self):
+        f = fire(smena_id=1)
+        with self.captureOnCommitCallbacks(execute=False):
+            telegram.send_after_save(f)  # marked first; the send itself waits for the commit
+        f.refresh_from_db()
+        self.assertTrue(f.telegram.startswith("Се испраќа"))
+        login_fully(self.client, self.leader)
+        page = self.client.get(reverse("aktivni:detali", args=[f.pk]))
+        self.assertNotContains(page, "Испрати сега")  # on its way: no button to send it twice
+        self.client.post(reverse("aktivni:telegram", args=[f.pk]))
+        self.assertEqual(FakeTelegram.calls, [])
+        AktivenPozar.objects.filter(pk=f.pk).update(created_at=f.created_at - timedelta(minutes=5))
+        self.assertContains(self.client.get(reverse("aktivni:detali", args=[f.pk])), "Испрати сега")  # stuck: offered
+
+    def test_message_sent_but_pin_failed(self):
+        f = AktivenPozar.objects.select_related("smena").get(pk=fire(smena_id=1).pk)
+        calls = []
+        real = telegram.call
+
+        def flaky(method, **params):
+            calls.append(method)
+            if method == "sendLocation":
+                raise telegram.TelegramError("Bad Request: wrong latitude")
+            return real(method, **params)
+        with mock.patch.object(telegram, "call", flaky):
+            self.assertTrue(telegram.send_fire(f).startswith("Испратено без пин"))
+        self.assertEqual(calls, ["sendMessage", "sendLocation"])
+
+    def test_long_description_is_cut(self):
+        f = fire(smena_id=1, opis="а" * 6000)
+        text = telegram.message_text(f)
+        self.assertLess(len(text), 4096)
+        self.assertIn("целиот опис е во системот", text)
+
+    def test_answer_that_is_not_json(self):
+        class NotJson(FakeTelegram):
+            def do_POST(self):
+                self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.send_header("Content-Length", "14")
+                self.end_headers()
+                self.wfile.write(b"<html>proxy</h")
+        server = HTTPServer(("127.0.0.1", 0), NotJson)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with override_settings(TELEGRAM_API_BASE=f"http://127.0.0.1:{server.server_port}"):
+                f = AktivenPozar.objects.select_related("smena").get(pk=fire(smena_id=1).pk)
+                self.assertIn("неочекуван одговор", telegram.send_fire(f))
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
 class CommandTests(TelegramBase):
     def run_cmd(self, *args):
         out = StringIO()
@@ -151,6 +207,7 @@ class CommandLineTests(TelegramBase):
         self.assertIn("@bppz_test_bot", out.getvalue())
 
 
+@override_settings(TELEGRAM_BOT_TOKEN="")  # also when the PC's .env has a token
 class OffWithoutTokenTests(FireBase):
     def test_nothing_sent_or_shown_without_token(self):
         login_fully(self.client, self.leader)

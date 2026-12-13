@@ -49,3 +49,7 @@ The server needs internet (api.telegram.org); nothing has to be opened in the ro
 - Stop sending: `sudo bppz-telegram off`. A new token (e.g. if it leaked: @BotFather → `/revoke`): run
   `sudo bppz-telegram token` again.
 - The group of a shift can also be changed in Администрација → Смени.
+- The "Пожарот во системот" link opens only on the brigade network or through Tailscale (`sudo bppz-tailscale`);
+  the text, the navigation link and the pin work anywhere.
+- A description longer than 3000 characters is cut in the message (Telegram's limit); the full text is in the
+  system. If the message went out but the pin did not, the fire's page says "Испратено без пин".

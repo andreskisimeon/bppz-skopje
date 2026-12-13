@@ -14,17 +14,18 @@ case "${1:-}" in
     TOKEN=$(echo "$TOKEN" | tr -d '[:space:]')
     [[ "$TOKEN" =~ ^[0-9]{5,}:[A-Za-z0-9_-]{30,}$ ]] || { echo "That does not look like a bot token (12345678:AA...)."; exit 2; }
     umask 077
-    if grep -q '^TELEGRAM_BOT_TOKEN=' .env; then
-      sed -i "s|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=$TOKEN|" .env
-    else
-      printf '# Telegram bot (bppz-telegram)\nTELEGRAM_BOT_TOKEN=%s\n' "$TOKEN" >> .env
-    fi
+    # Rewritten through a new file: the token never appears on a command line (ps), the old lines go away.
+    { grep -v -e '^TELEGRAM_BOT_TOKEN=' -e '^# Telegram bot (bppz-telegram)$' .env || true
+      printf '# Telegram bot (bppz-telegram)\nTELEGRAM_BOT_TOKEN=%s\n' "$TOKEN"; } > .env.new
+    mv .env.new .env
     docker compose up -d
     echo "Saved. Waiting for the system to restart..."
     for _ in $(seq 1 20); do docker compose exec -T web python manage.py telegram check 2>/dev/null && exit 0; sleep 3; done
     docker compose exec -T web python manage.py telegram check ;;
   off)
-    sed -i '/^TELEGRAM_BOT_TOKEN=/d' .env
+    umask 077
+    { grep -v -e '^TELEGRAM_BOT_TOKEN=' -e '^# Telegram bot (bppz-telegram)$' .env || true; } > .env.new
+    mv .env.new .env
     docker compose up -d
     echo "Telegram is off: new fires are no longer sent." ;;
   check|groups|set|test)

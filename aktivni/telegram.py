@@ -12,6 +12,7 @@ unreachable Telegram never delays or blocks entering the fire; the result is sho
 """
 
 import html
+import http.client
 import json
 import logging
 import threading
@@ -23,7 +24,9 @@ from django.db import close_old_connections, connection, transaction
 from django.utils import timezone
 
 log = logging.getLogger(__name__)
-TIMEOUT = 15
+TIMEOUT = 8  # seconds per network step: "send again" waits for it
+PENDING = "Се испраќа"  # saved on the fire until the background send finishes
+MAX_OPIS = 3000  # Telegram takes at most 4096 characters per message
 ICONS = {"objekt": "🏠", "vozilo": "🚗", "otvoren": "🌲", "drugo": "🔥"}
 
 
@@ -37,6 +40,13 @@ def enabled():
     return bool(settings.TELEGRAM_BOT_TOKEN)
 
 
+def can_resend(fire):
+    """"Send again" is offered unless a send started under 2 minutes ago is still on its way (no double message)."""
+    if not fire.telegram.startswith(PENDING):
+        return True
+    return (timezone.now() - fire.created_at).total_seconds() > 120
+
+
 def call(method, **params):
     """One Bot API call; the result, or TelegramError with Telegram's own explanation."""
     url = f"{settings.TELEGRAM_API_BASE.rstrip('/')}/bot{settings.TELEGRAM_BOT_TOKEN}/{method}"
@@ -45,12 +55,14 @@ def call(method, **params):
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:  # noqa: S310 (fixed Telegram URL from settings)
             data = json.load(r)
+    except ValueError:  # a page that is not Telegram's answer (e.g. a proxy's error page)
+        raise TelegramError("Telegram не одговара (неочекуван одговор)") from None
     except urllib.error.HTTPError as e:  # Telegram answers errors with a JSON body too
         try:
             data = json.load(e)
         except ValueError:
             raise TelegramError(f"HTTP {e.code}") from None
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as e:
         raise TelegramError(f"Telegram не одговара ({getattr(e, 'reason', e)})") from None
     if not data.get("ok"):
         params_ = data.get("parameters") or {}
@@ -74,7 +86,10 @@ def message_text(fire, link=""):
     if fire.vozila_list:
         lines.append(f"🚒 Возила: {e(', '.join(fire.vozila_list))}")
     if fire.opis:
-        lines += ["", e(fire.opis.strip())]
+        opis = fire.opis.strip()
+        if len(opis) > MAX_OPIS:
+            opis = opis[:MAX_OPIS].rstrip() + "… (целиот опис е во системот)"
+        lines += ["", e(opis)]
     lines += ["", f'🧭 <a href="https://www.google.com/maps/dir/?api=1&amp;destination={fire.lat},{fire.lng}">Навигација до местото</a>']
     if link:
         lines.append(f'🔗 <a href="{e(link)}">Пожарот во системот</a>')
@@ -108,12 +123,17 @@ def send_fire(fire, link=""):
         try:
             msg = _to_chat(fire.smena, "sendMessage", text=message_text(fire, link), parse_mode="HTML",
                            link_preview_options={"is_disabled": True})
-            _to_chat(fire.smena, "sendLocation", latitude=float(fire.lat), longitude=float(fire.lng),
-                     reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
-            result = f"Испратено во Telegram групата на {fire.smena}, {now}."
         except TelegramError as err:
             log.warning("Telegram: fire %s not sent: %s", fire.pk, err)
             result = f"Не е испратено ({now}): {err}"[:250]
+        else:
+            try:
+                _to_chat(fire.smena, "sendLocation", latitude=float(fire.lat), longitude=float(fire.lng),
+                         reply_parameters={"message_id": msg["message_id"], "allow_sending_without_reply": True})
+                result = f"Испратено во Telegram групата на {fire.smena}, {now}."
+            except TelegramError as err:  # the message is there: say so, so it is not sent twice
+                log.warning("Telegram: fire %s sent without its pin: %s", fire.pk, err)
+                result = f"Испратено без пин во групата на {fire.smena}, {now} ({err})"[:250]
     if result:
         # update(): does not touch updated_at, so a form someone has open is not taken as changed meanwhile
         AktivenPozar.objects.filter(pk=fire.pk).update(telegram=result)
@@ -139,6 +159,8 @@ def send_after_save(fire, link=""):
     """After the transaction that saved the fire commits: send in a background thread (inline in tests)."""
     if not enabled():
         return
+    # Marked first, in the same transaction: the fire's page says it is on its way (not "send now").
+    type(fire).objects.filter(pk=fire.pk).update(telegram=f"{PENDING}… ({timezone.localtime().strftime('%H:%M')})")
     if settings.TELEGRAM_BACKGROUND:
         transaction.on_commit(lambda: threading.Thread(target=_send_in_background, args=(fire.pk, link),
                                                        daemon=True).start())

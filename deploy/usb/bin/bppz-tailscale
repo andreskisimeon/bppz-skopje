@@ -16,11 +16,9 @@ for _ in $(seq 1 20); do TSIP=$(tailscale ip -4 2>/dev/null | head -n1) && [ -n 
 NAME=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null || true)
 EXTRA="$TSIP,$(hostname)${NAME:+,$NAME}"
 umask 077
-if grep -q '^BPPZ_EXTRA_HOSTS=' .env; then
-  sed -i "s|^BPPZ_EXTRA_HOSTS=.*|BPPZ_EXTRA_HOSTS=$EXTRA|" .env
-else
-  printf '# Other addresses the system answers on (bppz-tailscale)\nBPPZ_EXTRA_HOSTS=%s\n' "$EXTRA" >> .env
-fi
+{ grep -v -e '^BPPZ_EXTRA_HOSTS=' -e '^# Other addresses the system answers on (bppz-tailscale)$' .env || true
+  printf '# Other addresses the system answers on (bppz-tailscale)\nBPPZ_EXTRA_HOSTS=%s\n' "$EXTRA"; } > .env.new
+mv .env.new .env
 LAN=$(sed -n 's/^DJANGO_ALLOWED_HOSTS=//p' .env | cut -d, -f1)
 /usr/local/sbin/bppz-address "$LAN"
 echo "From a device in your Tailscale: http://$TSIP  or  http://$(hostname)"

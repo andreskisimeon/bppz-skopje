@@ -323,6 +323,8 @@ class TypedAddressTests(FireBase):
         near = search("Партизански одреди 99999")[0]  # a number the map does not have: nearest one, said so
         self.assertFalse(near["exact"])
         self.assertTrue(any(r["label"] == "Карпош" for r in search("Карпош")))
+        self.assertTrue(search("Партизански одреди 113а")[0]["exact"])  # stored as "113A" by OpenStreetMap
+        self.assertTrue(search("Илинденска 18-1")[0]["exact"])  # stored as "18-1"
         self.assertEqual(search("ул."), [])
         self.assertEqual(search("qqqqzzzz"), [])
 

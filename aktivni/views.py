@@ -70,7 +70,8 @@ def detali(request, pk):
     fire = get_object_or_404(AktivenPozar.objects.select_related("opstina", "smena", "p1", "p2", "created_by"), pk=pk)
     return render(request, "aktivni/detali.html", {"fire": fire, "points": _points([fire]),
                                                    "centre": (float(fire.lat), float(fire.lng)),
-                                                   "telegram_on": telegram.enabled()})
+                                                   "telegram_on": telegram.enabled(),
+                                                   "telegram_resend": telegram.can_resend(fire)})
 
 
 def _form(request, fire):
@@ -195,6 +196,9 @@ def telegram_povtorno(request, pk):
     if not telegram.enabled():
         messages.error(request, "Telegram ботот не е поставен (docs/TELEGRAM.md).")
     else:
+        if not telegram.can_resend(fire):
+            messages.info(request, "Пожарот штотуку се испраќа: почекајте малку и освежете ја страницата.")
+            return redirect("aktivni:detali", pk=pk)
         result = telegram.send_fire(fire, request.build_absolute_uri(reverse("aktivni:detali", args=[fire.pk])))
         (messages.success if result.startswith("Испратено") else messages.error)(request, result)
     return redirect("aktivni:detali", pk=pk)

@@ -122,7 +122,7 @@
     var place = function (ll, fromInputs, fromAddress) {
       if (!marker) {
         marker = L.marker(ll, { icon: pin("aktiven"), draggable: true, autoPan: true }).addTo(map);
-        marker.on("dragend", function () { autoPin = false; place(marker.getLatLng(), false); });
+        marker.on("dragend", function () { autoPin = false; fromAddress = false; place(marker.getLatLng(), false); });
       } else marker.setLatLng(ll);
       if (!fromInputs) { lat.value = ll.lat.toFixed(6); lng.value = ll.lng.toFixed(6); }
       if (suggested && !fromInputs) { var k = nearest(ll); if (k) opstina.value = k; }
@@ -133,9 +133,11 @@
     var findUrl = el.getAttribute("data-find"), hits = document.querySelector("[data-adresa-hits]"),
         findTimer = null, findAsked = 0;
     var label = function (r) { return r.label + (r.sub ? ", " + r.sub : ""); };
+    var fromAddress = false;  // the pin is where the typed address put it (not placed by the person)
     var pinAt = function (r) {
       var ll = L.latLng(r.lat, r.lng);
       place(ll, false, true);
+      fromAddress = true;
       map.setView(ll, r.street ? (r.exact ? 18 : 17) : 16);
       say(r.exact ? "Пинот е на „" + label(r) + "“: проверете го на картата."
                   : "Пинот е до „" + label(r) + "“ (тој број го нема на картата): поместете го ако треба.");
@@ -156,7 +158,7 @@
     var find = function (now) {
       window.clearTimeout(findTimer);
       var q = adresa.value.trim();
-      if (q.length < 3) { showHits([]); return; }
+      if (q.length < 3) { ++findAsked; showHits([]); return; }  // an answer still on its way is dropped
       findTimer = window.setTimeout(function () {
         var n = ++findAsked;
         fetch(findUrl + "?q=" + encodeURIComponent(q), { credentials: "same-origin", headers: { Accept: "application/json" } })
@@ -164,7 +166,14 @@
           .then(function (d) {
             if (!d || n !== findAsked) return;
             var list = d.results.slice(0, 5);
-            if (!list.length) { showHits([]); say("Адресата ја нема на картата: кликнете на местото на картата."); return; }
+            if (!list.length) {
+              showHits([]);
+              if (autoPin && fromAddress && marker) {  // the pin was for an earlier, shorter text: take it away
+                map.removeLayer(marker); marker = null; lat.value = ""; lng.value = ""; fromAddress = false;
+              }
+              say("Адресата ја нема на картата: кликнете на местото на картата.");
+              return;
+            }
             if (autoPin) { pinAt(list[0]); showHits(list.length > 1 ? list : [], list[0]); }
             else { say("Пинот го поставивте вие. За да го преместите на адресата, изберете:"); showHits(list, null); }
           })
@@ -181,7 +190,7 @@
       return false;
     };
     if (fromInputs()) { autoPin = false; map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15)); }
-    map.on("click", function (e) { autoPin = false; place(e.latlng, false); });
+    map.on("click", function (e) { autoPin = false; fromAddress = false; place(e.latlng, false); });
 
     // Squad on duty at the "Пријавен" time: shift and commander follow the time until the person changes them.
     var prijaven = document.querySelector("[name=prijaven]"), smena = document.querySelector("[name=smena]");

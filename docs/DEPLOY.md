@@ -127,7 +127,8 @@ What this means:
 - The settings refuse `DJANGO_PLAIN_HTTP_LAN` on Render, so the internet demo cannot be switched to plain HTTP.
 - The map of Skopje (Активни пожари) is stored in the project (`aktivni/map/skopje.pmtiles`, OpenStreetMap data)
   and served by the PC itself: it works without internet. Refresh it now and then (e.g. once a year, with
-  internet): `docker compose exec web python deploy/fetch_map.py`, then `docker compose restart web`.
+  internet): `sudo docker compose run --rm --no-deps --user root -v /opt/bppz/aktivni/map:/app/aktivni/map web python deploy/fetch_map.py && sudo docker compose up -d --build` (writes the new map into `/opt/bppz`
+  and rebuilds, so it stays after restarts; a later program update brings the map of its own version).
   The same command rebuilds the address list (`aktivni/map/adresi.json`, from the map itself).
 - A typed address moves the pin: streets, the house numbers OpenStreetMap has (about 15 000 in the area; a missing
   number goes to the nearest one on the street, and the form says so), villages, neighbourhoods and named places,

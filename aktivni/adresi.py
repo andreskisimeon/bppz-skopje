@@ -22,7 +22,7 @@ LATIN = [("dzh", "џ"), ("dž", "џ"), ("gj", "ѓ"), ("kj", "ќ"), ("zh", "ж"),
 OTHER = str.maketrans({"ћ": "ќ", "ђ": "ѓ", "й": "ј", "ы": "и", "ё": "е", "э": "е"})
 SKIP = {"ул", "улица", "бул", "булевар", "бр", "број", "с", "село", "нас", "населба", "н", "во", "кај", "на", "до",
         "скопје", "ulica", "ul", "bul"}
-NUMBER = re.compile(r"^\d+[а-шa-z]?([/-]\d+)?$")
+NUMBER = re.compile(r"^\d+[а-шa-z]?(/\d+)?$")
 # What a named spot is, said in Macedonian next to it in the list.
 KINDS = {"locality": "место", "village": "село", "hamlet": "село", "town": "град", "city": "град",
          "neighbourhood": "населба", "suburb": "населба", "macrohood": "населба", "school": "училиште",
@@ -35,6 +35,7 @@ AREA_KINDS = {"locality", "village", "hamlet", "town", "city", "neighbourhood", 
 
 
 def norm(text):
+    text = re.sub(r"(?<=\d)\s*-\s*(?=\d)", "/", text)  # "18-1", "1 - 3": one house number, written as "18/1"
     text = text.lower().translate(OTHER)
     for a, b in LATIN:
         text = text.replace(a, b)
@@ -53,6 +54,7 @@ def _load():
             raw = {"streets": [], "places": []}
         entries = []
         for name, latin, area, point, nums in raw["streets"]:
+            nums = {"".join(norm(k)): p for k, p in nums.items()}  # "113A" as typed: "113а"
             entries.append({"label": name, "sub": area, "point": point, "nums": nums, "street": True,
                             "words": _words(name), "extra": norm(area) + norm(latin), "rank": 0})
         for name, latin, kind, area, point in raw["places"]:

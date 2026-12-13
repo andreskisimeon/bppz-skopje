@@ -46,6 +46,9 @@ class AktivenPozar(models.Model):
     p2 = models.ForeignKey("p2.Pozar2", verbose_name="лист П-2", on_delete=models.SET_NULL, null=True, blank=True,
                            related_name="aktivni_pozari")
 
+    telegram = models.CharField("Telegram", max_length=255, blank=True, editable=False,
+                                help_text="Дали е испратен во Telegram групата на смената (aktivni/telegram.py).")
+
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="внесил", on_delete=models.PROTECT,
                                    null=True, blank=True, related_name="+")
     created_at = models.DateTimeField("внесено", auto_now_add=True)

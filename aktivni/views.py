@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from core.sheetforms import DT_INPUT_FORMATS
 
-from . import adresi, geocode
+from . import adresi, geocode, telegram
 from .duty import on_duty
 from .forms import CENTRES, AktivenPozarForm
 from .models import LAT_MAX, LAT_MIN, LNG_MAX, LNG_MIN, AktivenPozar
@@ -69,7 +69,8 @@ def istorija(request):
 def detali(request, pk):
     fire = get_object_or_404(AktivenPozar.objects.select_related("opstina", "smena", "p1", "p2", "created_by"), pk=pk)
     return render(request, "aktivni/detali.html", {"fire": fire, "points": _points([fire]),
-                                                   "centre": (float(fire.lat), float(fire.lng))})
+                                                   "centre": (float(fire.lat), float(fire.lng)),
+                                                   "telegram_on": telegram.enabled()})
 
 
 def _form(request, fire):
@@ -88,7 +89,11 @@ def _form(request, fire):
                     if creating:
                         fire.created_by = request.user
                     fire.save()
-                    messages.success(request, "Пожарот е внесен на картата." if creating else "Зачувани се промените.")
+                    done = "Пожарот е внесен на картата." if creating else "Зачувани се промените."
+                    if creating and telegram.enabled():  # only new fires go to the squad's Telegram group
+                        telegram.send_after_save(fire, request.build_absolute_uri(reverse("aktivni:detali", args=[fire.pk])))
+                        done += " Се испраќа во Telegram групата на смената."
+                    messages.success(request, done)
                     return redirect("aktivni:detali", pk=fire.pk)
     else:
         initial = {}
@@ -178,6 +183,20 @@ def status(request, pk):
     else:
         return redirect("aktivni:detali", pk=pk)
     fire.save()
+    return redirect("aktivni:detali", pk=pk)
+
+
+@login_required
+@permission_required("aktivni.change_aktivenpozar", raise_exception=True)
+@require_POST
+def telegram_povtorno(request, pk):
+    """Send the fire to the shift's Telegram group again (when it failed, or the shift was corrected)."""
+    fire = get_object_or_404(AktivenPozar.objects.select_related("smena", "opstina"), pk=pk)
+    if not telegram.enabled():
+        messages.error(request, "Telegram ботот не е поставен (docs/TELEGRAM.md).")
+    else:
+        result = telegram.send_fire(fire, request.build_absolute_uri(reverse("aktivni:detali", args=[fire.pk])))
+        (messages.success if result.startswith("Испратено") else messages.error)(request, result)
     return redirect("aktivni:detali", pk=pk)
 
 

@@ -40,6 +40,10 @@ class Smena(models.Model):
     komandir = models.ForeignKey(
         "Vraboten", verbose_name="командир на смена", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    telegram_chat_id = models.CharField(
+        "Telegram група (chat id)", max_length=32, blank=True,
+        help_text="Групата на смената каде ботот ги праќа новите пожари. Се наоѓа со: bppz-telegram groups",
+    )
 
     class Meta:
         verbose_name = "смена"

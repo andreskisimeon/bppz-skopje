@@ -1,0 +1,26 @@
+#!/bin/bash
+# Tailscale: reach the system from outside the brigade (phone, home), private and encrypted, no router changes.
+#   sudo bppz-tailscale        install (first time), log in, and let the system answer on the Tailscale address
+# Tailscale is an outside service: it knows which devices are connected; the data itself goes end to end encrypted.
+# In the Tailscale admin page afterwards: "Disable key expiry" for this server, two-step login on the account.
+set -euo pipefail
+cd /opt/bppz
+if ! command -v tailscale >/dev/null; then
+  curl -fsSL https://tailscale.com/install.sh | sh
+fi
+echo "Log in: open the link below on a phone or computer (if it shows one)."
+tailscale up
+TSIP=""
+for _ in $(seq 1 20); do TSIP=$(tailscale ip -4 2>/dev/null | head -n1) && [ -n "$TSIP" ] && break; sleep 2; done
+[ -n "$TSIP" ] || { echo "Tailscale has no address yet: run  sudo bppz-tailscale  again in a minute."; exit 1; }
+NAME=$(tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null || true)
+EXTRA="$TSIP,$(hostname)${NAME:+,$NAME}"
+umask 077
+if grep -q '^BPPZ_EXTRA_HOSTS=' .env; then
+  sed -i "s|^BPPZ_EXTRA_HOSTS=.*|BPPZ_EXTRA_HOSTS=$EXTRA|" .env
+else
+  printf '# Other addresses the system answers on (bppz-tailscale)\nBPPZ_EXTRA_HOSTS=%s\n' "$EXTRA" >> .env
+fi
+LAN=$(sed -n 's/^DJANGO_ALLOWED_HOSTS=//p' .env | cut -d, -f1)
+/usr/local/sbin/bppz-address "$LAN"
+echo "From a device in your Tailscale: http://$TSIP  or  http://$(hostname)"

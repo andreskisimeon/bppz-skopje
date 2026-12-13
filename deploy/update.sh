@@ -39,5 +39,7 @@ for _ in $(seq 1 30); do  # migrations run first (deploy/start.sh), then the web
 done
 sudo docker compose logs --since "$since" web | grep -q "Listening at" || { sudo docker compose logs --tail 30 web; false; }
 trap - ERR
+# The server commands (bppz-telegram, bppz-cockpit, ...) of this version, in /usr/local/sbin as the USB install does.
+sudo install -m 755 deploy/usb/bin/bppz-* /usr/local/sbin/
 sudo docker compose ps
 echo "=== update ok ==="

@@ -220,3 +220,47 @@ K. ONCE A YEAR: REFRESH THE MAP OF SKOPJE (needs internet)
 cd /opt/bppz && sudo docker compose exec web python deploy/fetch_map.py && sudo docker compose restart web
 
 (A program update brings its own map again; refresh after updating if it is older.)
+
+======================================================================
+L. TELEGRAM BOT: NEW FIRES TO THE SQUAD ON DUTY (once; details docs/TELEGRAM.md)
+======================================================================
+
+# 1. In Telegram: @BotFather -> /newbot -> name and username (ending in "bot"). Keep the token secret.
+# 2. Token on the server (not shown while typing; paste with right click):
+sudo bppz-telegram token
+
+# 3. Add the bot to each squad's group, then write in the group:  /start@<bot username>
+# 4. The groups and their ids:
+sudo bppz-telegram groups
+
+# 5. Each shift its group (shift number, then the id from step 4), for 1, 2, 3 and 4:
+sudo bppz-telegram set 1 -1001234567890
+
+# 6. Check and test:
+sudo bppz-telegram check
+sudo bppz-telegram test 1
+
+# Stop sending:
+sudo bppz-telegram off
+
+
+======================================================================
+M. COCKPIT: THE SERVER'S CONTROL PAGE IN THE BROWSER (once)
+======================================================================
+
+sudo bppz-cockpit
+
+# Then in the browser: https://192.168.178.247:9090  -> user bppz and its password.
+# The browser warns about the certificate the first time: Advanced -> continue.
+
+
+======================================================================
+N. TAILSCALE: REACH THE SYSTEM FROM OUTSIDE THE BRIGADE (once)
+======================================================================
+
+# Make a free account at tailscale.com first (with two-step login on).
+sudo bppz-tailscale
+
+# Open the link it prints, log in. Then install Tailscale on your phone/laptop with the same account
+# and open  http://bppz-server  (or the 100.x.x.x address it printed).
+# In the Tailscale admin page: bppz-server -> ... -> Disable key expiry.

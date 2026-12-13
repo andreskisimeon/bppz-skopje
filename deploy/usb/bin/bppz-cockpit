@@ -1,0 +1,12 @@
+#!/bin/bash
+# Cockpit: the server's control page in the browser, https://<address>:9090 (log in as the Linux user bppz).
+# Disks, updates, logs, restart, a terminal, without typing commands. Install once:  sudo bppz-cockpit
+# The browser warns about the certificate the first time (the server made it itself): continue to the page.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q
+# Without the "recommended" extras: they would add NetworkManager, which the server does not use.
+apt-get install -y -q --no-install-recommends cockpit cockpit-storaged
+systemctl enable --now cockpit.socket
+ADDR=$(sed -n 's/^DJANGO_ALLOWED_HOSTS=//p' /opt/bppz/.env | cut -d, -f1)
+echo "Cockpit is on: https://${ADDR:-<server address>}:9090   (user bppz and its password)"

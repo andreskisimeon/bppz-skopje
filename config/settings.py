@@ -207,6 +207,10 @@ X_FRAME_OPTIONS = "DENY"
 PLAIN_HTTP_LAN = env_bool("DJANGO_PLAIN_HTTP_LAN")
 # Address from the map pin through OpenStreetMap's Nominatim (internet). Off: everything stays on this server.
 ADDRESS_LOOKUP = env_bool("MAP_ADDRESS_LOOKUP")
+# Telegram bot (aktivni/telegram.py, docs/TELEGRAM.md): a new fire goes to its shift's group. No token: off.
+TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_API_BASE = env("TELEGRAM_API_BASE", "https://api.telegram.org")
+TELEGRAM_BACKGROUND = True  # send in a thread after saving; tests send inline
 if PLAIN_HTTP_LAN and os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     raise ImproperlyConfigured("DJANGO_PLAIN_HTTP_LAN is for a local network only, not for a site on the internet.")
 

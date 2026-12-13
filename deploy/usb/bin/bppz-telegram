@@ -1,0 +1,43 @@
+#!/bin/bash
+# Telegram bot for new fires (docs/TELEGRAM.md):
+#   sudo bppz-telegram token           put in the bot token from @BotFather (typed, not shown, not kept in history)
+#   sudo bppz-telegram check           is the token right, which group each shift has
+#   sudo bppz-telegram groups          the groups the bot was added to, with their ids
+#   sudo bppz-telegram set 1 -100123   shift 1 gets the new fires in that group
+#   sudo bppz-telegram test 1          a test message to shift 1's group
+#   sudo bppz-telegram off             stop sending (removes the token)
+set -euo pipefail
+cd /opt/bppz
+case "${1:-}" in
+  token)
+    read -rsp "Bot token (from @BotFather, it is not shown while typing): " TOKEN; echo
+    TOKEN=$(echo "$TOKEN" | tr -d '[:space:]')
+    [[ "$TOKEN" =~ ^[0-9]{5,}:[A-Za-z0-9_-]{30,}$ ]] || { echo "That does not look like a bot token (12345678:AA...)."; exit 2; }
+    umask 077
+    if grep -q '^TELEGRAM_BOT_TOKEN=' .env; then
+      sed -i "s|^TELEGRAM_BOT_TOKEN=.*|TELEGRAM_BOT_TOKEN=$TOKEN|" .env
+    else
+      printf '# Telegram bot (bppz-telegram)\nTELEGRAM_BOT_TOKEN=%s\n' "$TOKEN" >> .env
+    fi
+    docker compose up -d
+    echo "Saved. Waiting for the system to restart..."
+    for _ in $(seq 1 20); do docker compose exec -T web python manage.py telegram check 2>/dev/null && exit 0; sleep 3; done
+    docker compose exec -T web python manage.py telegram check ;;
+  off)
+    sed -i '/^TELEGRAM_BOT_TOKEN=/d' .env
+    docker compose up -d
+    echo "Telegram is off: new fires are no longer sent." ;;
+  check|groups|set|test)
+    docker compose exec -T web python manage.py telegram "$@" ;;
+  *)
+    cat <<'USAGE'
+Telegram bot for new fires:
+  sudo bppz-telegram token           put in the bot token from @BotFather
+  sudo bppz-telegram check           is the token right, which group each shift has
+  sudo bppz-telegram groups          the groups the bot was added to, with their ids
+  sudo bppz-telegram set 1 -100123   shift 1 gets the new fires in that group
+  sudo bppz-telegram test 1          a test message to shift 1's group
+  sudo bppz-telegram off             stop sending
+USAGE
+    exit 2 ;;
+esac

@@ -16,5 +16,6 @@ urlpatterns = [
     path("<int:pk>/", views.detali, name="detali"),
     path("<int:pk>/uredi/", views.uredi, name="uredi"),
     path("<int:pk>/status/", views.status, name="status"),
+    path("<int:pk>/telegram/", views.telegram_povtorno, name="telegram"),
     path("<int:pk>/izbrisi/", views.izbrisi, name="izbrisi"),
 ]

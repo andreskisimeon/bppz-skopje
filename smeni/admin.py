@@ -5,7 +5,7 @@ from .models import Postavki, Praznik, Smena
 
 @admin.register(Smena)
 class SmenaAdmin(admin.ModelAdmin):
-    list_display = ("broj", "naziv", "komandir")
+    list_display = ("broj", "naziv", "komandir", "telegram_chat_id")
     raw_id_fields = ("komandir",)
 
     def has_add_permission(self, request):

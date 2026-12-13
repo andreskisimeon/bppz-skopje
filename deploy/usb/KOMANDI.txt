@@ -227,19 +227,12 @@ L. TELEGRAM BOT: NEW FIRES TO THE SQUAD ON DUTY (once; details docs/TELEGRAM.md)
 ======================================================================
 
 # 1. In Telegram: @BotFather -> /newbot -> name and username (ending in "bot"). Keep the token secret.
-# 2. Token on the server (not shown while typing; paste with right click):
-sudo bppz-telegram token
+# 2. Add the bot to each squad's group, then write in the group:  /start@<bot username>
+# 3. Guided setup: token (hidden), which shift each group is, test to the shift on duty now:
+sudo bppz-telegram setup
 
-# 3. Add the bot to each squad's group, then write in the group:  /start@<bot username>
-# 4. The groups and their ids:
-sudo bppz-telegram groups
-
-# 5. Each shift its group (shift number, then the id from step 4), for 1, 2, 3 and 4:
-sudo bppz-telegram set 1 -1001234567890
-
-# 6. Check and test:
+# Check any time:
 sudo bppz-telegram check
-sudo bppz-telegram test 1
 
 # Stop sending:
 sudo bppz-telegram off

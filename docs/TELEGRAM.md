@@ -11,33 +11,24 @@ program sends nothing and shows nothing about Telegram.
 
 The server needs internet (api.telegram.org); nothing has to be opened in the router.
 
-## Set up (once, about 15 minutes)
+## Set up (once, about 10 minutes)
 
 1. **Make the bot.** In Telegram, open **@BotFather** → `/newbot` → a name (e.g. `БППЗ Скопје пожари`) and a
    username ending in `bot` (e.g. `bppz_skopje_bot`). BotFather answers with a **token** (`12345678:AA...`).
-   The token is a password: do not send it in chats or e-mail.
-2. **Put the token on the server** (it is not shown while typing; paste with a right click):
+   The token is a password: do not send it in chats or e-mail (not to Claude either).
+2. **Add the bot to each squad's group** (4 groups, one per shift): group name → Add members → the bot's
+   username. Then write in each group: `/start@<bot username>`.
+3. **Run the guided setup on the server:**
    ```bash
-   sudo bppz-telegram token
+   sudo bppz-telegram setup
    ```
-   It ends with `Token OK: bot @...`.
-3. **Add the bot to each squad's group** (4 groups, one per shift; make them if they do not exist). In the group:
-   name → Add members → the bot's username. Then write in the group: `/start@<bot username>`.
-4. **Find the groups' ids:**
-   ```bash
-   sudo bppz-telegram groups
-   ```
-   Prints e.g. `-1001234567890   Смена 1`.
-5. **Give each shift its group:**
-   ```bash
-   sudo bppz-telegram set 1 -1001234567890
-   ```
-   (same for 2, 3, 4). `sudo bppz-telegram check` shows all four.
-6. **Test:**
-   ```bash
-   sudo bppz-telegram test 1
-   ```
-   The group gets a test message. Then enter a test fire in the system with shift 1 and delete it afterwards.
+   - It asks for the token (not shown while typing; paste with a right click, then Enter).
+   - It lists the groups the bot is in and asks, for each, which shift it is (1–4; Enter skips it).
+   - It sends a test message to the group of the shift on duty right now.
+   Run it again any time to add a group or change which shift a group is (Enter keeps the token).
+4. **Try it:** enter a test fire in the system and delete it afterwards.
+
+The separate commands still exist: `token`, `groups`, `set <shift> <id>`, `test <shift>`, `check`, `off`.
 
 ## Good to know
 

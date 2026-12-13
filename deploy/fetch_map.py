@@ -10,7 +10,6 @@ Only the tiles inside the box the fire form accepts (aktivni.models LAT/LNG limi
 the new map (deploy/build_addresses.py). Map data © OpenStreetMap contributors, ODbL.
 """
 
-import gzip
 import json
 import math
 import sys

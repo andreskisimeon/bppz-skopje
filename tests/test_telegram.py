@@ -198,6 +198,48 @@ class CommandTests(TelegramBase):
         self.assertEqual(FakeTelegram.calls[-1][2]["chat_id"], "-1002")
 
 
+class SetupWizardTests(TelegramBase):
+    def run_setup(self, *answers):
+        out = StringIO()
+        with mock.patch("builtins.input", side_effect=list(answers)):
+            call_command("telegram", "setup", stdout=out)
+        return out.getvalue()
+
+    def test_links_group_to_shift_and_tests_the_shift_on_duty(self):
+        from django.utils import timezone
+
+        from aktivni.duty import on_duty
+
+        Smena.objects.update(telegram_chat_id="")
+        now = on_duty(timezone.now())["smena"]
+        out = self.run_setup(str(now))  # the one group the bot is in (fake: -1001) is the shift on duty
+        self.assertEqual(Smena.objects.get(broj=now).telegram_chat_id, "-1001")
+        self.assertIn("Test message sent", out)
+        sent = FakeTelegram.calls[-1]
+        self.assertEqual((sent[1], sent[2]["chat_id"]), ("sendMessage", "-1001"))
+        self.assertIn("Сега на должност е", sent[2]["text"])
+
+    def test_group_moved_to_another_shift_and_no_test_when_duty_has_no_group(self):
+        from django.utils import timezone
+
+        from aktivni.duty import on_duty
+
+        now = on_duty(timezone.now())["smena"]
+        other = 1 if now != 1 else 2
+        Smena.objects.update(telegram_chat_id="")
+        Smena.objects.filter(broj=now).update(telegram_chat_id="-1001")
+        out = self.run_setup(str(other))  # the group was the duty shift's, now it is another shift's
+        self.assertEqual(Smena.objects.get(broj=other).telegram_chat_id, "-1001")
+        self.assertEqual(Smena.objects.get(broj=now).telegram_chat_id, "")
+        self.assertIn("no test sent", out)
+
+    def test_wrong_answer_and_enter_keep_things(self):
+        self.run_setup("7")
+        self.assertEqual(Smena.objects.get(broj=1).telegram_chat_id, "-1001")  # unchanged (set in setUp)
+        self.run_setup("")
+        self.assertEqual(Smena.objects.get(broj=1).telegram_chat_id, "-1001")
+
+
 class CommandLineTests(TelegramBase):
     """As on the server (bppz-telegram): through manage.py, so Django's own system checks run first."""
 

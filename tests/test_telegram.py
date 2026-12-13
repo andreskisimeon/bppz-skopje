@@ -142,6 +142,15 @@ class CommandTests(TelegramBase):
         self.assertEqual(FakeTelegram.calls[-1][2]["chat_id"], "-1002")
 
 
+class CommandLineTests(TelegramBase):
+    """As on the server (bppz-telegram): through manage.py, so Django's own system checks run first."""
+
+    def test_with_system_checks(self):
+        out = StringIO()
+        call_command("telegram", "check", skip_checks=False, stdout=out)
+        self.assertIn("@bppz_test_bot", out.getvalue())
+
+
 class OffWithoutTokenTests(FireBase):
     def test_nothing_sent_or_shown_without_token(self):
         login_fully(self.client, self.leader)

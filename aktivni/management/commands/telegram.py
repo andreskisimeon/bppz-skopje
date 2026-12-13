@@ -26,7 +26,7 @@ class Command(BaseCommand):
         if not telegram.enabled():
             raise CommandError("No bot token. Put it in with:  sudo bppz-telegram token")
         try:
-            getattr(self, action)(smena, chat_id)
+            getattr(self, f"do_{action}")(smena, chat_id)
         except telegram.TelegramError as e:
             raise CommandError(f"Telegram: {e}") from None
 
@@ -38,13 +38,13 @@ class Command(BaseCommand):
         except Smena.DoesNotExist:
             raise CommandError(f"There is no shift {smena}.") from None
 
-    def check(self, smena, chat_id):
+    def do_check(self, smena, chat_id):
         me = telegram.call("getMe")
         self.stdout.write(self.style.SUCCESS(f"Token OK: bot @{me['username']} ({me['first_name']})"))
         for s in Smena.objects.order_by("broj"):
             self.stdout.write(f"  {s}: {s.telegram_chat_id or 'no group set'}")
 
-    def groups(self, smena, chat_id):
+    def do_groups(self, smena, chat_id):
         chats = {}
         for u in telegram.call("getUpdates", allowed_updates=["message", "my_chat_member"]):
             for key in ("message", "my_chat_member"):
@@ -59,7 +59,7 @@ class Command(BaseCommand):
         if chats:
             self.stdout.write("Then:  sudo bppz-telegram set <shift 1-4> <id>")
 
-    def set(self, smena, chat_id):
+    def do_set(self, smena, chat_id):
         s = self._shift(smena)
         if chat_id is None:
             raise CommandError("Which group? sudo bppz-telegram set <shift> <id>   (ids: sudo bppz-telegram groups)")
@@ -70,7 +70,7 @@ class Command(BaseCommand):
         s.save(update_fields=["telegram_chat_id"])
         self.stdout.write(self.style.SUCCESS(f"{s}: {chat_id or 'group cleared'}"))
 
-    def test(self, smena, chat_id):
+    def do_test(self, smena, chat_id):
         s = self._shift(smena)
         if not s.telegram_chat_id:
             raise CommandError(f"{s} has no group yet: sudo bppz-telegram set {s.broj} <id>")

@@ -23,18 +23,19 @@
 </div>
 {% endif %}
 
+{% if can_edit %}<p class="mb-4 text-sm text-slate-600">Кликнете на име за да го промените денот: смена, слободен или отсуство. Слободните се во „Слободни тој ден, по име“, под распоредот.</p>{% endif %}
 <div class="grid gap-5 lg:grid-cols-2">
   <section class="sheet">
     <h2 class="day-head">{% icon "sun" "h-5 w-5 text-amber-600" %}Денска 07–19: <span class="shift s{{ plan.day }}">{{ day_shift }}</span></h2>
     {% if day_shift.komandir %}<p class="px-5 pt-3 text-sm text-slate-600">Командир: {{ day_shift.komandir.polno_ime }}{% if day_shift.komandir.telefon %}, {{ day_shift.komandir.telefon }}{% endif %}</p>{% endif %}
     {% if names %}<p class="px-5 pt-2 text-sm text-slate-600">Присутни: <b>{{ roster.day|length }}</b></p>
-    <ul class="roster">{% for e, changed in roster.day %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj|default:"" }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
+    <ul class="roster">{% for e, changed in roster.day %}<li id="v{{ e.pk }}">{% include "smeni/_den_person.html" with now="D" %} <span class="text-slate-500">{{ e.sluzben_broj|default:"" }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
   </section>
   <section class="sheet">
     <h2 class="day-head">{% icon "moon" "h-5 w-5 text-indigo-600" %}Ноќна 19–07: <span class="shift s{{ plan.night }}">{{ night_shift }}</span></h2>
     {% if night_shift.komandir %}<p class="px-5 pt-3 text-sm text-slate-600">Командир: {{ night_shift.komandir.polno_ime }}{% if night_shift.komandir.telefon %}, {{ night_shift.komandir.telefon }}{% endif %}</p>{% endif %}
     {% if names %}<p class="px-5 pt-2 text-sm text-slate-600">Присутни: <b>{{ roster.night|length }}</b></p>
-    <ul class="roster">{% for e, changed in roster.night %}<li>{{ e.prezime }} {{ e.ime }} <span class="text-slate-500">{{ e.sluzben_broj|default:"" }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
+    <ul class="roster">{% for e, changed in roster.night %}<li id="v{{ e.pk }}">{% include "smeni/_den_person.html" with now="N" %} <span class="text-slate-500">{{ e.sluzben_broj|default:"" }}</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој од вашите смени.</li>{% endfor %}</ul>{% endif %}
   </section>
 </div>
 
@@ -42,12 +43,16 @@
   <section class="sheet p-5 text-sm">
     <h2 class="mb-2 font-cond text-base font-semibold">Слободни (48 ч одмор)</h2>
     <p>{% for s in off %}<span class="shift s{{ s.broj }}">{{ s }}</span>{% if not forloop.last %} и {% endif %}{% endfor %}</p>
+    {% if names %}<details class="mt-3"><summary class="cursor-pointer text-slate-600">Слободни тој ден, по име: {{ roster.free|length }}</summary>
+      <ul class="roster px-0 pb-0">{% for e, changed in roster.free %}<li id="v{{ e.pk }}">{% include "smeni/_den_person.html" with now="OFF" %} <span class="text-slate-500">(смена {{ e.smena_id }})</span>{% if changed %} <span class="pill pill-edit">замена / измена</span>{% endif %}</li>{% empty %}<li class="text-slate-500">Никој.</li>{% endfor %}</ul>
+    </details>{% endif %}
   </section>
   {% if names %}<section class="sheet p-5 text-sm">
     <h2 class="mb-2 font-cond text-base font-semibold">Отсутни: {{ roster.away|length }}</h2>
-    <ul class="space-y-1">{% for e, a in roster.away %}<li><span class="pill pill-{{ a.vid|lower }}">{{ a.kratko }}</span> {{ e.prezime }} {{ e.ime }} <span class="text-slate-500">(смена {{ e.smena_id }})</span></li>{% empty %}<li class="text-slate-500">Нема отсутни.</li>{% endfor %}</ul>
+    <ul class="space-y-1">{% for e, a in roster.away %}<li id="v{{ e.pk }}"><span class="pill pill-{{ a.vid|lower }}">{{ a.kratko }}</span> {% include "smeni/_den_person.html" with now=a.vid %} <span class="text-slate-500">(смена {{ e.smena_id }})</span></li>{% empty %}<li class="text-slate-500">Нема отсутни.</li>{% endfor %}</ul>
   </section>{% endif %}
 </div>
+{% if can_edit %}{% include "smeni/_day_menu.html" %}{% endif %}
 {% if not names %}<p class="mt-4 text-sm text-slate-500">Имињата ги гледаат командирите на смени (за својата смена) и командантот.</p>{% endif %}
 <script src="{% static 'js/den.js' %}" defer></script>
 {% endblock %}

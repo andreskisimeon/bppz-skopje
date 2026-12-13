@@ -246,6 +246,9 @@
   /* Hours table, editable: each day is a button that opens the day menu. */
   .cell-btn { display: block; width: 100%; min-height: 1.25rem; font: inherit; color: inherit; cursor: pointer; border-radius: 2px; }
   .cell-btn:hover { box-shadow: inset 0 0 0 1.5px rgb(var(--slate-500)); }
+  .roster-btn { font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 3px; padding: 0 .15rem; margin: 0 -.15rem; text-decoration: underline dotted rgb(var(--slate-400)); text-underline-offset: 3px; }
+  .roster-btn:hover { background: rgb(var(--slate-100)); text-decoration-color: currentColor; }
+  .roster-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
   .day-menu { @apply absolute z-50 w-72 rounded-md border border-rule bg-surface p-3 shadow-lg; }
   .day-menu-title { @apply mb-2 font-cond text-base font-semibold text-ink; }
   .day-menu-group { @apply mb-1 mt-2 text-xs text-slate-500; }

@@ -142,7 +142,7 @@ def casovi_den(request):
         label = next(t for k, _, t in days.CHOICES if k == request.POST["vrednost"])
         messages.success(request, f"{v.polno_ime}, {d:%d.%m.%Y}: {label}.")
     back = request.POST.get("next", "")
-    if not back.startswith(reverse("smeni:casovi")):
+    if not (back.startswith(reverse("smeni:casovi")) or back.startswith(reverse("smeni:den"))):
         back = reverse("smeni:casovi")
     return redirect(f"{back}#v{v.pk}")
 
@@ -440,4 +440,6 @@ def den(request):
         "off": [smeni.get(s) for s in plan.off], "hol": raspored.holidays_in(d, d).get(d, []),
         "prev": d - timezone.timedelta(days=1), "next": d + timezone.timedelta(days=1), "today": today,
         "duty": duty, "duty_shift": smeni.get(duty["shift"]) if duty else None, "end": end,
+        # Commandant and administrators set a person's day here too (as in the hours table).
+        "can_edit": bool(shifts) and can_edit_days(request.user), "day_choices": days.CHOICES,
     })

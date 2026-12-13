@@ -149,15 +149,12 @@ def day_roster(d, shifts):
     staff = [e for e in staff if on_day[e.pk] in shifts]
     absent = {a.vraboten_id: a for a in Otsustvo.objects.filter(vraboten__in=staff, od__lte=d, do__gte=d)}
     changes = {c.vraboten_id: c.vid for c in IzmenaDen.objects.filter(vraboten__in=staff, datum=d)}
-    day, night, away = [], [], []
+    day, night, away, free = [], [], [], []
     for e in staff:
         if e.pk in absent:
             away.append((e, absent[e.pk]))
             continue
         phase = plan.phase_of(on_day[e.pk])
         value = changes.get(e.pk, {raspored.DAY: "D", raspored.NIGHT: "N"}.get(phase, "OFF"))
-        if value == "D":
-            day.append((e, e.pk in changes))
-        elif value == "N":
-            night.append((e, e.pk in changes))
-    return {"plan": plan, "day": day, "night": night, "away": away}
+        {"D": day, "N": night}.get(value, free).append((e, e.pk in changes))
+    return {"plan": plan, "day": day, "night": night, "away": away, "free": free}

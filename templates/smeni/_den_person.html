@@ -1,0 +1,1 @@
+{% if can_edit %}<button type="button" class="roster-btn" data-day-v="{{ e.pk }}" data-day-d="{{ d|date:'Y-m-d' }}" data-day-now="{{ now }}" data-day-label="{{ e.prezime }} {{ e.ime }}, {{ d|date:'d.m.Y' }}" title="Промени го денот">{{ e.prezime }} {{ e.ime }}</button>{% else %}{{ e.prezime }} {{ e.ime }}{% endif %}

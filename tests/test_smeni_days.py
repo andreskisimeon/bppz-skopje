@@ -121,3 +121,46 @@ class DayViewTests(TestCase):
         r = self.client.get(reverse("smeni:vraboteni"))
         self.assertNotContains(r, "Вероисповед")
         self.assertNotContains(r, "Исламска")
+
+
+class DayViewEditTests(TestCase):
+    """Clicking a date in the schedule opens the day view: the Commandant changes a person's day there too."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.v = Vraboten.objects.create(sluzben_broj="T1", ime="Петар", prezime="Тестов", smena_id=1)
+        cls.commander = make_user("komandant", roles=[roles.COMMANDER])
+        cls.leader = make_user("komandir", roles=[roles.SHIFT_LEADER], smena_id=1)
+
+    def page(self, d="2026-11-04"):
+        return self.client.get(reverse("smeni:den"), {"datum": d})
+
+    def test_commandant_edits_from_the_day_view(self):
+        login_fully(self.client, self.commander)
+        page = self.page()
+        self.assertContains(page, f'data-day-v="{self.v.pk}"')
+        self.assertContains(page, 'id="day-menu"')
+        back = reverse("smeni:den") + "?datum=2026-11-04"
+        r = self.client.post(reverse("smeni:casovi_den"),
+                             {"vraboten": self.v.pk, "datum": "2026-11-04", "vrednost": "GO", "next": back})
+        self.assertRedirects(r, f"{back}#v{self.v.pk}", fetch_redirect_response=False)
+        self.assertTrue(Otsustvo.objects.filter(vraboten=self.v, od=date(2026, 11, 4), vid="GO").exists())
+        self.assertContains(self.page(), 'data-day-now="GO"')  # now listed as absent, with its value
+        # back to the shift that day: the absence day is freed
+        self.client.post(reverse("smeni:casovi_den"), {"vraboten": self.v.pk, "datum": "2026-11-04",
+                                                       "vrednost": "OFF", "next": back})
+        self.assertFalse(Otsustvo.objects.exists())
+        self.assertContains(self.page(), 'data-day-now="OFF"')  # in the "free that day" list
+
+    def test_other_next_goes_to_the_hours_table(self):
+        login_fully(self.client, self.commander)
+        r = self.client.post(reverse("smeni:casovi_den"), {"vraboten": self.v.pk, "datum": "2026-11-04",
+                                                           "vrednost": "N", "next": "https://example.com/"})
+        self.assertRedirects(r, reverse("smeni:casovi") + f"#v{self.v.pk}", fetch_redirect_response=False)
+
+    def test_shift_commander_only_looks(self):
+        login_fully(self.client, self.leader)
+        page = self.page()
+        self.assertContains(page, "Тестов Петар")
+        self.assertNotContains(page, "data-day-v")
+        self.assertNotContains(page, 'id="day-menu"')

@@ -1,12 +1,19 @@
-// Hours table: clicking a day opens a small menu to set that day (shift or leave). The form posts and the page reloads.
+// Hours table and day view: clicking a day (or a name) opens a small menu to set that day (shift or leave). The form posts and the page reloads.
 (function () {
   "use strict";
   var menu = document.getElementById("day-menu");
   if (!menu) return;
+  // Back after a change (#v<id>): a person in a closed list (day view, "free that day") is shown again.
+  var back = location.hash && document.getElementById(location.hash.slice(1));
+  if (back) {
+    var box = back.closest("details");
+    if (box && !box.open) { box.open = true; back.scrollIntoView({ block: "center" }); }
+  }
   var form = menu.querySelector("form"), title = menu.querySelector(".day-menu-title"), opener = null;
   var KINDS = [["c-go", "GO"], ["c-b", "B"], ["c-po", "PO"], ["c-day", "D"], ["c-night", "N"]];
 
   function current(el) {
+    if (el.hasAttribute("data-day-now")) return el.getAttribute("data-day-now");
     var cls = (el.closest("td") || el).className;
     for (var i = 0; i < KINDS.length; i++) if ((" " + cls + " ").indexOf(" " + KINDS[i][0] + " ") >= 0) return KINDS[i][1];
     return "OFF";

@@ -1,0 +1,12 @@
+{% load static %}<div class="day-menu" id="day-menu" hidden role="dialog" aria-modal="false" aria-labelledby="day-menu-title">
+  <form method="post" action="{% url 'smeni:casovi_den' %}">{% csrf_token %}
+    <input type="hidden" name="vraboten"><input type="hidden" name="datum"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <p class="day-menu-title" id="day-menu-title"></p>
+    <p class="day-menu-group">Смена тој ден</p>
+    <div class="day-menu-opts">{% for key, code, label in day_choices|slice:":3" %}<button name="vrednost" value="{{ key }}" class="day-opt" data-opt="{{ key }}"><span class="day-code">{{ code }}</span>{{ label }}</button>{% endfor %}</div>
+    <p class="day-menu-group">Отсуство</p>
+    <div class="day-menu-opts">{% for key, code, label in day_choices|slice:"3:" %}<button name="vrednost" value="{{ key }}" class="day-opt" data-opt="{{ key }}"><span class="day-code">{{ code }}</span>{{ label }}</button>{% endfor %}</div>
+    <p class="day-menu-note">Отсуството се зачувува и во „Отсуства“. Смена иста со распоредот ја брише измената.</p>
+  </form>
+</div>
+<script src="{% static 'js/casovi.js' %}" defer></script>

@@ -137,3 +137,8 @@ never pasted in chat; do not change the demo login until the Commandant decides.
   a failed update rolled back and the site stayed up. Browser crawl of 2018 pages as 5 roles, light/dark,
   desktop/phone: 0 problems (Django admin's own jQuery `unload` notice ignored).
 - Not yet on the PC as of writing: this update (the user runs `update.sh`), the two backup disks.
+- Later on 2026-12-13: Telegram bot for new fires (docs/TELEGRAM.md, `aktivni/telegram.py`, `bppz-telegram`),
+  `bppz-cockpit`, `bppz-tailscale`; `update.sh` now installs the server commands. Package bppz-update-a0f1dfa.zip
+  checked the same way, upgrading from the previous version with data: migrations applied, the admin kept,
+  274 tests in the image, the `bppz-telegram` script run against the image with a fake Telegram (token, groups,
+  set, test, check). The cloud environment has a setup script (mdbtools, venv, npm, local database).

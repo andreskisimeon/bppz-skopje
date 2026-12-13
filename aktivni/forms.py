@@ -35,7 +35,8 @@ class AktivenPozarForm(forms.ModelForm):
             "vid": forms.RadioSelect,
             "lat": forms.TextInput(attrs={"inputmode": "decimal", "data-lat": ""}),
             "lng": forms.TextInput(attrs={"inputmode": "decimal", "data-lng": ""}),
-            "adresa": forms.TextInput(attrs={"placeholder": "улица и број или опис на локацијата"}),
+            "adresa": forms.TextInput(attrs={"placeholder": "улица и број, населба или место: пинот оди таму",
+                                             "autocomplete": "off"}),
         }
 
     def __init__(self, *args, **kwargs):

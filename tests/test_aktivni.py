@@ -301,3 +301,38 @@ class OfflineMapTests(FireBase):
         login_fully(self.client, self.leader)
         self.assertEqual(self.client.get(reverse("aktivni:adresa"), {"lat": "41.99", "lng": "21.43"}).status_code, 404)
         self.assertNotContains(self.client.get(reverse("aktivni:nov")), "data-geocode")
+
+
+class TypedAddressTests(FireBase):
+    """Typing the address moves the pin: found in the list on this PC (aktivni/map/adresi.json), nothing sent out."""
+
+    def setUp(self):
+        from aktivni.adresi import FILE
+
+        if not FILE.exists():
+            self.skipTest("address list not built (deploy/build_addresses.py)")
+
+    def test_search(self):
+        from aktivni.adresi import search
+
+        first = search("ул. Партизански одреди 101")[0]
+        self.assertEqual(first["label"], "Булевар Партизански одреди 101")
+        self.assertTrue(first["exact"] and first["street"])
+        self.assertTrue(41.95 < first["lat"] < 42.05 and 21.3 < first["lng"] < 21.5)
+        self.assertEqual(search("partizanski odredi 101")[0]["label"], first["label"])  # Latin letters
+        near = search("Партизански одреди 99999")[0]  # a number the map does not have: nearest one, said so
+        self.assertFalse(near["exact"])
+        self.assertTrue(any(r["label"] == "Карпош" for r in search("Карпош")))
+        self.assertEqual(search("ул."), [])
+        self.assertEqual(search("qqqqzzzz"), [])
+
+    def test_endpoint(self):
+        url = reverse("aktivni:najdi")
+        login_fully(self.client, self.leader)
+        r = self.client.get(url, {"q": "Кеј 13 Ноември"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["results"][0]["label"], "Кеј 13-ти Ноември")
+        self.assertContains(self.client.get(reverse("aktivni:nov")), f'data-find="{url}"')
+        self.client.logout()
+        login_fully(self.client, self.reader)  # sees fires, does not enter them
+        self.assertEqual(self.client.get(url, {"q": "Карпош"}).status_code, 403)

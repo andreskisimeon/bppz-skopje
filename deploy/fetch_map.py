@@ -6,7 +6,8 @@ so the fire map works on the brigade PC without internet. Run once with internet
     python deploy/fetch_map.py 20261130.pmtiles     # a given build
 
 Only the tiles inside the box the fire form accepts (aktivni.models LAT/LNG limits) are downloaded, zoom 0-15
-(the map zooms in further by enlarging zoom 15). Map data © OpenStreetMap contributors, ODbL.
+(the map zooms in further by enlarging zoom 15). Then the list of addresses the fire form searches is rebuilt from
+the new map (deploy/build_addresses.py). Map data © OpenStreetMap contributors, ODbL.
 """
 
 import gzip
@@ -97,6 +98,12 @@ def main():
         )
     assert header["tile_compression"] in (Compression.GZIP, Compression.NONE), header["tile_compression"]
     print(f"written {OUT} ({OUT.stat().st_size / 1e6:.1f} MB, {len(tiles)} tiles)")
+
+    # The addresses the fire form finds when one is typed come from this map: rebuild them too.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import build_addresses
+
+    build_addresses.main()
 
 
 if __name__ == "__main__":

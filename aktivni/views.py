@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 
 from core.sheetforms import DT_INPUT_FORMATS
 
-from . import geocode
+from . import adresi, geocode
 from .duty import on_duty
 from .forms import CENTRES, AktivenPozarForm
 from .models import LAT_MAX, LAT_MIN, LNG_MAX, LNG_MIN, AktivenPozar
@@ -118,6 +118,14 @@ def adresa(request):
         return JsonResponse({"error": "outside"}, status=400)
     found = geocode.reverse(lat, lng)
     return JsonResponse(found or {"error": "unavailable"}, status=200 if found else 503)
+
+
+@login_required
+def najdi(request):
+    """Places matching the typed address, from the list on this PC (aktivni/adresi.py): the form pins the first."""
+    if not (request.user.has_perm("aktivni.add_aktivenpozar") or request.user.has_perm("aktivni.change_aktivenpozar")):
+        raise PermissionDenied
+    return JsonResponse({"results": adresi.search(request.GET.get("q", "")[:120])})
 
 
 def _parse_moment(text):

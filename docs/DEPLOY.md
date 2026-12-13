@@ -128,6 +128,10 @@ What this means:
 - The map of Skopje (Активни пожари) is stored in the project (`aktivni/map/skopje.pmtiles`, OpenStreetMap data)
   and served by the PC itself: it works without internet. Refresh it now and then (e.g. once a year, with
   internet): `docker compose exec web python deploy/fetch_map.py`, then `docker compose restart web`.
+  The same command rebuilds the address list (`aktivni/map/adresi.json`, from the map itself).
+- A typed address moves the pin: streets, the house numbers OpenStreetMap has (about 15 000 in the area; a missing
+  number goes to the nearest one on the street, and the form says so), villages, neighbourhoods and named places,
+  searched on the PC itself (`aktivni/adresi.py`).
 - The address from the map pin used an outside service (OpenStreetMap Nominatim), so it is off: the address is
   typed, the municipality is still suggested from the pin. `MAP_ADDRESS_LOOKUP=1` turns it back on (needs internet).
 - Backups (below) are just as necessary: to a second disk or a USB drive, not only to the same disk. A small UPS

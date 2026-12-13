@@ -124,3 +124,16 @@ monthly restore test, Cockpit (server page in the browser, port 9090), the Comma
 Rules kept throughout: the repo is private and holds no real fire reports, staff data or scans; never read the
 commander's Firestore data; no personal data in requests to outside services; passwords and database URLs are
 never pasted in chat; do not change the demo login until the Commandant decides.
+
+## State 2026-12-13: update ready for the brigade PC
+
+- New: a typed address moves the fire-form pin (`aktivni/adresi.py`, list `aktivni/map/adresi.json` built from the
+  map by `deploy/build_addresses.py`, rebuilt by `fetch_map.py`; no outside service). The day view (a date clicked
+  in Распоред) is editable for the Commandant and administrators, same menu as the hours table.
+- Checked before handing over the update package (bppz-update-887db2f.zip, made with the commands in DEPLOY.md
+  "Updates"): 266 tests from the unpacked archives; the real Docker image built from the archive and the
+  `update.sh` test run inside it (266 OK, 1 skipped); started with a `.env` like the USB kit's plus
+  `REQUIRE_TWO_STEP=0`: first login, password change, 150 pages, address search, map tiles and PDF without errors;
+  a failed update rolled back and the site stayed up. Browser crawl of 2018 pages as 5 roles, light/dark,
+  desktop/phone: 0 problems (Django admin's own jQuery `unload` notice ignored).
+- Not yet on the PC as of writing: this update (the user runs `update.sh`), the two backup disks.

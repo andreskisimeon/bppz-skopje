@@ -456,7 +456,7 @@ class PageTests(AssistantBase):
     def test_check_command(self):
         out = StringIO()
         call_command("asistent", "check", stdout=out)
-        self.assertIn("The key works", out.getvalue())
+        self.assertIn("the key works", out.getvalue())
         FakeClaude.answers = [(401, {"type": "error", "error": {"type": "authentication_error", "message": "x"}})]
         with self.assertRaisesMessage(CommandError, "does not accept"):
             call_command("asistent", "check")
@@ -475,12 +475,15 @@ def groq_error(status, message="x", code="", **headers):
     return status, {"error": {"message": message, "code": code}}, headers
 
 
+DAY = groq_error(429, "Rate limit reached on tokens per day (TPD): Limit 200000", **{"retry-after": "20"})
+
+
 class GroqTests(AssistantBase):
     """The free service: other format, small limits. What may be sent is the same code as for Claude."""
 
     def setUp(self):
         super().setUp()
-        on = override_settings(GROQ_API_KEY="gsk_test")
+        on = override_settings(GROQ_API_KEY="gsk_test", ANTHROPIC_API_KEY="")
         on.enable()
         self.addCleanup(on.disable)
         self.naps = []
@@ -541,8 +544,9 @@ class GroqTests(AssistantBase):
     def test_every_failure_says_what_to_do(self):
         for answers, says in (
             ([groq_error(401)], "Клучот за асистентот не важи"),
-            ([groq_error(403, code="model_permission_blocked_org")], "Моделот не е дозволен"),
-            ([groq_error(429, "Rate limit reached on tokens per day (TPD): Limit 200000", **{"retry-after": "1500"})], "дневен лимит"),
+            ([groq_error(403, code="model_permission_blocked_org")] * 2, "Моделот не е дозволен"),
+            ([DAY, DAY], "дневен лимит"),
+            ([DAY, groq_error(403, code="model_permission_blocked_org")], "дневен лимит"),  # the first reason counts
             ([groq_error(429, "tokens per minute", **{"retry-after": "400"})], "Премногу прашања"),
             ([groq_error(413, "Request too large")], "премногу податоци"),
             ([groq_error(503)] * 3, "преоптоварена"),
@@ -556,6 +560,61 @@ class GroqTests(AssistantBase):
         with override_settings(ASISTENT_API_BASE="http://127.0.0.1:9"), self.assertLogs("asistent", "ERROR"):
             self.assertContains(self.ask(self.boss, "Прашање"), "Нема врска со асистентот")
 
+    def test_backup_model_when_the_day_is_used_up(self):
+        look = groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}))
+        with self.assertLogs("asistent", "WARNING"):
+            page = self.ask(self.boss, "Може?", look, DAY, look, groq("Може."))
+        self.assertContains(page, "Може.")
+        self.assertContains(page, "Одговори резервната услуга: Groq (САД), openai/gpt-oss-20b")
+        self.assertEqual([c[2]["model"][-4:] for c in FakeClaude.calls], ["120b", "120b", "-20b", "-20b"])
+        self.assertEqual([len(c[2]["messages"]) for c in FakeClaude.calls], [2, 4, 2, 4])  # it starts again, nothing left over
+        self.assertEqual((len(Prasanje.objects.get().izvori), self.naps), (2, []))
+
+    def test_claude_is_the_last_and_only_within_its_dollars(self):
+        with override_settings(ANTHROPIC_API_KEY="sk-ant-test"):
+            with self.assertLogs("asistent", "WARNING"):
+                page = self.ask(self.boss, "Може?", DAY, DAY, text("Од Claude."))
+            self.assertContains(page, "Од Claude.")
+            self.assertContains(page, "до Groq (САД) или Claude (Anthropic, САД).")
+            self.assertTrue(FakeClaude.calls[-1][0].startswith("/v1/messages"))
+            self.assertGreater(Prasanje.objects.get().cena_usd, 0)
+            FakeClaude.calls.clear()
+            self.ask(self.boss, "Може?", groq("Од Groq."))  # the free one first
+            self.assertEqual(len(FakeClaude.calls), 1)
+            Prasanje.objects.create(user=self.admin, tekst="а", status="gotovo", cena_usd=50)
+            FakeClaude.calls.clear()
+            with self.assertLogs("asistent", "WARNING"):
+                self.assertContains(self.ask(self.boss, "Може?", DAY, DAY, text("Не.")), "дневен лимит")
+            self.assertEqual(len(FakeClaude.calls), 2)  # Claude was not asked
+
+    def test_numbers_without_looking_are_not_shown(self):
+        look = groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}))
+        page = self.ask(self.boss, "Колку километри?", groq("Поминати се 1.530 км."), look, groq("Поминати се 232 км."))
+        self.assertContains(page, "232 км")
+        self.assertNotContains(page, "1.530")
+        self.assertEqual([c[2]["tool_choice"] for c in FakeClaude.calls], ["auto", "required", "auto"])
+        page = self.ask(self.boss, "Колку километри?", groq("Поминати се 1.530 км."), groq("Точно 1.530 км."))
+        self.assertContains(page, "без да ги погледне податоците")
+        self.assertNotContains(page, "1.530")
+        wrong = groq("", ("pregledaj", {"izvor": "нема"}))  # a refused look is not a look
+        self.assertContains(self.ask(self.boss, "Колку?", wrong, groq("5 км"), groq("5 км")), "без да ги погледне податоците")
+        for fine in ("Не можам да го избришам П-1 број 3.", "1. Отворете Возила.\n2. Изберете возило.", "Во 2026 не знам." if date.today().year == 2026 else "Не."):
+            self.assertContains(self.ask(self.boss, "Избриши го листот број 3", groq(fine)), "asistent")
+            self.assertEqual(Prasanje.objects.latest("pk").odgovor, fine)
+
+    def test_other_failures_do_not_go_to_the_next(self):
+        with override_settings(ANTHROPIC_API_KEY="sk-ant-test"), self.assertLogs("asistent", "ERROR"):
+            self.assertContains(self.ask(self.boss, "Може?", groq_error(401)), "Клучот за асистентот не важи")
+        self.assertEqual(len(FakeClaude.calls), 1)
+
+    def test_check_names_the_backups(self):
+        blocked = groq_error(403, code="model_permission_blocked_org")
+        for answers, says in (([DAY, groq("1")], "today's free limit is used up"), ([groq("1"), blocked], "There is no working backup")):
+            out, FakeClaude.answers = StringIO(), list(answers)
+            call_command("asistent", "check", stdout=out)
+            self.assertIn(says, out.getvalue())
+        self.assertIn("openai/gpt-oss-20b is switched off", out.getvalue())
+
     def test_free_so_the_dollar_limit_does_not_apply(self):
         Prasanje.objects.create(user=self.admin, tekst="а", status="gotovo", cena_usd=50)
         self.assertContains(self.ask(self.boss, "Може?", groq("Може.")), "Може.")
@@ -563,9 +622,9 @@ class GroqTests(AssistantBase):
 
     def test_check_command(self):
         out = StringIO()
-        FakeClaude.answers = [groq("1")]
+        FakeClaude.answers = [groq("1"), groq("1")]
         call_command("asistent", "check", stdout=out)
-        self.assertIn("Groq answers", out.getvalue())
+        self.assertIn("First: Groq, openai/gpt-oss-120b: the key works", out.getvalue())
         self.assertNotIn("$", out.getvalue())
         for answer, says in ((groq_error(401), "does not accept"), (groq_error(403, code="model_permission_blocked_org"), "switched off")):
             FakeClaude.answers = [answer]

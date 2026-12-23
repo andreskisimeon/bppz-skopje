@@ -9,15 +9,22 @@ It only reads. It has three tools: look at a table, prepare an Excel file, read 
 
 ## Turn it on (once)
 
-It works with **Groq** (free, chosen because the budget is very low) or with **Claude** (paid per use, stronger). One key at a time;
-the command recognises which one it is.
+It works with **Groq** (free, chosen because the budget is very low), with **Claude** (paid per use, stronger), or with both; the
+command recognises which key it is. When the day's limit is used up, the next one answers by itself:
+
+1. Groq, openai/gpt-oss-120b
+2. Groq, openai/gpt-oss-20b: the same key; Groq counts each model's limit separately. Free.
+3. Claude, only if you also put in a Claude key: run `setup` a second time. Paid, up to the monthly limit.
+
+Under the answer, "Погледнати податоци" says when a backup answered. More Groq keys do not help: the limit is for the whole
+account, and Groq's rules forbid several accounts for more limits (console.groq.com/docs/legal/ai-policy).
 
 1. Groq: at **console.groq.com** make an account for the brigade. Do not add a card: then nothing can be charged.
    - Data Controls → turn on **Zero Data Retention**.
-   - Settings → Limits (console.groq.com/settings/limits): the model **openai/gpt-oss-120b** must be allowed.
+   - Settings → Limits (console.groq.com/settings/limits): the models **openai/gpt-oss-120b** and **openai/gpt-oss-20b** must be allowed.
    - API Keys → Create API Key (`gsk_...`).
 
-   Claude instead: platform.claude.com, credit under Billing (at least $5), key (`sk-ant-...`), a spending limit there too.
+   Claude, instead or as the last backup: platform.claude.com, credit under Billing (at least $5), key (`sk-ant-...`), a spending limit there too.
 
    The key is a password: do not send it in chats or e-mail (not to Claude either).
 2. On the server:
@@ -27,7 +34,7 @@ the command recognises which one it is.
    It asks for the key (not shown while typing), restarts the system and checks that the model answers.
 3. The round button in the corner of every page (or menu → **Асистент** for the full page).
 
-Other commands: `check`, `off`, and only for Claude `limit 20` (dollars per month, default 20).
+Other commands: `check` (says which ones work), `off` (`off groq`, `off claude`: only that key), and only for Claude `limit 20` (dollars per month, default 20).
 The server needs internet (api.groq.com or api.anthropic.com); nothing has to be opened in the router.
 
 ## What leaves the PC
@@ -59,11 +66,13 @@ Used by: administrators, the Commandant, shift commanders (`accounts/roles.py`, 
   answers: 19 were answered, 18 of them right when last asked. Wrong: the number of sick leaves (3 instead of 1); corrected
   afterwards, **not asked again**. Not asked, because the day's limit was used up: kilometres of a vehicle, active fires. Several
   right answers came only after corrections in our code (weekday, "the most", the guide, fires per month). Its Macedonian is
-  understandable, with small mistakes. qwen/qwen3.8-27b was tried too and failed all three questions it finished.
+  understandable, with small mistakes. qwen/qwen3.8-27b was tried as the backup and not taken: it gave kilometres and sick leaves
+  without looking at any data, and repeated the same wrong call. openai/gpt-oss-20b is not tested yet.
+- An answer with numbers for which no data was looked at is sent back once and, if it happens again, not shown.
 - Limits seen that day: 8,000 tokens per minute, 100 requests and 200,000 tokens per day. That is about 30 questions a day for the
   whole brigade. Half of the answers came within 24 s, the slowest in 107 s; nearly all of it is waiting for the minute's limit.
 - Groq's free limits are per minute and per day for the whole brigade. When a minute is used up the assistant waits by itself; when
-  the day is used up it says so. A long table is sent only in part (totals are always of all rows; the Excel file is always complete).
+  the day is used up the backup answers; when that is used up too, it says so. A long table is sent only in part (totals are always of all rows; the Excel file is always complete).
   Groq can change or end the free plan at any time: then only the assistant stops.
 - Claude: $4 per million tokens in, $20 out, by estimate a few US cents per question. The Commandant and administrators see the
   month's total under the questions. Above the monthly limit no new questions are taken until the 1st.

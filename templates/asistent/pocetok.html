@@ -8,5 +8,5 @@
 {% if vklucen %}{% include "asistent/_forma.html" %}{% include "asistent/_primeri.html" %}
 {% else %}<p class="note-box mb-6">Асистентот не е вклучен. Администраторот го вклучува на серверот: <code>sudo bppz-assistant setup</code></p>{% endif %}
 {% include "asistent/_prethodni.html" %}
-{% if vidi_cena and vklucen %}<p class="mt-4 text-sm text-slate-600">{% if not usluga.free %}Потрошено овој месец: ${{ potroseno|floatformat:2 }} од ${{ limit|floatformat:2 }}. {% endif %}Разговорите се чуваат 90 дена.</p>{% endif %}
+{% if vidi_cena and vklucen %}<p class="mt-4 text-sm text-slate-600">{% if se_plaka %}Потрошено овој месец: ${{ potroseno|floatformat:2 }} од ${{ limit|floatformat:2 }}. {% endif %}Разговорите се чуваат 90 дена.</p>{% endif %}
 {% endblock %}

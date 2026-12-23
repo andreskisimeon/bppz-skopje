@@ -42,7 +42,7 @@ KEEP_DAYS = 90
 
 
 def enabled():
-    return usluga.kind() is not None
+    return bool(usluga.services())
 
 
 # ------------------------------------------------------------------ what is sent with every question
@@ -200,7 +200,7 @@ def _look(user, given, q):
         table = table.group(given["grupiraj_po"])
     if given.get("podredi_po"):
         table.sort(given["podredi_po"], smallest_first=given.get("najmalo_prvo") is True)
-    found = podatoci.for_sending(table, usluga.kind().max_sent)
+    found = podatoci.for_sending(table, q.max_sent)
     q.izvori.append(podatoci.describe(key, params))
     return found
 
@@ -266,10 +266,42 @@ def _files(q):
     return f"[System note: Excel files prepared with the previous answer: {json.dumps(q.excel, ensure_ascii=False)}]\n\n"
 
 
+def made_up(answer, sent):
+    """Numbers in an answer for which no data was looked at, other than those already in the conversation and the year."""
+    def numbers(t):
+        t = re.sub(r"^\s*\d+[.)]\s", "", re.sub(r"[ПP]\W?[12]\b|\[V\d+\]", "", t), flags=re.M)  # not numbers: sheet names, codes, lists
+        return set(re.findall(r"\d+", t))
+
+    year = timezone.localdate().year
+    return numbers(answer) - numbers(" ".join(m["content"] for m in sent)) - {str(year), str(year - 1)}
+
+
+def over_limit():
+    """The month's dollars are used up. Only for the paid service."""
+    return spent_this_month() >= limit()
+
+
 def converse(q):
+    """Ask the first service that can answer today. A question that was half done starts again with the next one."""
+    first, deadline = None, time.monotonic() + MAX_SECONDS
+    for kind in usluga.services():
+        if first and not kind.free and over_limit():
+            continue
+        q.izvori, q.excel, q.max_sent = [f"Одговори резервната услуга: {kind.shown_as}, {kind.model}"] if first else [], [], kind.max_sent
+        try:
+            return _converse(q, kind(), deadline)
+        except Exception as err:
+            if not usluga.use_next(err):
+                raise
+            logger.warning("Assistant: question %s, %s can't answer today: %s", q.pk, kind.model, err)
+            first = first or err
+    raise first
+
+
+def _converse(q, service, deadline):
     """Ask until there is an answer. Fills q.odgovor, q.izvori, q.excel, q.cena_usd."""
-    user, service, deadline = q.user, usluga.kind()(), time.monotonic() + MAX_SECONDS
-    service.begin(system_text(), about_user(user), tools(), history(q), deadline)
+    user, sent, looked, sent_back = q.user, history(q), False, False
+    service.begin(system_text(), about_user(user), tools(), list(sent), deadline)
     for n in range(1, MAX_STEPS + 1):
         last = n == MAX_STEPS or time.monotonic() > deadline
         step = service.ask(last)
@@ -279,10 +311,20 @@ def converse(q):
         if step.problem:
             raise AssistantError(step.problem)
         if step.calls:
-            service.add_results([run_tool(user, call, q) for call in step.calls])
+            results = [run_tool(user, call, q) for call in step.calls]
+            looked = looked or any(ok for _, ok, _ in results)
+            service.add_results(results)
             continue
         if not step.text:
             raise AssistantError("Асистентот не даде одговор. Обидете се повторно.")
+        if not looked and made_up(step.text, sent):
+            if sent_back or last:
+                raise AssistantError("Асистентот одговори со бројки без да ги погледне податоците, па одговорот не е прикажан. "
+                                     "Поставете го прашањето поинаку.")
+            sent_back = True
+            service.send_back(step.text, "[System note: not shown to the user. Your answer has numbers, but you have not looked at any "
+                                         "data. Call pregledaj first and answer only from what it returns.]")
+            continue
         q.odgovor = step.text
         return
     raise AssistantError("Асистентот не стигна до одговор. Поставете поедноставно прашање.")
@@ -300,7 +342,7 @@ def answer(pk):
         q.status, q.odgovor, q.excel = Prasanje.Status.GRESKA, str(err), []
     except Exception as err:
         logger.exception("Assistant: question %s", pk)
-        q.status, q.odgovor, q.excel = Prasanje.Status.GRESKA, (usluga.kind() or usluga.Groq).explain(err), []
+        q.status, q.odgovor, q.excel = Prasanje.Status.GRESKA, usluga.explain(err), []
     q.odgovoreno, q.izvori = timezone.now(), list(dict.fromkeys(q.izvori))
     q.save(update_fields=["status", "odgovor", "excel", "izvori", "cena_usd", "odgovoreno"])
     if q.izvori:
@@ -332,7 +374,7 @@ def ask(user, text, first=None):
         raise AssistantError("Напишете прашање.")
     if len(text) > MAX_QUESTION:
         raise AssistantError(f"Прашањето е подолго од {MAX_QUESTION} знаци.")
-    if not usluga.kind().free and spent_this_month() >= limit():
+    if not any(s.free for s in usluga.services()) and over_limit():
         raise AssistantError("Месечниот лимит за асистентот е потрошен. Пак ќе работи од први следниот месец, или "
                              "администраторот нека го зголеми на серверот: sudo bppz-assistant limit")
     now = timezone.now()

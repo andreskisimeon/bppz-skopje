@@ -242,7 +242,8 @@ sudo bppz-telegram off
 
 # --- The assistant (details docs/ASISTENT.md) ---
 # Free: key from console.groq.com -> API Keys (gsk_...). No card. Turn on Zero Data Retention (Data Controls) and allow
-# the model openai/gpt-oss-120b (Settings -> Limits). Or paid: key from platform.claude.com (sk-ant-...). Keep it secret.
+# the models openai/gpt-oss-120b and openai/gpt-oss-20b, the backup (Settings -> Limits). Keep the key secret.
+# Paid, instead or as the last backup: key from platform.claude.com (sk-ant-...); run the same command again for it.
 sudo bppz-assistant setup
 
 # Does the key work:
@@ -251,7 +252,7 @@ sudo bppz-assistant check
 # Only with a Claude key: the most it may spend per month, in US dollars (20 if not set):
 sudo bppz-assistant limit 20
 
-# Turn it off:
+# Turn it off (only one of two keys:  sudo bppz-assistant off claude):
 sudo bppz-assistant off
 
 

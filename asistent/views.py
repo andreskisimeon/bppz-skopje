@@ -32,7 +32,7 @@ def _page(request, template, **ctx):
     spent, limit = razgovor.spent_this_month(), razgovor.limit()
     response = render(request, "asistent/_prozorec_sodrzina.html" if pop else template, {
         "prozorec": pop,
-        "vklucen": razgovor.enabled(), "usluga": usluga.kind(), "potroseno": spent, "limit": limit, "max_znaci": razgovor.MAX_QUESTION,
+        "vklucen": razgovor.enabled(), "usluga": usluga.shown_as(), "se_plaka": any(not s.free for s in usluga.services()), "potroseno": spent, "limit": limit, "max_znaci": razgovor.MAX_QUESTION,
         "vidi_cena": request.user.has_perm("audit.view_auditentry"), **ctx})
     if pop:
         response["X-Prozorec"] = "1"

@@ -1,9 +1,10 @@
 #!/bin/bash
 # The assistant (docs/ASISTENT.md):
-#   sudo bppz-assistant setup      put in the API key and turn it on (typed, not shown): Groq (free) or Claude (paid)
+#   sudo bppz-assistant setup      put in an API key and turn it on (typed, not shown): Groq (free) or Claude (paid).
+#                                  With both, run it twice: Groq answers, Claude only when Groq's day is used up
 #   sudo bppz-assistant check      does the key work (Claude: and what was spent this month)
 #   sudo bppz-assistant limit 20   only for Claude: the most it may spend per month, in US dollars
-#   sudo bppz-assistant off        turn it off (removes the key)
+#   sudo bppz-assistant off        turn it off (removes the keys); off claude / off groq: only that key
 set -euo pipefail
 cd /opt/bppz
 check() { docker compose exec -T web python manage.py asistent check </dev/null; }
@@ -28,7 +29,7 @@ case "${1:-}" in
     if [[ "$KEY" =~ ^gsk_[A-Za-z0-9_-]{20,}$ ]]; then NAME=GROQ_API_KEY
     elif [[ "$KEY" =~ ^sk-ant-[A-Za-z0-9_-]{20,}$ ]]; then NAME=ANTHROPIC_API_KEY
     else echo "That does not look like a key from Groq (gsk_...) or Claude (sk-ant-...)."; exit 2; fi
-    write_env "$KEYS" "$NAME" "$KEY"  # one service at a time
+    write_env "$NAME" "$NAME" "$KEY"  # the other service's key stays
     restart
     check ;;
   check) check ;;
@@ -38,16 +39,22 @@ case "${1:-}" in
     restart
     echo "The assistant may spend at most \$$2 per month." ;;
   off)
-    write_env "$KEYS"
+    case "${2:-}" in
+      "") write_env "$KEYS" ;;
+      groq) write_env GROQ_API_KEY ;;
+      claude) write_env ANTHROPIC_API_KEY ;;
+      *) echo "Use:  sudo bppz-assistant off   (or: off groq, off claude)"; exit 2 ;;
+    esac
     restart
-    echo "The assistant is off. Nothing is sent any more." ;;
+    if grep -qE "^($KEYS)=." .env; then echo "The key for $2 is removed. The assistant still works with the other one."
+    else echo "The assistant is off. Nothing is sent any more."; fi ;;
   *)
     cat <<'USAGE'
 The assistant:
-  sudo bppz-assistant setup      put in the API key and turn it on (start here)
+  sudo bppz-assistant setup      put in an API key and turn it on (start here); again for a second service as backup
   sudo bppz-assistant check      does the key work
   sudo bppz-assistant limit 20   only for a Claude key: the most it may spend per month, in US dollars
-  sudo bppz-assistant off        turn it off
+  sudo bppz-assistant off        turn it off (off claude / off groq: only that key)
 USAGE
     exit 2 ;;
 esac

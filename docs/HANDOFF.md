@@ -179,4 +179,5 @@ never pasted in chat; do not change the demo login until the Commandant decides.
   request. Off until `sudo bppz-assistant setup`. Tests use a fake server.
 - User's decision: Groq's free plan (very low budget); Claude stays possible with its own key (`asistent/usluga.py`). Test on
   invented data against the real Groq: results and limits in docs/ASISTENT.md. Still to ask again: sick leave this month,
-  kilometres of a vehicle, active fires.
+  kilometres of a vehicle, active fires. Backup when the day's limit is used up: openai/gpt-oss-20b with the same key (to be
+  tested once allowed in the Groq account), then Claude if its key is set (`usluga.services()`).

@@ -1,5 +1,6 @@
 """
-The AI service the assistant talks to: Groq (free plan) or Claude, whichever key is set (docs/ASISTENT.md).
+The AI services the assistant talks to: Groq (free plan) and Claude, whichever keys are set (docs/ASISTENT.md). When the
+day's limit of one is used up, the next one in `services()` answers.
 
 Both give the same small interface: `ask` returns a Step, `add_results` hands back what the tools found. The rest of the
 assistant does not know which one is used.
@@ -85,6 +86,10 @@ class Claude:
             {"type": "tool_result", "tool_use_id": call.id, "content": content, **({} if ok else {"is_error": True})}
             for call, ok, content in results]})
 
+    def send_back(self, answer, note):
+        """The answer is not accepted; say why and let it try again."""
+        self.messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": note}]
+
     def cost(self, response):
         """USD for one answer. With a fallback the declined attempt is listed too: every attempt is counted."""
         usage, total = response.usage, Decimal(0)
@@ -120,6 +125,8 @@ class GroqError(Exception):
     def __init__(self, status, message="", code="", wait=None):
         super().__init__(f"{status} {code} {message}".strip())
         self.status, self.message, self.code, self.wait = status, message, code, wait
+        self.day_used_up = status == 429 and bool(re.search(r"per day|\b[RT]PD\b", message))
+        self.blocked = code.startswith("model_permission")  # switched off in the Groq account
         sizes = re.search(r"Limit (\d+),.*Requested (\d+)", message)
         self.too_large = status == 413 or bool(status == 429 and sizes and int(sizes[2]) > int(sizes[1]))
 
@@ -133,7 +140,7 @@ class Groq:
     shown_as = "Groq (САД)"
     free = True
     model = "openai/gpt-oss-120b"
-    effort = "medium"
+    effort = "medium"  # how much it thinks
     max_sent = 4_500
     max_answer = 2_500  # tokens, with the thinking; counted in the limit per minute
 
@@ -142,11 +149,13 @@ class Groq:
         self.tools = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
                                                         "parameters": _loose(t["schema"])}} for t in tools]
         self.deadline = deadline
+        self.must_look = False
 
     def ask(self, last):
-        body = {"model": self.model, "messages": self.messages, "tools": self.tools, "tool_choice": "none" if last else "auto",
+        body = {"model": self.model, "messages": self.messages, "tools": self.tools, "tool_choice": "none" if last else "required" if self.must_look else "auto",
                 "max_completion_tokens": self.max_answer, "reasoning_effort": self.effort, "temperature": 0.2}
         choice = self.patiently(body)["choices"][0]
+        self.must_look = False
         message, calls = choice["message"], []
         for c in message.get("tool_calls") or [] if not last else []:
             try:
@@ -166,6 +175,10 @@ class Groq:
         self.messages += [{"role": "tool", "tool_call_id": call.id, "content": content if ok else f"ERROR: {content}"}
                           for call, ok, content in results]
 
+    def send_back(self, answer, note):
+        self.messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": note}]
+        self.must_look = True
+
     def patiently(self, body):
         """Wait when the minute's limit is used up; once more when the service stumbles."""
         again = 2
@@ -178,7 +191,7 @@ class Groq:
                     if not self.shrink():
                         raise
                     continue
-                if err.status == 429 and err.wait is not None and err.wait < min(left, 90):
+                if err.status == 429 and not err.day_used_up and err.wait is not None and err.wait < min(left, 90):
                     time.sleep(err.wait + 0.5)
                     continue
                 if again and left > 0 and (err.code == "tool_use_failed" or err.status >= 500):
@@ -229,15 +242,24 @@ class Groq:
     def explain(err):
         if not isinstance(err, GroqError):
             return FAILED
-        if err.code.startswith("model_permission"):
+        if err.blocked:
             return "Моделот не е дозволен во сметката на Groq. Администраторот нека провери на серверот: sudo bppz-assistant check"
         if err.status in (401, 403):
             return BAD_KEY
         if err.too_large:
             return "Прашањето бара премногу податоци одеднаш. Прашајте за пократок период или една смена, или побарајте Excel."
-        if err.status == 429 and re.search(r"per day|\b[RT]PD\b", err.message):
+        if err.day_used_up:
             return "Бесплатниот дневен лимит на асистентот е потрошен. Обидете се подоцна или утре. Сè друго во системот работи."
         return {429: BUSY, -1: SLOW, 0: NO_LINK}.get(err.status, DOWN if err.status >= 500 else FAILED)
+
+
+class GroqBackup(Groq):
+    """
+    A smaller model with the same key: Groq counts the limits of each model separately. (More accounts for more limits
+    are against Groq's rules.) Not qwen/qwen3.8-27b: it made numbers up and repeated the same wrong call, docs/ASISTENT.md.
+    """
+
+    model = "openai/gpt-oss-20b"
 
 
 def _loose(schema):
@@ -264,6 +286,20 @@ def _seconds(value):
         return None
 
 
-def kind():
-    """The service whose key is set, or None: the assistant is off."""
-    return Groq if settings.GROQ_API_KEY else Claude if settings.ANTHROPIC_API_KEY else None
+def services():
+    """In the order they are tried. Empty: the assistant is off."""
+    return ([Groq, GroqBackup] if settings.GROQ_API_KEY else []) + ([Claude] if settings.ANTHROPIC_API_KEY else [])
+
+
+def shown_as():
+    """Everyone the text may be sent to."""
+    return " или ".join(dict.fromkeys(s.shown_as for s in services()))
+
+
+def use_next(err):
+    """This service can't answer today, another one may. Other failures are shown: they need repair or a second try."""
+    return isinstance(err, GroqError) and (err.day_used_up or err.blocked)
+
+
+def explain(err):
+    return (Groq if isinstance(err, GroqError) else Claude).explain(err)

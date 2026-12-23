@@ -32,7 +32,7 @@ account, and Groq's rules forbid several accounts for more limits (console.groq.
    sudo bppz-assistant setup
    ```
    It asks for the key (not shown while typing), restarts the system and checks that the model answers.
-3. The round button in the corner of every page (or menu → **Асистент** for the full page).
+3. Menu → **Прашај го асистентот**, on every page (the full page opens from the window).
 
 Other commands: `check` (says which ones work), `off` (`off groq`, `off claude`: only that key), and only for Claude `limit 20` (dollars per month, default 20).
 The server needs internet (api.groq.com or api.anthropic.com); nothing has to be opened in the router.

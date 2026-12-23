@@ -1,0 +1,7 @@
+{% if razgovori %}
+<section class="sheet" aria-label="Претходни разговори">
+  <h2 class="border-b border-rule px-5 py-3 font-cond text-base font-semibold text-slate-700">Претходни разговори</h2>
+  <ul class="divide-y divide-slate-100 text-sm">
+  {% for q in razgovori %}<li class="flex flex-wrap items-baseline gap-x-4 px-5 py-2.5"><a class="link min-w-0 break-words" href="{% url 'asistent:razgovor' q.pk %}">{{ q.tekst|truncatechars:110 }}</a><span class="ml-auto whitespace-nowrap text-slate-600">{{ q.created_at|date:"d.m.Y H:i" }}</span></li>{% endfor %}
+  </ul>
+</section>{% endif %}

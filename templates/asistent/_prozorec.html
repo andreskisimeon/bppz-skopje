@@ -1,0 +1,11 @@
+{% load static icons %}<button type="button" class="pop-open print:hidden" data-pop-open aria-expanded="false" aria-controls="asistent-prozorec" title="Асистент">{% icon "chat" "h-6 w-6" %}<span class="sr-only">Отвори го асистентот</span></button>
+<section class="pop print:hidden" id="asistent-prozorec" role="dialog" aria-label="Асистент" data-pocetok="{% url 'asistent:pocetok' %}" hidden>
+  <header class="pop-head">
+    <h2 class="font-cond text-lg font-semibold">Асистент</h2>
+    <button type="button" class="pop-tool ml-auto" data-pop-new title="Нов разговор">{% icon "plus" "h-5 w-5" %}<span class="sr-only">Нов разговор</span></button>
+    <a class="pop-tool" data-pop-full href="{% url 'asistent:pocetok' %}" title="Отвори на цела страница">{% icon "maximize" "h-5 w-5" %}<span class="sr-only">Отвори на цела страница</span></a>
+    <button type="button" class="pop-tool" data-pop-close title="Затвори (Esc)">{% icon "x" "h-5 w-5" %}<span class="sr-only">Затвори</span></button>
+  </header>
+  <div class="pop-content" data-pop-content></div>
+</section>
+<script src="{% static 'js/asistent-prozorec.js' %}"></script>

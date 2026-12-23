@@ -1,0 +1,13 @@
+{% load icons asistent_tags %}{% for p in prasanja %}
+<article class="sheet mb-5" id="p{{ p.q.pk }}">
+  <h2 class="whitespace-pre-line break-words border-b border-rule px-5 py-3 text-base font-medium">{{ p.q.tekst }}</h2>
+  <div class="px-5 py-4">
+  {% if p.ceka %}<p class="text-slate-600" role="status" data-ceka="{% url 'asistent:sostojba' p.q.pk %}">Се подготвува одговорот. Обично трае до една минута. <a class="link" href="{% url 'asistent:razgovor' prvo.pk %}">Освежи</a></p>
+  {% elif p.greska %}<p class="note-box">{{ p.odgovor }}</p>
+  {% else %}<div class="answer">{{ p.odgovor|odgovor }}</div>
+    {% if p.excel %}<p class="mt-4 flex flex-wrap gap-2">{% for naslov in p.excel %}<a class="btn" href="{% url 'asistent:excel' p.q.pk forloop.counter0 %}">{% icon "excel" %}{{ naslov }}</a>{% endfor %}</p>{% endif %}
+    {% if p.izvori %}<details class="mt-4 text-sm text-slate-600"><summary class="cursor-pointer">Погледнати податоци: {{ p.izvori|length }}</summary><ul class="answer-ul mt-2">{% for i in p.izvori %}<li>{{ i }}</li>{% endfor %}</ul></details>{% endif %}
+  {% endif %}
+  </div>
+</article>
+{% endfor %}

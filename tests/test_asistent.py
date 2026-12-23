@@ -418,6 +418,34 @@ class PageTests(AssistantBase):
         self.ask(self.boss, "Продолжи", prvo=c.pk)
         self.assertEqual(set(Prasanje.objects.exclude(tekst="Продолжи")), {b, c, follow})
 
+    def test_pop_up_on_the_other_pages(self):
+        for user, there in ((self.boss, True), (self.reader, False)):
+            login_fully(self.client, user)
+            home = self.client.get(reverse("core:home"))
+            (self.assertContains if there else self.assertNotContains)(home, "data-pop-open")
+        login_fully(self.client, self.boss)
+        self.assertNotContains(self.client.get(reverse("asistent:pocetok")), "data-pop-open")  # the page itself is enough
+        with override_settings(ANTHROPIC_API_KEY=""):
+            self.assertNotContains(self.client.get(reverse("core:home")), "data-pop-open")
+
+    def test_pop_up_gets_only_the_content(self):
+        login_fully(self.client, self.boss)
+        pop = {"HTTP_X_PROZOREC": "1"}
+        start = self.client.get(reverse("asistent:pocetok"), **pop)
+        self.assertEqual(start["X-Prozorec"], "1")
+        self.assertNotContains(start, "<html")
+        FakeClaude.answers = [text("Одговор во прозорец")]
+        page = self.client.post(reverse("asistent:prasaj"), {"tekst": "Прашање"}, follow=True, **pop)
+        q = Prasanje.objects.get()
+        self.assertContains(page, "Одговор во прозорец")
+        self.assertContains(page, f'data-razgovor="{q.pk}"')
+        self.assertNotContains(page, "<html")
+        wrong = self.client.post(reverse("asistent:prasaj"), {"tekst": " ", "prvo": q.pk}, follow=True, **pop)
+        self.assertContains(wrong, "data-greska")
+        self.assertContains(wrong, "Напишете прашање")
+        self.client.logout()
+        self.assertNotIn("X-Prozorec", self.client.get(reverse("asistent:pocetok"), follow=True, **pop))
+
     def test_check_command(self):
         out = StringIO()
         call_command("asistent", "check", stdout=out)

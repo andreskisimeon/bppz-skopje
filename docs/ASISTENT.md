@@ -17,7 +17,7 @@ It only reads. It has two tools: look at a table, prepare an Excel file. The dat
    sudo bppz-assistant setup
    ```
    It asks for the key (not shown while typing), restarts the system and checks the key. The check is free.
-3. Menu → **Асистент**.
+3. The round button in the corner of every page (or menu → **Асистент** for the full page).
 
 Other commands: `check` (key, spent this month), `limit 20` (dollars per month, default 20), `off`.
 The server needs internet (api.anthropic.com); nothing has to be opened in the router.
@@ -52,7 +52,22 @@ Used by: administrators, the Commandant, shift commanders (`accounts/roles.py`, 
   (which tables, not the text).
 - No internet or no credit: the page says so; everything else in the system works.
 
+## The pop-up, and why it looks like this
+
+Wide screen (from 1280 px): docked on the right, the page makes room, and it stays open from page to page. Laptop: a window
+in the corner. Phone: the whole screen. The last two close when another page opens. The conversation goes on in all of them.
+
+- GitLab made its assistant a side panel on every page so that it can "follow the user around":
+  https://handbook.gitlab.com/handbook/engineering/architecture/design-documents/ai_panel
+- W3C: an open chat window can hide the field someone is in; one way out is that it "displaces existing content":
+  https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
+- SAP prefers docked, because floating elements can cover important ones (read only as a search extract):
+  https://www.sap.com/design-system/btp/patterns/generative-ai/ai-placement/usage
+
 ## For the developer
+
+The pop-up (`static/js/asistent-prozorec.js`) asks for the same addresses as the full page with the header `X-Prozorec`
+and gets only the content (`templates/asistent/_prozorec_sodrzina.html`).
 
 `asistent/podatoci.py` the tables, what may be sent (SEND / STAFF / HERE) · `maska.py` names ↔ codes · `razgovor.py` the
 conversation, rules, price, limits · `views.py` pages and Excel. A new table is one entry in `SOURCES`; mark every column with personal data

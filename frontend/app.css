@@ -133,6 +133,23 @@
   .answer > * + * { @apply mt-3; }
   .answer-ul { @apply list-disc space-y-1 pl-5; }
   .answer-ol { @apply list-decimal space-y-1 pl-5; }
+  /* ---------- assistant pop-up: phone the whole screen, laptop a window in the corner, wide screen docked: the page
+     makes room, so it never covers what someone is typing in. Above the map (its layers go up to 1000). */
+  .pop-open { @apply fixed bottom-4 right-4 z-[1050] grid h-14 w-14 place-items-center rounded-full bg-garnet-700 text-white shadow-lg hover:bg-garnet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garnet-700; }
+  body:has(.savebar) .pop-open, body:has(.leaflet-container) .pop-open { bottom: 5.5rem; }  /* not over "Зачувај" or the map's source */
+  [data-asistent="open"] .pop-open { display: none; }
+  .pop { @apply fixed inset-0 z-[1100] flex flex-col bg-paper sm:inset-auto sm:bottom-4 sm:right-4 sm:h-[min(44rem,calc(100vh-2rem))] sm:w-[26rem] sm:overflow-hidden sm:rounded-md sm:border sm:border-rule sm:shadow-lg; }
+  .pop[hidden] { display: none; }
+  .pop-head { @apply flex items-center gap-1 border-b border-rule bg-surface px-4 py-2; }
+  .pop-tool { @apply grid h-10 w-10 place-items-center rounded text-slate-600 hover:bg-slate-100 hover:text-ink; }
+  .pop-content { @apply flex min-h-0 flex-1 flex-col; }
+  .pop-body { @apply min-h-0 flex-1 overflow-y-auto p-4; }
+  .pop-form { @apply border-t border-rule bg-surface p-4; }
+  @media (min-width: 1280px) {
+    [data-asistent="open"] .shell { padding-right: 26rem; }
+    .pop { inset: 0 0 0 auto; height: auto; border-width: 0 0 0 1px; border-radius: 0; box-shadow: none; }
+  }
+  @media print { [data-asistent="open"] .shell { padding-right: 0; } }
   .label { @apply mb-1 block text-sm font-medium text-slate-700; }
   .input { @apply block w-full rounded border border-slate-300 bg-surface px-3 py-2 text-base text-ink placeholder:text-slate-400 focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
   .input:disabled, .input[disabled] { @apply border-slate-200 bg-slate-50 text-slate-700; }

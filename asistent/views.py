@@ -27,10 +27,16 @@ def _waiting(q):
 
 
 def _page(request, template, **ctx):
+    """The full page, or for the pop-up (static/js/asistent-prozorec.js) only its content."""
+    pop = bool(request.headers.get("X-Prozorec"))
     spent, limit = razgovor.spent_this_month(), razgovor.limit()
-    return render(request, template, {
+    response = render(request, "asistent/_prozorec_sodrzina.html" if pop else template, {
+        "prozorec": pop,
         "vklucen": razgovor.enabled(), "potroseno": spent, "limit": limit, "max_znaci": razgovor.MAX_QUESTION,
         "vidi_cena": request.user.has_perm("audit.view_auditentry"), **ctx})
+    if pop:
+        response["X-Prozorec"] = "1"
+    return response
 
 
 @login_required

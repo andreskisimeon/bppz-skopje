@@ -1,0 +1,8 @@
+{# What the pop-up shows, fetched by static/js/asistent-prozorec.js; the same parts as the full page. #}
+<div class="pop-body" data-cela="{% if prvo %}{% url 'asistent:razgovor' prvo.pk %}{% else %}{% url 'asistent:pocetok' %}{% endif %}" data-razgovor="{{ prvo.pk|default:'' }}">
+  {% for m in messages %}<p class="note-box mb-4" role="alert" data-greska>{{ m }}</p>{% endfor %}
+  {% if not vklucen %}<p class="note-box">Асистентот не е вклучен.</p>
+  {% elif prasanja %}{% include "asistent/_razgovor.html" %}
+  {% else %}{% include "asistent/_primeri.html" %}{% include "asistent/_prethodni.html" %}{% endif %}
+</div>
+{% if vklucen %}{% include "asistent/_forma.html" %}{% endif %}

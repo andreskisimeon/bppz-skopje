@@ -65,6 +65,7 @@
     </main>
   </div>
 </div>
+{% if ASSISTANT and perms.asistent.koristi and app != "asistent" %}{% include "asistent/_prozorec.html" %}{% endif %}
 {% else %}
 {% if DEMO_MODE %}<div class="demo-bar">{% icon "warn" "h-4 w-4 shrink-0" %}<span>Демо верзија со измислени податоци.{% if not TWO_STEP_REQUIRED %}<span class="hidden sm:inline"> Најавата е само со лозинка.</span>{% endif %}</span></div>{% endif %}
 <main>

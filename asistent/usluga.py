@@ -131,6 +131,7 @@ class Groq:
     shown_as = "Groq (САД)"
     free = True
     model = "openai/gpt-oss-120b"
+    effort = "medium"
     max_sent = 4_500
     max_answer = 2_500  # tokens, with the thinking; counted in the limit per minute
 
@@ -142,7 +143,7 @@ class Groq:
 
     def ask(self, last):
         body = {"model": self.model, "messages": self.messages, "tools": self.tools, "tool_choice": "none" if last else "auto",
-                "max_completion_tokens": self.max_answer, "reasoning_effort": "medium", "temperature": 0.2}
+                "max_completion_tokens": self.max_answer, "reasoning_effort": self.effort, "temperature": 0.2}
         choice = self.patiently(body)["choices"][0]
         message, calls = choice["message"], []
         for c in message.get("tool_calls") or [] if not last else []:

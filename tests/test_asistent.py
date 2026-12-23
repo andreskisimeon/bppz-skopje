@@ -561,6 +561,9 @@ class TableTests(AssistantBase):
         self.assertEqual(sent["redovi"][0], ["ред 99", 99])
         self.assertLess(len(json.dumps(sent["redovi"], ensure_ascii=False)), 500)
         self.assertEqual((sent["broj_redovi"], sent["vkupno"]), (101, {"Часови": 4950}))
+        self.assertEqual(sent["najgolemo"], {"Часови": {"vrednost": 99, "redovi_so_taa_vrednost": 1}})  # over all rows, sent or not
+        self.assertEqual(sent["najmalo"]["Часови"]["vrednost"], 0)
+        self.assertNotIn("najgolemo", podatoci.for_sending(t))  # everything is sent: nothing to add
         t.sort("Часови", smallest_first=True)
         self.assertEqual((t.rows[0][1], t.rows[-1][1]), (0, None))
         with self.assertRaises(podatoci.DataError):
@@ -575,6 +578,17 @@ class TableTests(AssistantBase):
             for c in t.cols:
                 if c.access == podatoci.SEND:
                     t.sort(c.label)
+
+    def test_days_of_the_week_are_given_not_worked_out(self):
+        now = timezone.make_aware(datetime(2026, 12, 23, 9), SK)
+        from unittest import mock
+
+        with mock.patch.object(razgovor.timezone, "localtime", return_value=now):
+            about = razgovor.about_user(self.boss)
+        self.assertIn("Саб 2026-12-26", about)
+        self.assertIn("Сре 2026-12-16", about)
+        duty = podatoci.for_sending(podatoci.table(self.boss, "dezurstvo", {"datum": "2026-12-26"}))
+        self.assertTrue(duty["napomeni"][0].startswith("Саб 26.12.2026: дневна Смена"))
 
     def test_guide_by_section(self):
         self.ask(self.boss, "Како се внесува отсуство?", use("upatstvo", **{"del": "4"}), text("Вака."))

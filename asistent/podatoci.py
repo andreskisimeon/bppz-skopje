@@ -218,9 +218,11 @@ def _duty(user, p):
         else:
             rows.append([name, shift, None, ""])
     rows += [["", "", e, "отсутен"] for e, _ in roster["away"]]
-    notes = [f"Вкупно на работа: дневна {len(roster['day'])}, ноќна {len(roster['night'])}; отсутни {len(roster['away'])}."]
+    which = (f"{raspored.WEEKDAYS[d.weekday()]} {d:%d.%m.%Y}: дневна {smeni[roster['plan'].day]}, "
+             f"ноќна {smeni[roster['plan'].night]}.")
+    notes = [which, f"Вкупно на работа: дневна {len(roster['day'])}, ноќна {len(roster['night'])}; отсутни {len(roster['away'])}."]
     if not shifts:
-        notes = ["Корисникот не ги гледа имињата на вработените, само смените."]
+        notes = [which, "Корисникот не ги гледа имињата на вработените, само смените."]
     elif len(shifts) < 4:
         notes.append(f"Корисникот ги гледа само вработените од смена {', '.join(map(str, shifts))}.")
     return Table([Col("Дел од денот"), Col("Смена на должност"), Col("Вработен", STAFF), Col("Состојба")], rows, notes)
@@ -389,8 +391,12 @@ def for_sending(t, max_chars=60_000):
             break
     data = {"koloni": [t.cols[i].label for i in shown], "redovi": sent, "broj_redovi": len(rows)}
     if len(rows) > len(sent):
-        notes.append(f"Прикажани се само првите {len(sent)} од {len(rows)} редови; broj_redovi и vkupno се за сите. За најмногу или "
-                     "најмалку употреби podredi_po. Не заклучувај за редовите што не се прикажани; целата табела е во Excel.")
+        notes.append(f"Прикажани се само првите {len(sent)} од {len(rows)} редови. За сите редови се: broj_redovi, vkupno, najgolemo и "
+                     "najmalo. За да ги видиш редовите со најголеми или најмали вредности: podredi_po. Не набројувај како да се сите.")
+        extremes = {t.cols[i].label: sorted(plain(r[i]) for r in rows if r[i] is not None)
+                    for i in shown if t.cols[i].total}  # worked out here, over all rows, not by the assistant
+        for name, k in (("najgolemo", -1), ("najmalo", 0)):
+            data[name] = {label: {"vrednost": v[k], "redovi_so_taa_vrednost": v.count(v[k])} for label, v in extremes.items() if v}
     if totals := t.totals():
         data["vkupno"] = {t.cols[i].label: plain(totals[i]) for i in shown if t.cols[i].total}
     if here := [c.label for c in t.cols if c.access == HERE]:

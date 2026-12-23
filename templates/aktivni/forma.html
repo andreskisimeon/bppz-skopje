@@ -30,7 +30,9 @@
     <h2 class="fire-form-head font-cond text-base">Испратени единици</h2>
     <p class="duty-note" data-duty-note aria-live="polite">{{ duty.text }}</p>
     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">{% include "aktivni/_f.html" with field=form.smena %}{% include "aktivni/_f.html" with field=form.pozarnikari %}</div>
-    {% include "aktivni/_f.html" with field=form.vozila %}
+    <div>{% include "aktivni/_f.html" with field=form.vozila %}
+      {% if vozila %}<div class="addr-hits" data-vozila aria-label="Возила од списокот">{% for v in vozila %}<button type="button" class="addr-hit" data-vozilo="{{ v.ime }}" aria-pressed="false">{{ v.ime }}</button>{% endfor %}</div>
+      <p class="mt-1 text-sm text-slate-500">Кликнете на возилата што тргнале, или напишете. Излезот на возилата од списокот се запишува сам.</p>{% endif %}</div>
     {% include "aktivni/_f.html" with field=form.rakovodi %}
 
     <div class="flex justify-end gap-3 border-t border-slate-100 pt-4">

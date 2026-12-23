@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Возило · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{% url 'vozila:spisok' %}">{% icon "back" "h-4 w-4" %}Список на возила</a>
+<div class="page-head"><div><h1 class="page-title">{% if obj.pk %}Измена на возило{% else %}Ново возило{% endif %}</h1>
+  <p class="page-sub">Возило со излези не се брише: исклучете „Во употреба“ и повеќе нема да се нуди, а часовите остануваат.</p></div></div>
+{% url 'vozila:spisok' as back %}{% include "smeni/_simple_form.html" %}
+{% endblock %}

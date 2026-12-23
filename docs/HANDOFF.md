@@ -160,3 +160,14 @@ never pasted in chat; do not change the demo login until the Commandant decides.
 - Left as is: a very long address or owner name pushes a printed sheet to a third page (nothing is lost).
 - Telegram is set up with one command, `sudo bppz-telegram setup`.
 - Parallel tests: `manage.py test --parallel 4` (about 45 s); `pip install tblib` locally to see failures in that mode.
+
+## Vehicles (2026-12-23)
+
+- App `vozila`: `Vozilo` (list) and `Izlez` (trip: left, came back, purpose, optional fire, driver, km, pump hours). The database
+  refuses two overlapping trips of one vehicle; an open trip (no return) runs until it is closed.
+- `vozila/pozari.py`: saving a fire opens a trip for each newly typed name that is in the list (from "пријавен"), follows
+  corrections of the fire's time and shift, and removes a trip nobody completed when the name is taken off. `AktivenPozar.vozila`
+  stays free text, as the user asked. The return time is never guessed.
+- `vozila/izvestaj.py`: hours per vehicle, month and purpose. A trip counts whole on the day it started. Excel: 4 tabs.
+- `core.excel.workbook_response` takes number formats per tab and a list of tabs with a totals row.
+- The list starts empty on the brigade PC: the Commandant or an administrator enters the vehicles.

@@ -55,6 +55,7 @@ class Command(BaseCommand):
         from p2.access_import import import_p2
         from smeni.demo import create_commander_leaves, create_demo_employees
         from aktivni.demo import create_demo_fires
+        from vozila.demo import create_demo_vehicles
 
         compare_or_import(apply=True, rename=False)  # keep names edited in the admin panel
         accdb = Path(settings.BASE_DIR) / "reference/access-tppe/Demo/TPPE_Pozari_Data_DEMO.accdb"
@@ -66,6 +67,7 @@ class Command(BaseCommand):
         create_demo_employees(with_absences=False)  # absences: the commander's own export below
         create_commander_leaves()
         create_demo_fires()
+        create_demo_vehicles()
         key = base64.b32decode(DEMO_SECRET_B32).hex()
         with acting_as("setup_demo"):
             for username, first, last, role, staff in DEMO_USERS:

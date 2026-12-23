@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Список на возила · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Список на возила</h1>
+    <p class="page-sub">Името на пожарот мора да е исто како тука за излезот да се запише сам (големи и мали букви не се важни).</p></div>
+  {% if perms.vozila.add_vozilo %}<div class="actions"><a class="btn" href="{% url 'vozila:vozilo_novo' %}">{% icon "plus" %}Ново возило</a></div>{% endif %}
+</div>
+{% include "vozila/_nav.html" %}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Возило</th><th>Регистрација</th><th>Вид</th><th class="num">Излези</th><th>Состојба</th>{% if perms.vozila.change_vozilo %}<th class="act"></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for v in vozila %}
+    <tr><td class="font-medium">{{ v.ime }}</td><td>{{ v.registracija|default:"—" }}</td><td>{{ v.tip|default:"—" }}</td><td class="num">{{ v.n }}</td>
+      <td>{% if v.nadvor %}<span class="pill pill-warn">надвор</span>{% elif v.aktivno %}<span class="pill pill-ok">во станица</span>{% else %}<span class="pill pill-muted">не е во употреба</span>{% endif %}</td>
+      {% if perms.vozila.change_vozilo %}<td class="act"><a class="link text-sm" href="{% url 'vozila:vozilo_uredi' v.pk %}">Уреди</a></td>{% endif %}</tr>
+  {% empty %}<tr><td colspan="6" class="py-8 text-center text-slate-500">Нема внесени возила.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

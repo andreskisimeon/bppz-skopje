@@ -1,0 +1,6 @@
+{% load icons %}{% with u=request.resolver_match.url_name %}
+<nav class="subnav" aria-label="Возила">
+  <a href="{% url 'vozila:dnevnik' %}" {% if u == 'dnevnik' %}aria-current="page"{% endif %}>{% icon "truck" "h-4 w-4" %}Излези</a>
+  <a href="{% url 'vozila:casovi' %}" {% if u == 'casovi' %}aria-current="page"{% endif %}>{% icon "stat" "h-4 w-4" %}Работни часови</a>
+  <a href="{% url 'vozila:spisok' %}" {% if u == 'spisok' %}aria-current="page"{% endif %}>{% icon "codes" "h-4 w-4" %}Список на возила</a>
+</nav>{% endwith %}

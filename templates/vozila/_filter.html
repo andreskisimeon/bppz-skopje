@@ -1,0 +1,5 @@
+{% load icons %}{% if form.problems %}<div class="error-box mb-4">{% for e in form.problems %}<p>{{ e }}</p>{% endfor %}<p>Прикажан е тековниот месец.</p></div>{% endif %}
+<form method="get" class="strip mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[9rem_9rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+  {% for field in form %}<label class="block"><span class="label">{{ field.label }}</span>{{ field }}</label>{% endfor %}
+  <div class="flex items-end"><button class="btn">{% icon "search" %}Прикажи</button></div>
+</form>

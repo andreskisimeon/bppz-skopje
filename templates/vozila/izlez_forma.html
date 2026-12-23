@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load icons %}
+{% block title %}Излез на возило · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<a class="crumb" href="{{ back }}">{% icon "back" "h-4 w-4" %}Назад</a>
+<div class="page-head"><div><h1 class="page-title">{% if obj.pk %}Измена на излез{% else %}Нов излез{% endif %}</h1>
+  <p class="page-sub">Задолжителни се возилото, намената и кога тргнало. Кога се вратило може да се внесе подоцна.</p></div></div>
+{% include "smeni/_simple_form.html" %}
+{% if obj.pk and perms.vozila.delete_izlez %}
+<form method="post" action="{% url 'vozila:izlez_izbrisi' obj.pk %}" class="mt-6" data-confirm="Да се избрише излезот? Ова не може да се врати.">{% csrf_token %}<button class="btn-danger">Избриши го излезот</button></form>
+{% endif %}
+{% endblock %}

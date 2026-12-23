@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load icons %}
+{% load icons vozila_tags %}
 {% block title %}{{ fire }} · {{ ORG_NAME }}{% endblock %}
 {% block head %}{% include "aktivni/_head.html" %}{% endblock %}
 {% block content %}
@@ -39,7 +39,11 @@
       <dt>Ликвидиран</dt><dd>{{ fire.likvidiran|date:"d.m.Y H:i"|default:"—" }}</dd>
       <dt>Смена</dt><dd>{{ fire.smena|default:"—" }}</dd>
       <dt>Пожарникари</dt><dd>{{ fire.pozarnikari|default_if_none:"—" }}</dd>
-      <dt>Возила</dt><dd>{% for v in fire.vozila_list %}{{ v }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</dd>
+      <dt>Возила</dt><dd>{% for r in vozila %}<div class="mb-1.5"><span class="font-medium">{{ r.ime }}</span>
+        {% if r.izlez %}<span class="text-sm text-slate-600">тргна {{ r.izlez.trgna|date:"d.m. H:i" }}, {% if r.izlez.vrati %}се врати {{ r.izlez.vrati|date:"d.m. H:i" }} ({{ r.izlez.traenje|casmin }} ч){% else %}надвор{% endif %}</span>
+          {% if perms.vozila.change_izlez %}<span class="flex flex-wrap items-center gap-x-4 text-sm">{% if not r.izlez.vrati and not r.izlez.proveri %}<form method="post" action="{% url 'vozila:izlez_vrati' r.izlez.pk %}">{% csrf_token %}<input type="hidden" name="nazad" value="pozar"><button class="link">Се врати сега</button></form>{% endif %}<a class="link" href="{% url 'vozila:izlez_uredi' r.izlez.pk %}?pozar={{ fire.pk }}">{% if r.izlez.vrati %}Уреди{% else %}Внеси кога се врати{% endif %}</a></span>{% endif %}
+        {% elif r.vozilo %}{% if perms.vozila.add_izlez %}<a class="link text-sm" href="{% url 'vozila:izlez_nov' %}?pozar={{ fire.pk }}&vozilo={{ r.vozilo.pk }}">Запиши излез</a>{% endif %}
+        {% elif perms.vozila.add_vozilo %}<a class="link text-sm" href="{% url 'vozila:vozilo_novo' %}?ime={{ r.ime|urlencode }}">Додади во списокот на возила</a>{% endif %}</div>{% empty %}—{% endfor %}</dd>
       <dt>Раководи</dt><dd>{{ fire.rakovodi|default:"—" }}</dd>
       {% if telegram_on or fire.telegram %}<dt>Telegram</dt><dd>{{ fire.telegram|default:"Не е испратен (внесен пред да се постави ботот)." }}{% if telegram_on and telegram_resend and perms.aktivni.change_aktivenpozar %}
         <form method="post" action="{% url 'aktivni:telegram' fire.pk %}" class="mt-1" data-confirm="Да се испрати пожарот во Telegram групата на смената?{% if fire.telegram|slice:':9' == 'Испратено' %} Групата веќе го има.{% endif %}">{% csrf_token %}<button class="link">{% if fire.telegram|slice:":9" == "Испратено" %}Испрати повторно{% else %}Испрати сега{% endif %}</button></form>{% endif %}</dd>{% endif %}

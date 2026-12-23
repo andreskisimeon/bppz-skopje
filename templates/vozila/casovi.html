@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load icons vozila_tags p1_print %}
+{% block title %}Работни часови на возилата · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Работни часови на возилата</h1>
+    <p class="page-sub">{{ f.od|date:"d.m.Y" }} – {{ f.do|date:"d.m.Y" }}. Од тргнување до враќање, во часови и минути. Излезот се брои на денот кога возилото тргнало.</p></div>
+  <div class="actions"><a class="btn" href="{% url 'vozila:casovi_excel' %}?{{ query }}">{% icon "excel" %}Преземи Excel</a></div>
+</div>
+{% include "vozila/_nav.html" %}
+{% include "vozila/_filter.html" %}
+{% with t=rep.total %}
+{% if t.nadvor %}<p class="note-box mb-4">Излези без внесено враќање: {{ t.nadvor }}. Нивните часови не се во збирот додека не се внесе кога се вратило возилото.</p>{% endif %}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr><th>Возило</th><th class="num">Излези</th><th class="num">Часови</th><th class="num">На пожари</th><th class="num">Друго</th><th class="num">Моточасови</th><th class="num">Километри</th><th class="num">Без враќање</th></tr></thead>
+  <tbody>
+  {% for r in rep.rows %}
+    <tr><td class="font-medium">{{ r.vozilo.ime }}{% if r.vozilo.registracija %} <span class="badge">{{ r.vozilo.registracija }}</span>{% endif %}</td>
+      <td class="num">{{ r.izlezi }}</td><td class="num font-medium">{{ r.vreme|casmin }}{% if r.proveri %} <span class="pill pill-warn" title="Излези подолги од 24 часа: {{ r.proveri }}">проверете</span>{% endif %}</td>
+      <td class="num">{{ r.pozar|casmin }}</td><td class="num">{{ r.drugo|casmin }}</td><td class="num">{{ r.motocasovi|broj:2 }}</td><td class="num">{{ r.km|broj:0 }}</td>
+      <td class="num">{{ r.nadvor|default:"—" }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="py-8 text-center text-slate-500">Списокот на возила е празен.</td></tr>{% endfor %}
+  </tbody>
+  {% if rep.rows %}<tfoot><tr><td>Вкупно</td><td class="num">{{ t.izlezi }}</td><td class="num">{{ t.vreme|casmin }}</td><td class="num">{{ t.pozar|casmin }}</td><td class="num">{{ t.drugo|casmin }}</td><td class="num">{{ t.motocasovi|broj:2 }}</td><td class="num">{{ t.km|broj:0 }}</td><td class="num">{{ t.nadvor|default:"—" }}</td></tr></tfoot>{% endif %}
+</table>
+</div>
+{% endwith %}
+{% endblock %}

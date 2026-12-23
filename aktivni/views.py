@@ -18,6 +18,9 @@ from django.views.decorators.http import require_POST
 from accounts.models import User
 from core.sheetforms import DT_INPUT_FORMATS, YEARS
 
+from vozila import pozari as vozila_pozari
+from vozila.models import Vozilo
+
 from . import adresi, geocode, telegram
 from .duty import on_duty
 from .forms import CENTRES, AktivenPozarForm
@@ -70,6 +73,7 @@ def istorija(request):
 def detali(request, pk):
     fire = get_object_or_404(AktivenPozar.objects.select_related("opstina", "smena", "p1", "p2", "created_by"), pk=pk)
     return render(request, "aktivni/detali.html", {"fire": fire, "points": _points([fire]),
+                                                   "vozila": vozila_pozari.on_fire(fire),
                                                    "centre": (float(fire.lat), float(fire.lng)),
                                                    "telegram_on": telegram.enabled(),
                                                    "telegram_resend": telegram.can_resend(fire)})
@@ -87,8 +91,10 @@ def _form(request, fire):
     moment = fire.prijaven if fire.pk else timezone.now()
     if request.method == "POST":
         with transaction.atomic():
+            before = None
             if fire.pk:
                 fire = AktivenPozar.objects.select_for_update().get(pk=fire.pk)
+                before = vozila_pozari.snapshot(fire)
             form = AktivenPozarForm(request.POST, instance=fire)
             if form.is_valid():
                 creating = fire.pk is None
@@ -102,6 +108,9 @@ def _form(request, fire):
                             return redirect("aktivni:detali", pk=same.pk)
                         fire.created_by = request.user
                     fire.save()
+                    for v in vozila_pozari.follow(fire, request.user, before):
+                        messages.warning(request, f"{v}: излезот не е запишан, бидејќи се преклопува со друг излез на "
+                                                  "возилото. Внесете кога се вратило, па запишете го излезот подолу.")
                     done = "Пожарот е внесен на картата." if creating else "Зачувани се промените."
                     if creating and telegram.enabled():  # only new fires go to the squad's Telegram group
                         telegram.send_after_save(fire, request.build_absolute_uri(reverse("aktivni:detali", args=[fire.pk])))
@@ -119,6 +128,7 @@ def _form(request, fire):
     centre = (float(fire.lat), float(fire.lng)) if fire.pk else SKOPJE
     return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES,
                                                   "address_lookup": settings.ADDRESS_LOOKUP,
+                                                  "vozila": Vozilo.objects.filter(aktivno=True).order_by("ime"),
                                                   "duty": on_duty(moment)})
 
 
@@ -226,7 +236,9 @@ def telegram_povtorno(request, pk):
 def izbrisi(request, pk):
     fire = get_object_or_404(AktivenPozar, pk=pk)
     text = str(fire)
-    fire.delete()
+    with transaction.atomic():
+        vozila_pozari.drop_untouched(fire)
+        fire.delete()
     messages.success(request, f"Избришано: {text}")
     return redirect("aktivni:karta")
 

@@ -37,14 +37,17 @@ def as_text(wb):
 
 def workbook_response(tabs, filename, title="", number_formats=None, bold_last_row=False):
     """tabs: [(sheet name, [column headers], [rows])]. Returns an HttpResponse with the .xlsx.
-    number_formats: {column index: Excel number format} for the first tab; bold_last_row: a totals row."""
+    number_formats: {column index: Excel number format} for the first tab, or a list with one per tab.
+    bold_last_row: a totals row; True, or the list of tabs that have one."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
 
     wb = Workbook()
     wb.remove(wb.active)
-    for name, headers, rows in tabs:
+    if not isinstance(number_formats, list):
+        number_formats = [number_formats]
+    for tab, (name, headers, rows) in enumerate(tabs):
         # Excel tab names: max 31 characters, none of []:*?/\
         ws = wb.create_sheet(re.sub(r"[\[\]:*?/\\]", "-", name)[:31].strip())
         start = 1
@@ -60,10 +63,10 @@ def workbook_response(tabs, filename, title="", number_formats=None, bold_last_r
             c.alignment = Alignment(wrap_text=True, vertical="top")
         for row in rows:
             ws.append([cell(v) for v in row])
-        if bold_last_row and rows:
+        if rows and (tab in bold_last_row if isinstance(bold_last_row, list) else bold_last_row):
             for c in ws[ws.max_row]:
                 c.font = Font(bold=True)
-        formats = number_formats if ws.title == wb.sheetnames[0] else None
+        formats = number_formats[tab] if tab < len(number_formats) else None
         for i, h in enumerate(headers, start=1):
             col = get_column_letter(i)
             ws.column_dimensions[col].width = max(10, min(36, len(str(h)) + 2))

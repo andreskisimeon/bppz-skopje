@@ -103,6 +103,10 @@ address); see `docs/USB_INSTALL.md` and `bash deploy/usb/build.sh`. The steps be
 
 Chosen 30.11.2026: the whole system runs on one PC in the brigade (no Render, no Neon, no outside service) and is
 opened only inside the building, at a fixed local address. Internet is needed only once, to install. Tested PC: Intel i3-7100, 8 GB RAM, 1000 GB disk (uses about 0.6 GB RAM; a PDF takes about 3 s).
+Brigade PC: i3-9100, 12 GB. Measured 24.12.2026 on a slower 4-core machine (2.1 GHz) with invented data (20,000 sheets, 240 people),
+42 people at once: a page usually opens in about 0.1 s and the site with its database takes 0.5–2.2 GB. With three big PDFs and an Excel of
+all 20,000 sheets at the same time: still about 0.1 s (the slowest page 3.6 s), 2.6 GB. That needs the 8 workers of `deploy/start.sh`;
+with the earlier 3, four big PDFs made everyone wait 17 s. `WEB_WORKERS` in `.env` changes it (a small rented server: 2 or 3).
 
 1. Ubuntu Server 24.04 LTS and Docker on the PC. Give it a fixed address on the network, e.g. `192.168.1.50`
    (in the router: a DHCP reservation, or a static address on the PC).

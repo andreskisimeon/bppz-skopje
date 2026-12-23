@@ -570,6 +570,10 @@ class GroqTests(AssistantBase):
         self.assertEqual([len(c[2]["messages"]) for c in FakeClaude.calls], [2, 4, 2, 4])  # it starts again, nothing left over
         self.assertEqual((len(Prasanje.objects.get().izvori), self.naps), (2, []))
 
+    def test_no_backup_note_when_nobody_answered(self):
+        with self.assertLogs("asistent", "ERROR"):
+            self.assertNotContains(self.ask(self.boss, "Може?", DAY, DAY), "резервната")
+
     def test_claude_is_the_last_and_only_within_its_dollars(self):
         with override_settings(ANTHROPIC_API_KEY="sk-ant-test"):
             with self.assertLogs("asistent", "WARNING"):

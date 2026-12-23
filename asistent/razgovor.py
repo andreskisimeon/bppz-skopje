@@ -287,9 +287,12 @@ def converse(q):
     for kind in usluga.services():
         if first and not kind.free and over_limit():
             continue
-        q.izvori, q.excel, q.max_sent = [f"Одговори резервната услуга: {kind.shown_as}, {kind.model}"] if first else [], [], kind.max_sent
+        q.izvori, q.excel, q.max_sent = [], [], kind.max_sent
         try:
-            return _converse(q, kind(), deadline)
+            _converse(q, kind(), deadline)
+            if first:
+                q.izvori.insert(0, f"Одговори резервната услуга: {kind.shown_as}, {kind.model}")
+            return
         except Exception as err:
             if not usluga.use_next(err):
                 raise

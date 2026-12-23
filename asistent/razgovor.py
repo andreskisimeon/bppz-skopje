@@ -237,7 +237,7 @@ def run_tool(user, call, q):
     try:
         if tool is None or not isinstance(call.input, dict):
             raise podatoci.DataError("Непозната алатка или погрешни параметри.")
-        found = tool(user, call.input, q)
+        found = tool(user, podatoci.clean(call.input), q)
         return call, True, found if isinstance(found, str) else json.dumps(found, ensure_ascii=False, default=str)
     except podatoci.DataError as err:
         return call, False, str(err)

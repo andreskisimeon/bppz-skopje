@@ -591,6 +591,20 @@ class GroqTests(AssistantBase):
                 self.assertContains(self.ask(self.boss, "Може?", DAY, DAY, text("Не.")), "дневен лимит")
             self.assertEqual(len(FakeClaude.calls), 2)  # Claude was not asked
 
+    def test_slips_of_the_small_model_are_understood(self):
+        self.ask(self.boss, "Часови?",
+                 groq("", ("pregledaj", {"izvor": "casovi_vrabотени", "godина": 2026, "mesец": 3, "vraboten": f"[V{self.ana.pk}]", "grupiraj_po": "smena"}),
+                      ("napravi_excel", {"naslov": "а", "tabeli": [{"ime": "а", "izvor": "casovi_vrabотени", "godina": 2026, "mesец": 3}]}),
+                      ("pregledaj", {"izvor": "casovi_vraboteni", "godina": 2026, "mesec": 3, "nesto": 1}),
+                      ("pregledaj", {"izvor": "casovi_vraboteni", "godina": 2026, "mesec": 3, "vraboten": "Ана"})), groq("Ете."))
+        out = [m["content"] for m in FakeClaude.calls[1][2]["messages"][-4:]]
+        self.assertEqual([o.startswith("ERROR") for o in out], [False, False, True, True], out)
+        self.assertEqual(json.loads(out[0])["broj_redovi"], 1)
+        saved = Prasanje.objects.get().excel[0]["tabeli"][0]
+        self.assertEqual((saved["izvor"], saved["parametri"]), ("casovi_vraboteni", {"godina": 2026, "mesec": 3}))
+        for option in podatoci.SOURCES:
+            self.assertEqual(podatoci.latin(option), option)
+
     def test_numbers_without_looking_are_not_shown(self):
         look = groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}))
         page = self.ask(self.boss, "Колку километри?", groq("Поминати се 1.530 км."), look, groq("Поминати се 232 км."))

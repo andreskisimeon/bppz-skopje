@@ -7,6 +7,7 @@ Every column says whether its values may leave this server:
   HERE    never sent (addresses, sick leave, drivers, service numbers). Only in the Excel files, which are made here.
 """
 
+import re
 import json
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
@@ -127,13 +128,37 @@ def _int(p, name, low, high, required=False):
     return n
 
 
+LATIN = str.maketrans({**dict(zip("абвгдежзијклмнопрстуфхцчш", "abvgdezzijklmnoprstufhccs")),
+                       "ѓ": "gj", "ѕ": "dz", "љ": "lj", "њ": "nj", "ќ": "kj", "џ": "dz", "š": "s", "č": "c", "ž": "z"})
+
+
+def latin(text):
+    return str(text).casefold().translate(LATIN)
+
+
+def clean(given):
+    """
+    The assistant's parameters without its slips that leave no doubt: Cyrillic letters inside our Latin names
+    („mesец“), and an employee as the code instead of the number ([V12]).
+    """
+    out = {latin(k): v for k, v in given.items()}
+    for name in ("izvor", "izvestaj"):
+        if isinstance(out.get(name), str):
+            out[name] = latin(out[name]).strip()
+    if isinstance(out.get("vraboten"), str) and (code := re.fullmatch(r"\s*\[?[VvВв](\d{1,9})\]?\s*", out["vraboten"])):
+        out["vraboten"] = int(code[1])
+    if isinstance(out.get("tabeli"), list):
+        out["tabeli"] = [clean(t) if isinstance(t, dict) else t for t in out["tabeli"]]
+    return out
+
+
 def _pick(value, options, name):
     """One of `options` (names) by what was typed: the same name, or the only one that contains it."""
     if not value:
         return None
     want = " ".join(str(value).split()).casefold()
     exact = [o for o in options if o.casefold() == want]
-    found = exact or [o for o in options if want in o.casefold()]
+    found = exact or [o for o in options if want in o.casefold()] or [o for o in options if latin(o) == latin(want)]
     if len(found) != 1:
         raise DataError(f"{name}: нема точно една „{value}“. Можни се: {', '.join(options)}.")
     return found[0]

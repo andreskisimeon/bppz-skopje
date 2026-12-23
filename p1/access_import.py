@@ -16,6 +16,7 @@ from decimal import Decimal
 from pathlib import Path, PureWindowsPath
 from zoneinfo import ZoneInfo
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from audit.context import acting_as
@@ -123,13 +124,17 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
     ucesnici = read_table(accdb, "tbl_PozarUcesnik")
     teskotii = read_table(accdb, "tbl_PozarTeskotija")
     dokumenti = read_table(accdb, "tbl_Dokument")
-    stats = {"sheets": 0, "skipped": 0, "participants": 0, "difficulties": 0, "documents": 0, "documents_missing": 0,
+    stats = {"sheets": 0, "skipped": 0, "participants": 0, "difficulties": 0, "documents": 0, "documents_missing": 0, "documents_refused": 0,
              "documents_of_skipped_sheets": 0,
              "documents_already_there": 0}
     id_map, skipped_ids, earlier = {}, set(), {}  # earlier: sheets imported by a previous run (same fire)
     with storage.removed_on_error() as saved, transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
         for row in sheets:
-            godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
+            try:
+                godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
+            except ValueError:
+                raise ValueError(f"П-1 со PozarID {row['PozarID']}: реден број „{row['RedenBroj']}“, година "
+                                 f"„{row['Godina']}“ не се броеви; поправете ги во Access") from None
             if Pozar.objects.filter(godina=godina, reden_broj=broj).exists():
                 stats["skipped"] += 1
                 existing = Pozar.objects.get(godina=godina, reden_broj=broj)
@@ -144,6 +149,7 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
             try:  # name the sheet and column that stop the import
                 for column, (field, kind) in P1_COLUMNS.items():
                     setattr(sheet, field, convert(row.get(column), kind))
+                column = "(проверка на листот)"
                 sheet.full_clean()
             except Exception as exc:
                 raise ValueError(f"П-1 {broj}/{godina}, колона {column}: {exc}") from exc
@@ -191,8 +197,10 @@ def import_p1(accdb, documents_dir=None, dry_run=False, log=print):
                 upload = _FileUpload(fh, source.name)
                 try:
                     content_type = storage.validate_upload(upload)
-                except Exception as exc:
-                    raise ValueError(f"документ за П-1 {sheet.reden_broj}/{sheet.godina} ({source.name}): {exc}") from exc
+                except ValidationError as exc:  # Access took any file (Word, very large): the sheets still come in
+                    stats["documents_refused"] += 1
+                    log(f"  REFUSED file for П-1 {sheet.broj}: {exc.messages[0]}")
+                    continue
                 if dry_run:  # only check the file: a dry run must not copy anything to disk
                     stats["documents"] += 1
                     continue
@@ -218,6 +226,15 @@ def _locate(windows_path, documents_dir):
         candidate = root.joinpath(*parts[i:])
         if candidate.is_file():
             return candidate
+    for i in range(len(parts)):  # Windows does not tell S.JPG from s.jpg
+        here = root
+        for part in parts[i:]:
+            here = next((x for x in here.iterdir() if x.name.lower() == part.lower()), None) if here.is_dir() else None
+            if here is None:
+                break
+        else:
+            if here.is_file():
+                return here
     return None
 
 

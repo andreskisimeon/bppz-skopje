@@ -1,7 +1,7 @@
 from django import forms
 from django.db.models import Q
 
-from core.sheetforms import D_FORMAT, D_INPUT_FORMATS
+from core.sheetforms import D_FORMAT, D_INPUT_FORMATS, in_calendar
 
 from .models import Otsustvo, Vraboten
 
@@ -18,7 +18,7 @@ class VrabotenForm(forms.ModelForm):
 
     field_order = ["sluzben_broj", "ime", "prezime", "smena", "smena_od"]
     smena_od = forms.DateField(
-        label="во новата смена од", required=False, input_formats=D_INPUT_FORMATS,
+        label="во новата смена од", required=False, input_formats=D_INPUT_FORMATS, validators=[in_calendar],
         help_text="Кога се менува смената (или за да се поправи датумот на промената). Празно = од денес. "
                   "Деновите пред тоа остануваат во старата смена.",
         widget=forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""}, format=D_FORMAT))
@@ -27,6 +27,10 @@ class VrabotenForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if not self.instance.pk:
             del self.fields["smena_od"]
+        for f in self.fields.values():
+            if not isinstance(f.widget, forms.CheckboxInput):
+                f.widget.attrs.setdefault("class", "input")
+            f.label = f.label[:1].upper() + f.label[1:]
 
     def clean_smena_od(self):
         from django.utils import timezone
@@ -35,10 +39,6 @@ class VrabotenForm(forms.ModelForm):
         if od and od > timezone.localdate():
             raise forms.ValidationError("Промената може да важи од денес или од минат датум.")
         return od
-        for name, f in self.fields.items():
-            if not isinstance(f.widget, forms.CheckboxInput):
-                f.widget.attrs.setdefault("class", "input")
-            f.label = f.label[:1].upper() + f.label[1:]
 
 
 class OtsustvoForm(forms.ModelForm):
@@ -54,6 +54,7 @@ class OtsustvoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("od", "do"):
             self.fields[name].input_formats = D_INPUT_FORMATS
+            self.fields[name].validators.append(in_calendar)
         # An existing absence keeps its employee even after they were set inactive, so it can still be corrected.
         self.fields["vraboten"].queryset = Vraboten.objects.filter(
             Q(aktiven=True, smena__isnull=False) | Q(pk=self.instance.vraboten_id)).select_related("smena")
@@ -88,7 +89,7 @@ class ZamenaForm(forms.Form):
     vid = forms.ChoiceField(label="Вид на замена", widget=forms.RadioSelect,
                             choices=[("den", "За еден ден: секој ја работи смената на другиот"),
                                      ("trajna", "Трајна: ги заменува смените на двајцата")], initial="den")
-    datum = forms.DateField(label="Датум", input_formats=D_INPUT_FORMATS,
+    datum = forms.DateField(label="Датум", input_formats=D_INPUT_FORMATS, validators=[in_calendar],
                             widget=forms.DateInput(attrs={"inputmode": "numeric", "placeholder": "дд.мм.гггг", "data-date": ""},
                                                    format=D_FORMAT))
     pricina = forms.CharField(label="Причина за замената", max_length=255, initial="Лични причини / договор меѓу работниците")

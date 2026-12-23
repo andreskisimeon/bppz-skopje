@@ -10,6 +10,7 @@
   <link rel="preload" href="{% static 'fonts/fira-sans-cyrillic-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <script src="{% static 'js/theme.js' %}"></script>
   <script src="{% static 'js/dates.js' %}" defer></script>
+  <script src="{% static 'js/forms.js' %}" defer></script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="stylesheet" href="{% static 'css/dark.css' %}">
   {% block head %}{% endblock %}
@@ -18,7 +19,7 @@
 <body>
 {% with app=request.resolver_match.app_name url=request.resolver_match.url_name %}
 {% if user.is_authenticated and user.is_verified %}
-<div class="shell">
+<div class="shell" data-ping="{% url 'core:ping' %}">
   <aside class="sidebar print:hidden" aria-label="Мени">
     <a href="{% url 'core:home' %}" class="brand">
       {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}

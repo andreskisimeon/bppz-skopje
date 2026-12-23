@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 
 DAY, NIGHT, OFF1, OFF2 = "DAY", "NIGHT", "OFF1", "OFF2"
+FIRST_DAY, LAST_DAY = date(1990, 1, 1), date(2100, 12, 31)  # dates the schedule accepts (a wrong year is a typo)
 LEAVE_HOURS = 8  # per weekday of ГО / Б / ПО
 
 # Day of the 4-day cycle -> which shift is on day, night, first and second day off (demo table `st`).

@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from codebooks.models import Opstina
-from core.sheetforms import DT_FORMAT, DT_INPUT_FORMATS
+from core.sheetforms import DT_FORMAT, DT_INPUT_FORMATS, LocalDateTimeField
 from smeni.models import Smena
 
 from .models import LAT_MAX, LAT_MIN, LNG_MAX, LNG_MIN, AktivenPozar
@@ -23,6 +23,16 @@ def dt_widget():
                                       "placeholder": "дд.мм.гггг чч:мм", "autocomplete": "off"}, format=DT_FORMAT)
 
 
+class CoordinateField(forms.DecimalField):
+    """Also as copied from other maps: a decimal comma, more than six decimals."""
+
+    def to_python(self, value):
+        if isinstance(value, str):
+            value = value.strip().replace(",", ".")
+        value = super().to_python(value)
+        return value if value is None or not value.is_finite() or abs(value) > 180 else round(value, 6)
+
+
 class AktivenPozarForm(forms.ModelForm):
     loaded_version = forms.CharField(widget=forms.HiddenInput, required=False, label="")  # as P-1: refuse a stale save
 
@@ -30,6 +40,8 @@ class AktivenPozarForm(forms.ModelForm):
         model = AktivenPozar
         fields = ["opis", "vid", "adresa", "opstina", "lat", "lng", "prijaven", "lokaliziran", "likvidiran",
                   "smena", "pozarnikari", "vozila", "rakovodi"]
+        field_classes = {"prijaven": LocalDateTimeField, "lokaliziran": LocalDateTimeField,
+                         "likvidiran": LocalDateTimeField, "lat": CoordinateField, "lng": CoordinateField}
         widgets = {
             "opis": forms.Textarea(attrs={"rows": 3, "placeholder": "Што гори, колку е голем пожарот, опасности"}),
             "vid": forms.RadioSelect,

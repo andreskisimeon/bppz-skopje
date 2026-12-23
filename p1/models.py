@@ -226,7 +226,7 @@ class Pozar(models.Model):
     def create_participant_rows(self):
         """One row per participant type, as printed in section 11 of the paper form."""
         existing = set(self.ucesnici.values_list("tip_ucesnik_id", flat=True))
-        for tip in cb.TipUcesnik.objects.exclude(sifra__in=existing).order_by("sifra"):
+        for tip in cb.TipUcesnik.objects.filter(aktiven=True).exclude(sifra__in=existing).order_by("sifra"):
             PozarUcesnik.objects.create(pozar=self, tip_ucesnik=tip)
 
     # Fields the 19 statistics reports group or calculate by (statistika/reports.py).

@@ -17,6 +17,7 @@
 <div class="fire-layout">
   <section class="sheet fire-side" aria-labelledby="fire-list-title">
     <h2 id="fire-list-title" class="fire-side-head font-cond text-base">Во тек: <span id="fire-count">{{ active }}</span></h2>
+    <p id="fire-stale" class="field-error px-5 pt-3" role="alert" hidden></p>
     <div id="fire-list" aria-live="polite">{% include "aktivni/_lista.html" %}</div>
   </section>
   <div class="fire-map-box">

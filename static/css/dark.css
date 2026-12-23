@@ -10,7 +10,7 @@
   .tab-active, .btn-danger, .subnav a[aria-current="page"]) { color: #e9a6ab; }
 [data-theme="dark"] .section-no { color: #d9868c; }
 [data-theme="dark"] .subnav a[aria-current="page"] { border-color: #d9868c; }
-[data-theme="dark"] .js .tab-active { box-shadow: inset 3px 0 0 #d9868c; }
+[data-theme="dark"].js .tab-active { box-shadow: inset 3px 0 0 #d9868c; }
 [data-theme="dark"] .btn-danger { border-color: #6b2a30; }
 [data-theme="dark"] :is(.bg-garnet-50, .btn-danger:hover, .error-box, .choice:has(input:checked)) { background-color: rgb(122 30 36 / .28); }
 [data-theme="dark"] .bg-garnet-50\/40, [data-theme="dark"] .has-error .input { background-color: rgb(122 30 36 / .18); }

@@ -7,6 +7,7 @@ from io import BytesIO
 
 from django.http import HttpResponse
 from django.utils import timezone
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 
 def cell(value):
@@ -18,6 +19,8 @@ def cell(value):
         return float(value)
     if isinstance(value, bool):
         return "Да" if value else "Не"
+    if isinstance(value, str):  # control characters (from pasted text) are not allowed in .xlsx
+        return ILLEGAL_CHARACTERS_RE.sub("", value)
     return value
 
 

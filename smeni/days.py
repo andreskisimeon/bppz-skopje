@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from django.db import transaction
 
 from . import raspored
-from .models import IzmenaDen, Otsustvo, Postavki, VoSmena
+from .models import IzmenaDen, Otsustvo, Postavki, VoSmena, Vraboten
 
 SHIFT_VALUES = {"D", "N", "OFF"}
 LEAVE_VALUES = {"GO", "B", "PO"}
@@ -43,6 +43,10 @@ def _free_day(employee, d):
 def set_day(employee, d, value, user=None):
     if value not in SHIFT_VALUES | LEAVE_VALUES:
         raise ValueError(value)
+    if not raspored.FIRST_DAY <= d <= raspored.LAST_DAY:
+        raise ValueError(d)
+    # One change of a person at a time: a double click must not write the same day twice (a database error).
+    Vraboten.objects.select_for_update().order_by().get(pk=employee.pk)
     _free_day(employee, d)
     IzmenaDen.objects.filter(vraboten=employee, datum=d).delete()
     if value in SHIFT_VALUES:
@@ -56,6 +60,8 @@ def set_day(employee, d, value, user=None):
     after = Otsustvo.objects.filter(vraboten=employee, vid=value, od=d + DAY).first()
     if before and after:
         before.do = after.do
+        if after.zabeleska and after.zabeleska not in before.zabeleska:  # two different decisions: keep both notes
+            before.zabeleska = "; ".join(filter(None, [before.zabeleska, after.zabeleska]))[:255]
         after.delete()
         before.save()
     elif before:
@@ -66,7 +72,6 @@ def set_day(employee, d, value, user=None):
         after.save()
     else:
         Otsustvo.objects.create(vraboten=employee, vid=value, od=d, do=d, created_by=user)
-
 
 
 def value_on(employee, d):
@@ -88,11 +93,9 @@ class SwapError(ValueError):
 @transaction.atomic
 def swap(first, second, vid, d, reason, user=None):
     """Record a swap and apply it. One day: each takes the other's shift on d. For good: the shifts are exchanged."""
-    from datetime import timedelta
-
     from django.utils import timezone
 
-    from .models import Vraboten, Zamena
+    from .models import Zamena
 
     if first.pk == second.pk:
         raise SwapError("Изберете двајца различни вработени.")
@@ -119,7 +122,7 @@ def swap(first, second, vid, d, reason, user=None):
     if va == vb:
         raise SwapError("Двајцата тој ден се во иста смена (или двајцата се слободни): нема што да се замени.")
     z = Zamena.objects.create(prv=first, vtor=second, vid=vid, datum=d, pricina=reason, created_by=user,
-                              smena_prv=first.smena_id, smena_vtor=second.smena_id)
+                              smena_prv=raspored.shift_on(first, d), smena_vtor=raspored.shift_on(second, d))
     set_day(first, d, vb, user)
     set_day(second, d, va, user)
     return z
@@ -140,8 +143,6 @@ def set_shift(employee, smena_id, od):
 
 def day_roster(d, shifts):
     """Who works the day and the night shift of day d and who is absent, for the employees of `shifts`."""
-    from .models import Vraboten
-
     plan = raspored.day_plan(d, Postavki.current().anchor)
     staff = list(Vraboten.objects.filter(aktiven=True).select_related("smena"))
     history = raspored.shift_history([e.pk for e in staff])

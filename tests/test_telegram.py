@@ -139,7 +139,7 @@ class ReviewFixTests(TelegramBase):
         self.assertNotContains(page, "Испрати сега")  # on its way: no button to send it twice
         self.client.post(reverse("aktivni:telegram", args=[f.pk]))
         self.assertEqual(FakeTelegram.calls, [])
-        AktivenPozar.objects.filter(pk=f.pk).update(created_at=f.created_at - timedelta(minutes=5))
+        AktivenPozar.objects.filter(pk=f.pk).update(telegram_pocetok=f.telegram_pocetok - timedelta(minutes=5))
         self.assertContains(self.client.get(reverse("aktivni:detali", args=[f.pk])), "Испрати сега")  # stuck: offered
 
     def test_message_sent_but_pin_failed(self):

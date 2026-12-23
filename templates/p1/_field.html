@@ -5,7 +5,7 @@
       <legend class="label {% if field.label|lower == section_title|lower %}sr-only{% endif %}">{{ field.label }}{% if field.name in field.form.optional_fields %} <span class="optional">(не е задолжително)</span>{% endif %}</legend>
       <div class="choices {% if w == 'checkbox' %}choices-grid{% endif %}">
         {% for opt in field %}{% with p=opt.choice_label|code_parts %}<label class="choice">{{ opt.tag }}{% if p.0 %}<span class="code">{{ p.0 }}</span>{% endif %}<span>{{ p.1 }}</span></label>{% endwith %}{% endfor %}
-        {% if w == 'radio' and not field.field.disabled %}<label class="choice choice-none"><input type="radio" name="{{ field.html_name }}" value="" {% if not field.value %}checked{% endif %}><span class="code">–</span><span>не е пополнето</span></label>{% endif %}
+        {% if w == 'radio' and not field.field.disabled %}<label class="choice choice-none"><input type="radio" name="{{ field.html_name }}" value="" {% if field.value|default_if_none:"" == "" %}checked{% endif %}><span class="code">–</span><span>не е пополнето</span></label>{% endif %}
       </div>
     </fieldset>
   {% else %}

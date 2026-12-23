@@ -3,7 +3,8 @@
 from core.completeness import flatten, one_of, req, when, yes
 
 # Left out on purpose: notes, "оштетена опрема", "III друго – опис", the signature names (командир на чета,
-# командант) and VII тешкотии (there may be none).
+# командант), VII тешкотии (there may be none) and 14. "ТППЕ не учествувала": it lists only reasons for NOT taking part,
+# so on the usual sheet (the unit was there) any answer would be false.
 RULES = flatten(
     req("ulica_broj", "opstina", "oddalecenost_km", "osteten_ime"),
     one_of("гранка на дејност – шифра или опис", ["granka_dejnost_sifra", "granka_dejnost_opis"]),
@@ -21,7 +22,7 @@ RULES = flatten(
     when(yes("prosiren_nov_sektor"), req("prosiren_nov_sektor_m2")),
     req("materijalna_steta_den", "poginati_pozarnikari", "poginati_ostanati", "povredeni_pozarnikari",
         "povredeni_ostanati", "opozarena_povrsina_m2", "voda_l", "penilo_l", "prasok_kg", "co2_kg",
-        "tppe_ne_ucestvuvala", "podneseni_prijavi", "datum_na_listot"),
+        "podneseni_prijavi", "datum_na_listot"),
 )
 
 

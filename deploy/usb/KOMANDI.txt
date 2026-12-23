@@ -187,6 +187,9 @@ ls -lh /srv/backup
 # 2. Restore (replace the date and time in BOTH file names; always the full path /srv/backup/...):
 cd /opt/bppz && sudo BACKUP_PASSPHRASE_FILE=/root/.bppz-backup-pass deploy/restore.sh /srv/backup/db_20270115_0215.dump.gpg /srv/backup/dokumenti_20270115_0215.tar.gpg
 
+# The backup is loaded beside the current data and takes its place only when it is complete. The data from
+# before the restore is kept (database "bppz_old") until the next restore.
+
 # On a NEW installation the passphrase file is not there yet: create it with the written-down passphrase:
 echo 'THE-WRITTEN-DOWN-PASSPHRASE' | sudo tee /root/.bppz-backup-pass >/dev/null && sudo chmod 600 /root/.bppz-backup-pass
 

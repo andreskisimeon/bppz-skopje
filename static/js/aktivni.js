@@ -57,18 +57,29 @@
         var m = markers[b.getAttribute("data-locate")];
         if (m) { map.setView(m.getLatLng(), 16); m.openTooltip(); el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
       });
-      var feed = el.getAttribute("data-feed");
-      window.setInterval(function () {
+      var feed = el.getAttribute("data-feed"), stale = document.getElementById("fire-stale"), fresh = new Date();
+      var refresh = function () {
         if (document.hidden) return;
         fetch(feed, { credentials: "same-origin", headers: { Accept: "application/json" } })
-          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (r) {
+            if (r.redirected) { window.location.reload(); return null; }  // logged out meanwhile: show the login page
+            if (!r.ok) throw new Error(r.status);
+            return r.json();
+          })
           .then(function (d) {
             if (!d) return;
             draw(d.points); list.innerHTML = d.html;
             var c = document.getElementById("fire-count"); if (c) c.textContent = d.active;
+            fresh = new Date(); stale.hidden = true;
           })
-          .catch(function () {});
-      }, 30000);
+          .catch(function () {  // never show old fires as if they were current
+            stale.textContent = "Нема врска со серверот. Состојба од " + ("0" + fresh.getHours()).slice(-2) + ":" +
+              ("0" + fresh.getMinutes()).slice(-2) + ".";
+            stale.hidden = false;
+          });
+      };
+      window.setInterval(refresh, 30000);
+      document.addEventListener("visibilitychange", refresh);  // back to this tab: at once, not in 30 seconds
     }
   }
 
@@ -124,6 +135,7 @@
         marker = L.marker(ll, { icon: pin("aktiven"), draggable: true, autoPan: true }).addTo(map);
         marker.on("dragend", function () { autoPin = false; fromAddress = false; place(marker.getLatLng(), false); });
       } else marker.setLatLng(ll);
+      marker.setOpacity(1);
       if (!fromInputs) { lat.value = ll.lat.toFixed(6); lng.value = ll.lng.toFixed(6); }
       if (suggested && !fromInputs) { var k = nearest(ll); if (k) opstina.value = k; }
       if (!fromInputs && !fromAddress) lookup(ll);
@@ -155,38 +167,57 @@
       });
       hits.hidden = !list.length;
     };
+    var searching = false;  // the pin does not match the typed address yet
+    var dropPin = function () {  // only a pin the address put there, never the person's own
+      if (!(autoPin && fromAddress && marker)) return;
+      map.removeLayer(marker); marker = null; lat.value = ""; lng.value = ""; fromAddress = false;
+    };
     var find = function (now) {
       window.clearTimeout(findTimer);
       var q = adresa.value.trim();
-      if (q.length < 3) { ++findAsked; showHits([]); return; }  // an answer still on its way is dropped
+      ++findAsked;  // an answer still on its way is for an earlier text: dropped
+      if (q.length < 3) { searching = false; dropPin(); showHits([]); say(""); return; }
+      searching = true;
+      if (autoPin && fromAddress && marker) { lat.value = ""; lng.value = ""; marker.setOpacity(0.4); }
       findTimer = window.setTimeout(function () {
         var n = ++findAsked;
         fetch(findUrl + "?q=" + encodeURIComponent(q), { credentials: "same-origin", headers: { Accept: "application/json" } })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
-            if (!d || n !== findAsked) return;
+            if (n !== findAsked) return;
+            if (!d) throw new Error("search");
+            searching = false;
             var list = d.results.slice(0, 5);
             if (!list.length) {
               showHits([]);
-              if (autoPin && fromAddress && marker) {  // the pin was for an earlier, shorter text: take it away
-                map.removeLayer(marker); marker = null; lat.value = ""; lng.value = ""; fromAddress = false;
-              }
+              dropPin();  // it was for an earlier text
               say("Адресата ја нема на картата: кликнете на местото на картата.");
               return;
             }
             if (autoPin) { pinAt(list[0]); showHits(list.length > 1 ? list : [], list[0]); }
             else { say("Пинот го поставивте вие. За да го преместите на адресата, изберете:"); showHits(list, null); }
           })
-          .catch(function () {});
+          .catch(function () {
+            if (n !== findAsked) return;
+            searching = false; showHits([]); dropPin();
+            say("Пребарувањето не успеа: кликнете на местото на картата.");
+          });
       }, now ? 0 : 450);
     };
+    // Saved right after typing: the pin is still on its way. Wait for it, so nobody saves (and sends) a place unseen.
+    adresa.form.addEventListener("submit", function (e) {
+      if (!searching || !autoPin) return;
+      e.preventDefault();
+      say("Се бара адресата: проверете го пинот, па притиснете пак на копчето.");
+      note.scrollIntoView({ block: "center" });
+    });
     adresa.addEventListener("input", function () { find(false); });
     adresa.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); find(true); }  // Enter finds the address, it does not save the form
     });
     var fromInputs = function () {
       var a = parseFloat(String(lat.value).replace(",", ".")), b = parseFloat(String(lng.value).replace(",", "."));
-      if (isFinite(a) && isFinite(b)) { place(L.latLng(a, b), true); return true; }
+      if (isFinite(a) && isFinite(b)) { fromAddress = false; place(L.latLng(a, b), true); return true; }
       return false;
     };
     if (fromInputs()) { autoPin = false; map.setView(marker.getLatLng(), Math.max(map.getZoom(), 15)); }
@@ -216,7 +247,14 @@
     };
     prijaven.addEventListener("change", checkDuty);
     prijaven.addEventListener("input", checkDuty);
-    [lat, lng].forEach(function (i) { i.addEventListener("change", function () { if (fromInputs()) { autoPin = false; map.panTo(marker.getLatLng()); lookup(marker.getLatLng()); } }); });
+    [lat, lng].forEach(function (i) { i.addEventListener("change", function () { 
+      if (!fromInputs()) return;
+      autoPin = false;
+      var ll = marker.getLatLng();
+      lat.value = ll.lat.toFixed(6); lng.value = ll.lng.toFixed(6);  // as the server takes them: a point, six decimals
+      if (suggested) opstina.value = nearest(ll) || opstina.value;
+      map.panTo(ll); lookup(ll);
+    }); });
   }
 
   function escape(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }

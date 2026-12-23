@@ -12,6 +12,7 @@ import io
 import re
 from collections import Counter
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from .models import Vraboten
@@ -134,6 +135,16 @@ def parse(content):
     return people, errors
 
 
+def _fits(employee, n, errors):
+    """False (and an error for row n) when a value is not accepted, e.g. a text longer than the field."""
+    try:
+        employee.clean_fields(exclude=["smena"])
+    except ValidationError as exc:
+        errors += [(n, f"{Vraboten._meta.get_field(f).verbose_name}: {' '.join(msgs)}") for f, msgs in exc.message_dict.items()]
+        return False
+    return True
+
+
 @transaction.atomic
 def import_staff(content, od, dry_run=False, log=lambda *a: None):
     """Create or update the employees of the file. Returns counts; raises StaffImportError (nothing saved) on any error."""
@@ -167,13 +178,18 @@ def import_staff(content, od, dry_run=False, log=lambda *a: None):
         order[new_shift] += 1
         p["redosled"] = order[new_shift]
         if v is None:
-            v = Vraboten.objects.create(smena_id=new_shift, **p)
+            v = Vraboten(smena_id=new_shift, **p)
+            if not _fits(v, n, errors):
+                continue
+            v.save()
             stats["нови"] += 1
         else:
             changed = [f for f, val in p.items() if getattr(v, f) != val] + ([] if v.aktiven else ["aktiven"])
             for f, val in p.items():
                 setattr(v, f, val)
             v.aktiven = True
+            if not _fits(v, n, errors):
+                continue
             if changed:
                 v.save()
                 stats["изменети"] += 1
@@ -183,6 +199,8 @@ def import_staff(content, od, dry_run=False, log=lambda *a: None):
             if not changed and v.smena_id == new_shift:
                 stats["без промена"] += 1
         seen.add(v.pk)
+        if v.sluzben_broj:  # the same badge again further down in the file is an error, not a database crash
+            by_badge[v.sluzben_broj] = v
         stats[f"смена {new_shift}" if new_shift else "без смена"] += 1
     if errors:
         raise StaffImportError("\n".join(f"ред {n}: {e}" for n, e in sorted(errors)))

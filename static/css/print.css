@@ -254,3 +254,9 @@ table.p2-oddel td.l { width: 40mm; }
 .pf:not(.p2f) .cb i { width: 2.6mm; }
 table.pf-t.gap { margin-top: 2mm; }
 .pf:not(.p2f) table.pf-grid { margin: 1mm auto; }
+/* П-1 10.VII: up to 12 codes in one cell, three per line (inline-block: the PDF renderer does not wrap inline-flex). */
+.pf:not(.p2f) table.pf-t td.b.many { white-space: normal; line-height: 3.3mm; padding-top: 0; padding-bottom: .4mm; }
+.pf:not(.p2f) td.b.many .cb { display: inline-block; white-space: nowrap; margin-left: .9mm; line-height: 3.2mm; }
+.pf:not(.p2f) td.b.many .cb i { width: 2.4mm; height: 3.2mm; line-height: 3mm; font-size: 8.5pt; }
+.pf .o > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pf .typed { font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; border-bottom: .6pt solid #000; }

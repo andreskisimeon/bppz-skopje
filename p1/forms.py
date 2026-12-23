@@ -3,7 +3,7 @@ from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
 from codebooks.models import TipUcesnik
 from core.completeness import grid_has_values, mark, optional_fields
-from core.sheetforms import check_order, setup_sheet_fields
+from core.sheetforms import check_order, setup_sheet_fields, typed_number
 
 from .completeness import RULES
 from .layout import HEADER_FIELDS, TABS, tab_of_field
@@ -49,15 +49,12 @@ class UcesnikForm(forms.ModelForm):
     class Meta:
         model = PozarUcesnik
         fields = ["tip_ucesnik", "broj_pp_vozila", "broj_ucesnici", "broj_rabotni_casovi"]
-        widgets = {
-            "tip_ucesnik": forms.HiddenInput,
-            "broj_pp_vozila": forms.NumberInput(attrs={"class": "input w-24", "min": "0"}),
-            "broj_ucesnici": forms.NumberInput(attrs={"class": "input w-24", "min": "0"}),
-            "broj_rabotni_casovi": forms.NumberInput(attrs={"class": "input w-28", "min": "0", "step": "0.5"}),
-        }
+        widgets = {"tip_ucesnik": forms.HiddenInput}
 
     def __init__(self, *args, read_only=False, **kwargs):
         super().__init__(*args, **kwargs)
+        for name in ("broj_pp_vozila", "broj_ucesnici", "broj_rabotni_casovi"):
+            typed_number(self.fields[name], "input w-24")
         if self.instance.pk:
             # The row's participant type is fixed; only the numbers can change.
             self.fields["tip_ucesnik"].disabled = True

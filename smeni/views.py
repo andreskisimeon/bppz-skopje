@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -248,10 +249,11 @@ def _vraboten_form(request, obj):
     existed, old_smena = bool(obj.pk), obj.smena_id  # read before the form changes obj
     form = VrabotenForm(request.POST or None, instance=obj)
     if request.method == "POST" and form.is_valid():
-        v = form.save()
-        if existed and (v.smena_id != old_smena or form.cleaned_data.get("smena_od")):
-            new, v.smena_id = v.smena_id, old_smena
-            days.set_shift(v, new, form.cleaned_data["smena_od"] or timezone.localdate())
+        with transaction.atomic():  # the new shift is never saved without its date
+            v = form.save()
+            if existed and (v.smena_id != old_smena or form.cleaned_data.get("smena_od")):
+                new, v.smena_id = v.smena_id, old_smena
+                days.set_shift(v, new, form.cleaned_data["smena_od"] or timezone.localdate())
         messages.success(request, f"Зачуван е {v}.")
         return redirect("smeni:vraboteni")
     return render(request, "smeni/vraboten_forma.html", {"form": form, "obj": obj})
@@ -284,11 +286,9 @@ def otsustva(request):
         qs = qs.filter(vid=vid)
     if q:
         qs = qs.filter(Q(vraboten__ime__icontains=q) | Q(vraboten__prezime__icontains=q) | Q(vraboten__sluzben_broj__icontains=q))
-    y, m = request.GET.get("godina"), request.GET.get("mesec")
-    if y and m and y.isdigit() and m.isdigit() and 1 <= int(m) <= 12 and 1990 <= int(y) <= 2100:
-        first = date(int(y), int(m), 1)
-        last = raspored.month_days(int(y), int(m))[-1]
-        qs = qs.filter(od__lte=last, do__gte=first)
+    if request.GET.get("godina") and request.GET.get("mesec"):
+        month = raspored.month_days(*_month(request)[:2])
+        qs = qs.filter(od__lte=month[-1], do__gte=month[0])
     page = Paginator(qs, 50).get_page(request.GET.get("page"))
     rows = [{"o": o, "denovi": raspored.leave_days(o.od, o.do), "note": o.zabeleska if (o.vid != "B" or can_see_sick_note(request.user, o)) else "•••"}
             for o in page]
@@ -420,6 +420,8 @@ def den(request):
     today = timezone.localdate()
     try:
         d = date.fromisoformat(request.GET.get("datum", ""))
+        if not raspored.FIRST_DAY <= d <= raspored.LAST_DAY:
+            raise ValueError
     except ValueError:
         d = today
     # Names only for those who may see staff (a data-entry user with a shift set sees the plan, not the people).
@@ -439,7 +441,7 @@ def den(request):
         "day_shift": smeni.get(plan.day), "night_shift": smeni.get(plan.night),
         "off": [smeni.get(s) for s in plan.off], "hol": raspored.holidays_in(d, d).get(d, []),
         "prev": d - timezone.timedelta(days=1), "next": d + timezone.timedelta(days=1), "today": today,
-        "duty": duty, "duty_shift": smeni.get(duty["shift"]) if duty else None, "end": end,
+        "now": now, "duty": duty, "duty_shift": smeni.get(duty["shift"]) if duty else None, "end": end,
         # Commandant and administrators set a person's day here too (as in the hours table).
         "can_edit": bool(shifts) and can_edit_days(request.user), "day_choices": days.CHOICES,
     })

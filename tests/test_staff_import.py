@@ -82,6 +82,14 @@ class StaffImportTests(TestCase):
         with self.assertRaises(StaffImportError):
             import_staff(xlsx(["x"], head=["Нешто"]), D)
 
+    def test_too_long_value_and_repeated_badge_are_row_errors(self):
+        head = ["Службен број", "Име", "Презиме", "Смена", "Телефон"]
+        for rows, text in (([["77", "Ана", "Прва", 1, "0" * 40]], "ред 2: телефон"),
+                           ([["77", "Ана", "Прва", 1, ""], ["77", "Борис", "Втор", 1, ""]], "ред 3")):
+            with self.assertRaisesMessage(StaffImportError, text):
+                import_staff(xlsx(*rows, head=head), D)
+            self.assertFalse(Vraboten.objects.exists())
+
     def test_badge_number_column_wins_over_name(self):
         Vraboten.objects.create(sluzben_broj="100", ime="Стар", prezime="Запис", smena_id=1)
         import_staff(xlsx(["100", "Ана", "Прва", 2], head=["Службен број", "Име", "Презиме", "Смена"]), D)

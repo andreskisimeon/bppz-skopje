@@ -2,10 +2,14 @@
 #   cp .env.example .env   # set DJANGO_SECRET_KEY, POSTGRES_PASSWORD, DJANGO_ALLOWED_HOSTS ...
 #   docker compose up -d --build
 # Put HTTPS in front (Caddy/nginx), or run on the local network with a plain address: see docs/DEPLOY.md.
+x-logs: &logs  # keep the last 100 MB of messages per part; Docker's default grows until the disk is full
+  driver: json-file
+  options: {max-size: 20m, max-file: "5"}
 services:
   db:
     image: postgres:16
     restart: unless-stopped
+    logging: *logs
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-bppz}
       POSTGRES_USER: ${POSTGRES_USER:-bppz}
@@ -19,6 +23,7 @@ services:
   web:
     build: .
     restart: unless-stopped
+    logging: *logs
     env_file: .env
     environment:
       POSTGRES_HOST: db

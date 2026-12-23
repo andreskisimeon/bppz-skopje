@@ -5,6 +5,7 @@ Asked by our server, not the browser: one request per second at most and a clear
 Nominatim usage policy requires. Only the coordinates are sent, never the description or anything else.
 """
 
+import http.client
 import json
 import threading
 import time
@@ -67,7 +68,7 @@ def reverse(lat, lng):
     if found is None:
         try:
             found = describe(_fetch(lat, lng))
-        except (OSError, ValueError):
+        except (OSError, ValueError, http.client.HTTPException):
             return None
         cache.set(key, found, 24 * 3600)
     return found

@@ -49,20 +49,20 @@
   var slot = document.getElementById("dokumenti-lista");
   if (docs && slot) { slot.appendChild(docs); docs.classList.remove("card", "mt-6"); }
 
-  document.querySelectorAll("form[data-confirm]").forEach(function (f) {
-    f.addEventListener("submit", function (e) { if (!confirm(f.dataset.confirm)) e.preventDefault(); });
-  });
-
   // Live "вкупно" row for the fixed-row tables.
   document.querySelectorAll("table[data-totals]").forEach(function (table) {
     function recalc() {
       table.querySelectorAll("[data-total]").forEach(function (cell) {
         var col = cell.dataset.total, sum = 0;
         table.querySelectorAll('tbody td[data-col="' + col + '"] input').forEach(function (i) {
-          var v = parseFloat((i.value || "").replace(",", "."));
+          var t = (i.value || "").replace(/\s/g, "");  // as the server reads it: core/sheetforms.py plain_number
+          if (/^[1-9]\d{0,2}(\.\d{3})+(,\d*)?$/.test(t)) t = t.replace(/\./g, "");
+          var v = parseFloat(t.replace(",", "."));
           if (!isNaN(v)) sum += v;
         });
-        cell.textContent = (Math.round(sum * 100) / 100).toLocaleString("mk-MK");
+        // 1.250,5 written out here: not every browser knows the Macedonian format.
+        var part = String(Math.round(sum * 100) / 100).split(".");
+        cell.textContent = part[0].replace(/\B(?=(\d{3})+$)/g, ".") + (part[1] ? "," + part[1] : "");
       });
     }
     table.addEventListener("input", recalc);

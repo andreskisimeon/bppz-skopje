@@ -37,6 +37,8 @@ The separate commands still exist: `token`, `groups`, `set <shift> <id>`, `test 
 - A group that becomes a "supergroup" in Telegram gets a new id: the bot follows it by itself.
 - Bot removed from a group, or no internet: the fire is saved anyway; its page says "Не е испратено" and why.
   Fix it, then press "Испрати сега" on the fire.
+- "Можеби е испратено": Telegram got the message but its answer did not come back in time. Look in the group before
+  sending again. Two clicks on the button send once.
 - Stop sending: `sudo bppz-telegram off`. A new token (e.g. if it leaked: @BotFather → `/revoke`): run
   `sudo bppz-telegram token` again.
 - The group of a shift can also be changed in Администрација → Смени.

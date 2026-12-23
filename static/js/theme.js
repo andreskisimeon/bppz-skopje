@@ -30,6 +30,9 @@
     apply();
   });
   document.addEventListener("DOMContentLoaded", apply);
+  // Paper is always light.
+  window.addEventListener("beforeprint", function () { root.setAttribute("data-theme", "light"); });
+  window.addEventListener("afterprint", apply);
 
   // Side menu expanded / collapsed (computers), remembered per device like the theme.
   var NAV = "bppz-nav";

@@ -150,7 +150,8 @@ What this means:
 `BACKUP_DIR` must be a mounted disk (it refuses to write onto the system disk by accident); on a server without a
 separate backup disk add `BACKUP_ANY_DIR=1`. A failed backup leaves a warning at login until the next good one.
 Run nightly from cron and copy `BACKUP_DIR` to a second location. Test `deploy/restore.sh` monthly on a
-test server. Without a tested restore there is no backup.
+test server. Without a tested restore there is no backup. A backup from an older version can be restored too; the
+replaced database is kept as `bppz_old` until the next restore.
 
 ```bash
 sudo crontab -e   # 15 2 * * * BACKUP_DIR=/srv/backup BACKUP_PASSPHRASE_FILE=/root/.bppz-backup-pass /opt/bppz/deploy/backup.sh
@@ -172,6 +173,8 @@ ssh -t bppz@<address> bash update.sh
 ```
 
 `update.sh` runs every test against the new image in a separate test database and restarts only when they all pass.
+If the new version does not start, the previous code, image and database are put back by themselves; the database
+copy made just before the change stays in `/root/bppz-before-update.dump` until the next update.
 `.gitattributes` keeps Linux line endings for the server's scripts, also in an archive made on Windows.
 
 Migrations run automatically at start (`deploy/start.sh`).

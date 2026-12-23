@@ -5,18 +5,18 @@ AI Studio demo. Same rules as the demo:
 - 4 shifts in a 4-day cycle: day 07:00–19:00 (12 h), night 19:00–07:00 (12 h, of
   which 8 h are statutory night hours 22:00–06:00), then 24 h and 48 h off.
 - The cycle is fixed by an anchor date (demo: 2027-01-01, shift 1 on day duty).
-- Hours belong to the calendar day they are worked: night shift = 5 h on its start date
-  (2 h of them 22–24) and 7 h on the next date (6 h of them 00–06). Sunday, holiday and
-  monthly totals follow that split.
-- Holidays: state holidays for everyone, religious ones by the employee's religion,
-  community ones by nationality (Macedonian law on holidays).
-- Absences ГО / Б / ПО: 8 h per weekday (Mon–Fri) and the shift that day is not worked.
-  ГО and ПО do not count on the employee's public holidays (Labour Relations Act).
+- Hours are the commander's app's (brigade decision 17.11.2026, smeni/raspored.py): all 12 h of a shift count on
+  the date it starts, also for Sundays and holidays.
+- Holidays: state holidays for everyone, religious ones by the employee's religion, community ones by nationality.
+- Absences ГО / Б / ПО: 8 h per weekday (Mon–Fri, holidays included) and the shift that day is not worked.
 """
+
+import calendar
 
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateRangeField, RangeOperators
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Func, Q
 
@@ -176,6 +176,12 @@ class Praznik(models.Model):
     def __str__(self):
         when = f"{self.den:02d}.{self.mesec:02d}." + (f"{self.godina}" if self.godina else " (секоја година)")
         return f"{when} {self.naziv}"
+
+    def clean(self):
+        # 31.04 or 30.02 would be saved and then silently never count as a holiday.
+        if self.mesec and self.den and 1 <= self.mesec <= 12:
+            if not 1 <= self.den <= calendar.monthrange(self.godina or 2028, self.mesec)[1]:  # 2028: a leap year
+                raise ValidationError({"den": "Тој месец нема таков ден."})
 
     def applies_to(self, employee):
         if self.vid == self.Vid.DRZAVEN:

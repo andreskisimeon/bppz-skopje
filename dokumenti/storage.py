@@ -39,7 +39,9 @@ def safe_name(name):
         stem, ext = name, ""
     stem = re.sub(r"[^\w\-]+", "_", stem, flags=re.UNICODE).strip("._") or "datoteka"
     ext = re.sub(r"[^\w]+", "", ext)
-    return (stem[:120] + ("." + ext.lower() if ext else ""))
+    # The disk allows 255 bytes per name and a Cyrillic letter takes two; room is left for the time added in save().
+    stem = stem[:120].encode()[:200].decode(errors="ignore")
+    return stem + ("." + ext.lower()[:10] if ext else "")
 
 
 def validate_upload(upload):

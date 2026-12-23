@@ -48,6 +48,7 @@ class AktivenPozar(models.Model):
 
     telegram = models.CharField("Telegram", max_length=255, blank=True, editable=False,
                                 help_text="Дали е испратен во Telegram групата на смената (aktivni/telegram.py).")
+    telegram_pocetok = models.DateTimeField("последно праќање во Telegram", null=True, blank=True, editable=False)
 
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, verbose_name="внесил", on_delete=models.PROTECT,
                                    null=True, blank=True, related_name="+")

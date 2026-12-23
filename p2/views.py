@@ -17,7 +17,7 @@ from audit.log import log
 from audit.models import AuditEntry
 from codebooks.models import Opstina
 from core import sheetviews
-from core.sheetviews import PDF_MAX_SHEETS, fk_fields
+from core.sheetviews import fk_fields
 from dokumenti.forms import DokumentUploadForm
 from dokumenti.models import SCAN_P2
 
@@ -100,7 +100,7 @@ def lista(request):
     params.pop("page", None)
     return render(request, "p2/lista.html", {
         "export_query": params.urlencode(),
-        "pdf_max": PDF_MAX_SHEETS,
+        "pdf_max": KIND.pdf_max,
         "page": page,
         "total": page.paginator.count,
         "opstini": Opstina.objects.order_by("sifra"),
@@ -327,5 +327,5 @@ def excel(request):
 
 KIND = sheetviews.Kind(
     app="p2", model=Pozar2, label="П-2", sheet_field="pozar2", folder="P2", scan_tip=SCAN_P2,
-    docs_tab=DOCS_TAB, print_context=_print_context, filtered=filtered,
+    docs_tab=DOCS_TAB, print_context=_print_context, filtered=filtered, pdf_max=12,
 )

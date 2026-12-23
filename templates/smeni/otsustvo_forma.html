@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load icons static %}
+{% load icons %}
 {% block title %}Отсуство · {{ ORG_NAME }}{% endblock %}
 {% block content %}
 <a class="crumb" href="{% url 'smeni:otsustva' %}">{% icon "back" "h-4 w-4" %}Отсуства</a>
@@ -8,6 +8,5 @@
 {% url 'smeni:otsustva' as back %}{% include "smeni/_simple_form.html" %}
 {% if obj.pk and perms.smeni.delete_otsustvo %}
 <form method="post" action="{% url 'smeni:otsustvo_izbrisi' obj.pk %}" class="mt-6" data-confirm="Да се избрише отсуството?">{% csrf_token %}<button class="btn-danger">Избриши го отсуството</button></form>
-<script src="{% static 'js/p1.js' %}"></script>
 {% endif %}
 {% endblock %}

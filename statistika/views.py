@@ -90,7 +90,7 @@ def excel(request, key):
     log(AuditEntry.Action.EXPORT, None, changes={"izvestaj": rep.access_name, "godina": year, "redovi": len(rows)})
     if totals:
         rows = rows + [["Вкупно" if i == 0 else t for i, t in enumerate(totals)]]
-    formats = {i: "#,##0.0#" if c.kind == "num1" else "#,##0.##" for i, c in enumerate(rep.columns) if c.kind in ("num", "num1")}
+    formats = {i: "#,##0.0#" if c.kind == "num1" else "#,##0.00" for i, c in enumerate(rep.columns) if c.kind in ("num", "num1")}
     title = (f"{rep.form} · {rep.title}" + (f" · {year}" if year else "")
              + f" · извезено {timezone.localtime():%d.%m.%Y %H:%M}, {request.user.get_full_name() or request.user.username}")
     return workbook_response([(rep.title, [c.label for c in rep.columns], rows)],

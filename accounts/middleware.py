@@ -1,3 +1,6 @@
+from urllib.parse import urlsplit
+
+from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import redirect
 from django.urls import reverse
@@ -46,7 +49,13 @@ class RequireTwoStepMiddleware:
         if not user.is_authenticated:
             if in_flow and path != reverse("accounts:password_change"):
                 return self.get_response(request)
-            return redirect_to_login(request.get_full_path(), reverse("accounts:login"))  # keeps ?a=1&b=2
+            back = request.get_full_path()  # keeps ?a=1&b=2
+            if request.method == "POST":  # the login ran out before saving: say so, and return to the page, not the action
+                referer = urlsplit(request.headers.get("referer", ""))
+                back = referer.path or "/" if referer.netloc == request.get_host() else "/"
+                messages.warning(request, "Најавата истече, па последното не е зачувано. За да го видите внесениот текст, "
+                                          "вратете се со копчето „Назад“ на прелистувачот и копирајте го.")
+            return redirect_to_login(back, reverse("accounts:login"))
 
         if not user.is_verified():
             if in_flow:

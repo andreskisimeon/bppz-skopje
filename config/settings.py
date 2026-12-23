@@ -91,9 +91,9 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django_otp.middleware.OTPMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",  # before the login check, which leaves a message
     "accounts.middleware.RequireTwoStepMiddleware",
     "audit.middleware.AuditContextMiddleware",
-    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Must be last: turns lockouts raised by the auth backend into a response.
     "axes.middleware.AxesMiddleware",
@@ -257,7 +257,7 @@ DOCUMENT_MAX_FILES = 20
 # Also keep each file's bytes in the database, for hosting that wipes its disk on restart (the free
 # Render demo). On by default only in a demo installation.
 DOCUMENTS_IN_DATABASE = env_bool("DOCUMENTS_IN_DATABASE", env_bool("DEMO_MODE"))
-DATA_UPLOAD_MAX_NUMBER_FILES = DOCUMENT_MAX_FILES
+DATA_UPLOAD_MAX_NUMBER_FILES = DOCUMENT_MAX_FILES + 180  # over the limit above: a clear message, not a bare 400
 FILE_UPLOAD_PERMISSIONS = 0o640
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750
 

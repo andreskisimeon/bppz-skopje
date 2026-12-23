@@ -49,7 +49,7 @@
 
 @layer components {
   /* ---------- shell */
-  .shell { @apply min-h-screen lg:grid lg:grid-cols-[15.5rem_1fr]; }
+  .shell { @apply min-h-screen lg:grid lg:grid-cols-[15.5rem_1fr] print:block; }  /* print: the menu is hidden, no column for it */
   .sidebar { @apply hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col;
     background: rgb(var(--chrome-bg)); color: rgb(var(--chrome-text)); box-shadow: inset -1px 0 0 rgb(var(--chrome-line)); }
   .chrome-strong { color: rgb(var(--chrome-strong)); }

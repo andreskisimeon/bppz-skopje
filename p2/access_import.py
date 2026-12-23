@@ -5,13 +5,14 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from audit.context import acting_as
 from codebooks import models as cb
 from p1.access_import import _FileUpload, _locate, convert, read_table
 
-from .models import Gasnaci, Oddel, Pozar2, Steta, Suma, Vozila, Zemjodelski
+from .models import AIRCRAFT, Gasnaci, Oddel, Pozar2, Steta, Suma, Vozila, Zemjodelski
 
 P2_COLUMNS = {
     "OpstinaSifra": ("opstina", cb.Opstina),
@@ -99,12 +100,16 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
     from dokumenti import storage
     from dokumenti.models import Dokument
 
-    stats = {"sheets": 0, "skipped": 0, "rows": 0, "documents": 0, "documents_missing": 0, "documents_of_skipped_sheets": 0,
+    stats = {"sheets": 0, "skipped": 0, "rows": 0, "documents": 0, "documents_missing": 0, "documents_refused": 0, "documents_of_skipped_sheets": 0,
              "documents_already_there": 0}
     id_map, skipped_ids, earlier = {}, set(), {}  # earlier: sheets imported by a previous run (same fire)
     with storage.removed_on_error() as saved, transaction.atomic(), acting_as(f"увоз од Access ({Path(accdb).name})"):
         for row in read_table(accdb, "tbl_Pozar2"):
-            godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
+            try:
+                godina, broj = int(row["Godina"]), int(float(row["RedenBroj"]))
+            except ValueError:
+                raise ValueError(f"П-2 со P2ID {row['P2ID']}: реден број „{row['RedenBroj']}“, година "
+                                 f"„{row['Godina']}“ не се броеви; поправете ги во Access") from None
             if Pozar2.objects.filter(godina=godina, reden_broj=broj).exists():
                 stats["skipped"] += 1
                 existing = Pozar2.objects.get(godina=godina, reden_broj=broj)
@@ -119,6 +124,7 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
             try:  # name the sheet and column that stop the import
                 for column, (field, kind) in P2_COLUMNS.items():
                     setattr(sheet, field, convert(row.get(column), kind))
+                column = "(проверка на листот)"
                 sheet.full_clean()
             except Exception as exc:
                 raise ValueError(f"П-2 {broj}/{godina}, колона {column}: {exc}") from exc
@@ -134,6 +140,8 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
                 if sheet is None:
                     continue
                 obj = model(pozar2=sheet, **{f: convert(row.get(c), k) for c, (f, k) in columns.items()})
+                if model is Vozila and obj.broj_isfrluvanja == 0 and obj.vozilo_id not in AIRCRAFT:
+                    obj.broj_isfrluvanja = None  # 0 drops of a tractor
                 obj.full_clean(exclude=["pozar2"])  # e.g. drops only for aircraft
                 obj.save()
                 stats["rows"] += 1
@@ -158,8 +166,10 @@ def import_p2(accdb, documents_dir=None, dry_run=False, log=print):
                 upload = _FileUpload(fh, source.name)
                 try:
                     content_type = storage.validate_upload(upload)
-                except Exception as exc:
-                    raise ValueError(f"документ за П-2 {sheet.reden_broj}/{sheet.godina} ({source.name}): {exc}") from exc
+                except ValidationError as exc:  # Access took any file (Word, very large): the sheets still come in
+                    stats["documents_refused"] += 1
+                    log(f"  REFUSED file for П-2 {sheet.broj}: {exc.messages[0]}")
+                    continue
                 if dry_run:  # only check the file: a dry run must not copy anything to disk
                     stats["documents"] += 1
                     continue

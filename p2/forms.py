@@ -2,7 +2,7 @@ from django import forms
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
 from core.completeness import mark, optional_fields
-from core.sheetforms import check_order, setup_sheet_fields
+from core.sheetforms import check_order, plain_number, setup_sheet_fields, typed_number
 
 from .completeness import RULES
 from .layout import FORM_FIELDS, tab_of_field
@@ -51,7 +51,7 @@ class GridRowForm(forms.ModelForm):
             if name in self._meta.model.KEYS:
                 continue
             if isinstance(field.widget, forms.NumberInput):
-                field.widget.attrs.update({"class": "input input-cell", "min": "0", "inputmode": "decimal"})
+                typed_number(field, "input input-cell")
             else:
                 field.widget.attrs.update({"class": "input input-cell"})
             if read_only:
@@ -67,6 +67,8 @@ class VozilaRowForm(GridRowForm):
     def clean(self):
         cleaned = super().clean()
         vozilo = cleaned.get("vozilo") or getattr(self.instance, "vozilo", None)
+        if cleaned.get("broj_isfrluvanja") == 0 and vozilo is not None and vozilo.sifra not in AIRCRAFT:
+            cleaned["broj_isfrluvanja"] = None  # "0 if there are none" is right for a tractor too: it has no drops
         if cleaned.get("broj_isfrluvanja") is not None and vozilo is not None and vozilo.sifra not in AIRCRAFT:
             self.add_error("broj_isfrluvanja", f"{vozilo.naziv}: {DROPS_MESSAGE}")
         return cleaned
@@ -100,7 +102,7 @@ class BaseGridFormSet(BaseInlineFormSet):
             for f in self.forms:
                 raw = f[name].value()
                 try:
-                    total += float(str(raw).replace(",", ".")) if raw not in (None, "") else 0
+                    total += float(plain_number(str(raw))) if raw not in (None, "") else 0
                 except ValueError:
                     pass
             totals[name] = total

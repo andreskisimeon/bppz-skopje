@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 from aktivni.sheets import initial_from_fire, link_fire
 from audit.log import log
 from core import sheetviews
-from core.sheetviews import PDF_MAX_SHEETS, fk_fields
+from core.sheetviews import fk_fields
 from audit.models import AuditEntry
 from codebooks.models import Opstina, Teskotija
 from dokumenti.models import SCAN_P1
@@ -99,7 +99,7 @@ def lista(request):
     export_params = params.copy()
     return render(request, "p1/lista.html", {
         "export_query": export_params.urlencode(),
-        "pdf_max": PDF_MAX_SHEETS,
+        "pdf_max": KIND.pdf_max,
         "page": page,
         "total": page.paginator.count,
         "opstini": Opstina.objects.order_by("sifra"),
@@ -324,5 +324,5 @@ def excel(request):
 
 KIND = sheetviews.Kind(
     app="p1", model=Pozar, label="П-1", sheet_field="pozar", folder="", scan_tip=SCAN_P1,
-    docs_tab="t7", print_context=_print_context, filtered=filtered,
+    docs_tab="t7", print_context=_print_context, filtered=filtered, pdf_max=25,
 )

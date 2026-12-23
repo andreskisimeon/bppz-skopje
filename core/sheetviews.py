@@ -19,8 +19,6 @@ from audit.log import log
 from audit.models import AuditEntry
 from core.pdf import render_pdf
 
-PDF_MAX_SHEETS = 50  # one PDF of the list; more takes too long on the server
-
 
 @dataclass
 class Kind:
@@ -33,6 +31,7 @@ class Kind:
     docs_tab: str                 # form tab with the documents
     print_context: Callable       # sheet -> template context
     filtered: Callable            # request -> (queryset of the list filter, params)
+    pdf_max: int                  # sheets in one PDF of the list: about a minute's work, the server stops at two
 
     @property
     def file_prefix(self):
@@ -78,13 +77,13 @@ def pdf(request, pk, kind):
 
 
 def pdf_list(request, kind):
-    """All sheets of the current list filter in one PDF (at most PDF_MAX_SHEETS)."""
+    """All sheets of the current list filter in one PDF (at most kind.pdf_max)."""
     qs, _ = kind.filtered(request)
     n = qs.count()
-    if n == 0 or n > PDF_MAX_SHEETS:
+    if n == 0 or n > kind.pdf_max:
         messages.error(request, "Нема листови за печатење." if n == 0 else
-                       f"Избрани се {n} листа. Во еден PDF може најмногу {PDF_MAX_SHEETS}: стеснете го пребарувањето "
-                       f"(на пр. по месец).")
+                       f"Избрани се {n} листа. Во еден PDF може најмногу {kind.pdf_max}: стеснете го пребарувањето "
+                       f"(на пр. „Настанал од – до“ за една недела).")
         return redirect(f"{reverse(kind.app + ':lista')}?{request.GET.urlencode()}")
     sheets = list(qs.order_by("godina", "reden_broj").select_related(*fk_fields(kind.model)))
     log(AuditEntry.Action.EXPORT, None, changes={"pecatenje": "pdf", f"listovi_{kind.app}": [s.broj for s in sheets]})

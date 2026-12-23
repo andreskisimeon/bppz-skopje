@@ -29,11 +29,11 @@
   <tbody>
   {% for z in rows %}
     <tr><td class="whitespace-nowrap">{{ z.datum|date:"d.m.Y" }}</td>
-      <td>{{ z.prv.prezime }} {{ z.prv.ime }} <span class="text-sm text-slate-500">(смена {{ z.smena_prv }})</span></td>
-      <td>{{ z.vtor.prezime }} {{ z.vtor.ime }} <span class="text-sm text-slate-500">(смена {{ z.smena_vtor }})</span></td>
+      <td>{{ z.prv.prezime }} {{ z.prv.ime }} <span class="text-sm text-slate-500">(смена {{ z.smena_prv|default:"—" }})</span></td>
+      <td>{{ z.vtor.prezime }} {{ z.vtor.ime }} <span class="text-sm text-slate-500">(смена {{ z.smena_vtor|default:"—" }})</span></td>
       <td>{{ z.get_vid_display }}</td>
       <td class="hidden text-sm text-slate-600 md:table-cell">{{ z.pricina }}</td>
-      <td class="hidden text-sm text-slate-500 lg:table-cell">{{ z.created_by.get_full_name|default:z.created_by.username|default:"—" }}</td></tr>
+      <td class="hidden text-sm text-slate-500 lg:table-cell">{% if z.created_by %}{{ z.created_by.get_full_name|default:z.created_by.username }}{% else %}—{% endif %}</td></tr>
   {% empty %}<tr><td colspan="6" class="py-8 text-center text-slate-500">Нема внесени замени.</td></tr>{% endfor %}
   </tbody>
 </table>

@@ -142,3 +142,21 @@ never pasted in chat; do not change the demo login until the Commandant decides.
   checked the same way, upgrading from the previous version with data: migrations applied, the admin kept,
   274 tests in the image, the `bppz-telegram` script run against the image with a fake Telegram (token, groups,
   set, test, check). The cloud environment has a setup script (mdbtools, venv, npm, local database).
+
+## State 2026-12-23: whole system checked, about 60 defects fixed
+
+- Everything was reviewed (two independent reviews plus tests of the update and restore scripts) and what was found
+  is fixed, with tests in `tests/test_{smeni,aktivni,sheets}_robust.py`. The worst ones: a decimal comma was dropped by
+  the browser's number boxes (15,5 saved as 155), so all sheet numbers are now text fields (`core/sheetforms.py`
+  `typed_number`); a fire without a municipality broke the fire map for everyone; double clicks made two fires and two
+  Telegram messages; an old map pin could be saved with a new address; the "are you sure" questions did not appear;
+  more than two difficulties (10.VII) were cut off on the printed П-1.
+- Changed behaviour to know about: section 14 of П-1 is optional (QUESTIONS 31); one PDF of the list holds at most
+  25 П-1 or 12 П-2 (`Kind.pdf_max`: the server stops a request after two minutes); years outside 1990–2100 are refused
+  everywhere; typing keeps the login alive (`/ziv/`, `static/js/forms.js`); an Access import skips files that are not
+  scans and lists them ("documents_refused") instead of stopping.
+- `update.sh` now also saves the database before the restart and puts it back if the new version fails;
+  `deploy/restore_db.sh` loads a backup next to the live database and swaps, so a damaged backup changes nothing.
+- Left as is: a very long address or owner name pushes a printed sheet to a third page (nothing is lost).
+- Telegram is set up with one command, `sudo bppz-telegram setup`.
+- Parallel tests: `manage.py test --parallel 4` (about 45 s); `pip install tblib` locally to see failures in that mode.

@@ -11,7 +11,7 @@
 
 <form method="post" class="fire-form" novalidate>{% csrf_token %}{{ form.loaded_version }}
   <div class="fire-form-map">
-    <div id="fire-map" class="fire-map fire-map-pick" data-mode="pick" {% if not fire.pk %}data-new {% endif %}data-tiles="{% url 'aktivni:karta' %}karta/{z}/{x}/{y}.mvt" {% if address_lookup %}data-geocode="{% url 'aktivni:adresa' %}" {% endif %}data-duty="{% url 'aktivni:dezurna' %}" data-find="{% url 'aktivni:najdi' %}" data-zoom="{% if fire.pk %}16{% else %}12{% endif %}" role="region" aria-label="Карта: кликнете на местото на пожарот"></div>
+    <div id="fire-map" class="fire-map fire-map-pick" data-mode="pick" {% if not fire.pk and not form.is_bound %}data-new {% endif %}data-tiles="{% url 'aktivni:karta' %}karta/{z}/{x}/{y}.mvt" {% if address_lookup %}data-geocode="{% url 'aktivni:adresa' %}" {% endif %}data-duty="{% url 'aktivni:dezurna' %}" data-find="{% url 'aktivni:najdi' %}" data-zoom="{% if fire.pk %}16{% else %}12{% endif %}" role="region" aria-label="Карта: кликнете на местото на пожарот"></div>
     <div class="mt-3 grid grid-cols-2 gap-3">{% include "aktivni/_f.html" with field=form.lat %}{% include "aktivni/_f.html" with field=form.lng %}</div>
   </div>
 

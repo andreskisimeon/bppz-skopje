@@ -15,7 +15,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.sheetforms import DT_INPUT_FORMATS
+from accounts.models import User
+from core.sheetforms import DT_INPUT_FORMATS, YEARS
 
 from . import adresi, geocode, telegram
 from .duty import on_duty
@@ -74,7 +75,16 @@ def detali(request, pk):
                                                    "telegram_resend": telegram.can_resend(fire)})
 
 
+def _same_fire(user, fire):
+    """The fire this one repeats: a double click on the button sends the form twice. Requests of one user wait for
+    each other here (row lock until the transaction ends), so the second one sees what the first one saved."""
+    User.objects.select_for_update(no_key=True).get(pk=user.pk)
+    return AktivenPozar.objects.filter(created_by=user, created_at__gt=timezone.now() - timezone.timedelta(minutes=1),
+                                       opis=fire.opis, adresa=fire.adresa, lat=fire.lat, lng=fire.lng, vid=fire.vid).first()
+
+
 def _form(request, fire):
+    moment = fire.prijaven if fire.pk else timezone.now()
     if request.method == "POST":
         with transaction.atomic():
             if fire.pk:
@@ -88,6 +98,8 @@ def _form(request, fire):
                 else:
                     fire = form.save(commit=False)
                     if creating:
+                        if same := _same_fire(request.user, fire):
+                            return redirect("aktivni:detali", pk=same.pk)
                         fire.created_by = request.user
                     fire.save()
                     done = "Пожарот е внесен на картата." if creating else "Зачувани се промените."
@@ -96,6 +108,7 @@ def _form(request, fire):
                         done += " Се испраќа во Telegram групата на смената."
                     messages.success(request, done)
                     return redirect("aktivni:detali", pk=fire.pk)
+            moment = form.cleaned_data.get("prijaven") or moment  # the squad shown is of the time typed
     else:
         initial = {}
         if fire.pk is None:
@@ -106,7 +119,7 @@ def _form(request, fire):
     centre = (float(fire.lat), float(fire.lng)) if fire.pk else SKOPJE
     return render(request, "aktivni/forma.html", {"form": form, "fire": fire, "centre": centre, "centres": CENTRES,
                                                   "address_lookup": settings.ADDRESS_LOOKUP,
-                                                  "duty": on_duty(fire.prijaven if fire.pk else timezone.now())})
+                                                  "duty": on_duty(moment)})
 
 
 @login_required
@@ -137,9 +150,10 @@ def najdi(request):
 def _parse_moment(text):
     for fmt in DT_INPUT_FORMATS:
         try:
-            return timezone.make_aware(datetime.strptime(text.strip(), fmt))
+            moment = datetime.strptime(text.strip(), fmt)
         except ValueError:
             continue
+        return timezone.make_aware(moment) if YEARS[0] <= moment.year <= YEARS[1] else None
     return None
 
 
@@ -169,10 +183,12 @@ def uredi(request, pk):
 @login_required
 @permission_required("aktivni.change_aktivenpozar", raise_exception=True)
 @require_POST
+@transaction.atomic
 def status(request, pk):
     """One-click buttons: localised now / extinguished now."""
-    fire = get_object_or_404(AktivenPozar, pk=pk)
-    now = max(timezone.now(), fire.prijaven)  # a report time typed a few minutes ahead is allowed by the form
+    fire = get_object_or_404(AktivenPozar.objects.select_for_update(), pk=pk)
+    # Times typed a few minutes ahead are allowed by the form: the next step is never before them.
+    now = max(filter(None, [timezone.now(), fire.prijaven, fire.lokaliziran]))
     step = request.POST.get("status")
     if step == "lokaliziran" and not fire.lokaliziran and not fire.likvidiran:
         fire.lokaliziran = now
@@ -183,7 +199,7 @@ def status(request, pk):
         messages.success(request, "Пожарот е означен како ликвидиран. Пополнете го листот за него.")
     else:
         return redirect("aktivni:detali", pk=pk)
-    fire.save()
+    fire.save(update_fields=["lokaliziran", "likvidiran", "updated_at"])  # never what someone else is changing
     return redirect("aktivni:detali", pk=pk)
 
 
@@ -196,7 +212,7 @@ def telegram_povtorno(request, pk):
     if not telegram.enabled():
         messages.error(request, "Telegram ботот не е поставен (docs/TELEGRAM.md).")
     else:
-        if not telegram.can_resend(fire):
+        if not telegram.claim(fire):
             messages.info(request, "Пожарот штотуку се испраќа: почекајте малку и освежете ја страницата.")
             return redirect("aktivni:detali", pk=pk)
         result = telegram.send_fire(fire, request.build_absolute_uri(reverse("aktivni:detali", args=[fire.pk])))
@@ -240,7 +256,7 @@ def _map_reader():
 def tile(request, z, x, y):
     """One vector tile of the map (gzip, as stored). No tile there (outside Skopje, beyond zoom 15): 204."""
     reader = _map_reader()
-    data = reader.get(z, x, y) if reader is not None and z <= 15 else None
+    data = reader.get(z, x, y) if reader is not None and z <= 15 and x < 2 ** z and y < 2 ** z else None
     if not data:
         return HttpResponse(status=204)
     response = HttpResponse(data, content_type="application/x-protobuf")

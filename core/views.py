@@ -11,6 +11,12 @@ def robots_txt(request):
     return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain")
 
 
+@require_GET
+def ping(request):
+    """Asked by forms.js while someone is typing: any request keeps the login from running out after 30 minutes."""
+    return HttpResponse(status=204)
+
+
 def _summary(model, app, year, user):
     """This year's sheets, incomplete ones, sheets without a scan, and the latest entries."""
     from django.db.models import Count

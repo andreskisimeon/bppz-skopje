@@ -13,7 +13,7 @@
       <tr><td class="n" rowspan="2">1.</td><td class="s" rowspan="2"><div class="vl" style="height:18mm"><span style="width:18mm">МЕСТО НА<br>ПОЖАРОТ</span></div></td>
         <td class="c"><div class="lnrow"><span class="ln" style="width:88mm">{{ s.ulica_broj }}<small>(улица и број)</small></span> , <span class="ln" style="width:46mm">{{ s.opstina.naziv|default:"" }}<small>(општина)</small></span></div></td>
         <td class="b">{{ s.opstina|boxes:2 }}</td></tr>
-      <tr><td class="c">Оддалеченост од ТППЕ <span class="ln" style="width:14mm">{% if s.oddalecenost_km is not None %}{{ s.oddalecenost_km|broj:1 }}{% endif %}</span> км</td><td class="b"></td></tr>
+      <tr><td class="c">Оддалеченост од ТППЕ <span class="ln" style="width:14mm">{% if s.oddalecenost_km is not None %}{{ s.oddalecenost_km|broj:2 }}{% endif %}</span> км</td><td class="b"></td></tr>
     </tbody>
     <tbody>
       <tr><td class="n" rowspan="2">2.</td><td class="s" rowspan="2"><div class="vl" style="height:12mm"><span style="width:12mm">ОШТЕ-<br>ТЕН</span></div></td>
@@ -40,7 +40,7 @@
           {% options s "soobrakjajno_sredstvo" as rows %}<div class="opts">{% for k, name, sel in rows %}<div class="o"><span>- {{ name }}</span><span>{{ k|code2 }}</span></div>{% endfor %}</div></td>
         <td class="b bottom">{{ s.soobrakjajno_sredstvo|boxes:2 }}</td></tr>
       <tr><td class="c"><p class="h"><span class="rn">III.</span> Останато:</p>
-          {% options s "ostanato" as rows %}<div class="opts">{% for k, name, sel in rows %}{% with nu=name|name_unit %}<div class="o"><span>- {{ nu.0 }}</span><span>{{ k }} {% if nu.1 %}<span class="ln" style="width:14mm">{% if sel and s.ostanato_kolicina is not None %}{{ s.ostanato_kolicina|broj:2 }}{% endif %}</span> {{ nu.1 }}{% else %}{% if sel and s.ostanato_opis %}<span class="ln" style="width:20mm">{{ s.ostanato_opis }}</span>{% endif %}{% endif %}</span></div>{% endwith %}{% endfor %}</div></td>
+          {% options s "ostanato" as rows %}<div class="opts">{% for k, name, sel in rows %}{% with nu=name|name_unit %}<div class="o"><span>- {{ nu.0 }}{% if sel and s.ostanato_opis %}: <span class="typed">{{ s.ostanato_opis }}</span>{% endif %}</span><span>{{ k }} {% if nu.1 or sel %}<span class="ln" style="width:14mm">{% if sel and s.ostanato_kolicina is not None %}{{ s.ostanato_kolicina|broj:2 }}{% endif %}</span> {{ nu.1 }}{% endif %}</span></div>{% endwith %}{% endfor %}</div></td>
         <td class="b bottom">{{ s.ostanato|boxes:1 }}</td></tr>
       <tr class="spacer"><td class="c"></td><td class="b"></td></tr>
     </tbody>
@@ -85,7 +85,7 @@
       <tr><td class="c"><span class="rn">V.</span> По доаѓањето на ТППЕ на пожарот, тој и потоа се ширел во затекнатиот пожарен сектор: <small>{% options s "sirenje_vo_sektor" as rows %}{% for k, name, sel in rows %}{{ name|lower }} - {{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>, зафатил <span class="ln" style="width:14mm">{% if s.sirenje_vo_sektor_m2 is not None %}{{ s.sirenje_vo_sektor_m2|broj }}{% endif %}</span> m²</td><td class="b">{{ s.sirenje_vo_sektor|boxes:1 }}</td></tr>
       <tr><td class="c"><span class="rn">VI.</span> По доаѓањето на ТППЕ на пожарот, тој се проширил на дотогаш неопожарен пожарен сектор: <small>{% options s "prosiren_nov_sektor" as rows %}{% for k, name, sel in rows %}{{ name|lower }} - {{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>, зафатил <span class="ln" style="width:14mm">{% if s.prosiren_nov_sektor_m2 is not None %}{{ s.prosiren_nov_sektor_m2|broj }}{% endif %}</span> m²</td><td class="b">{{ s.prosiren_nov_sektor|boxes:1 }}</td></tr>
       <tr><td class="c"><span class="rn">VII.</span> Тешкотии при интервенцијата: <small>{% for k, name, sel in teskotii_opcii %}{{ name|lower }} - {{ k }}{% if forloop.last %}.{% else %}, {% endif %}{% endfor %}</small></td>
-        <td class="b bottom">{% for t in teskotii %}{{ t|boxes:2 }}{% empty %}{{ None|boxes:2 }}{% endfor %}</td></tr>
+        <td class="b bottom many">{% for t in teskotii %}{{ t|boxes:2 }}{% empty %}{{ None|boxes:2 }}{% endfor %}</td></tr>
     </tbody>
   </table>
 
@@ -96,7 +96,7 @@
         <td class="c mid" colspan="2">
           <table class="pf-grid">
             <tr><th class="l">Учесници</th><th>Број на<br>ПП возила</th><th>Број на<br>учесници</th><th>Број на<br>работни часови</th></tr>
-            {% for u in ucesnici %}<tr><td class="l">{{ u.tip_ucesnik.naziv }}</td><td>{{ u.broj_pp_vozila|default_if_none:"" }}</td><td>{{ u.broj_ucesnici|default_if_none:"" }}</td><td>{% if u.broj_rabotni_casovi is not None %}{{ u.broj_rabotni_casovi|broj:1 }}{% endif %}</td></tr>{% endfor %}
+            {% for u in ucesnici %}<tr><td class="l">{{ u.tip_ucesnik.naziv }}</td><td>{{ u.broj_pp_vozila|default_if_none:"" }}</td><td>{{ u.broj_ucesnici|default_if_none:"" }}</td><td>{% if u.broj_rabotni_casovi is not None %}{{ u.broj_rabotni_casovi|broj:2 }}{% endif %}</td></tr>{% endfor %}
           </table>
         </td></tr>
     </tbody>

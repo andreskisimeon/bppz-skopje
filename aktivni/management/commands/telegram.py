@@ -77,7 +77,7 @@ class Command(BaseCommand):
                 return
         self.stdout.write("Groups the bot is in:")
         for cid, title in chats.items():
-            now = known.get(cid)
+            now = next((s for s in shifts.values() if s.telegram_chat_id == cid), None)  # may change with each answer
             answer = self._ask(f"  {title}  [{cid}]\n    which shift is this group? 1-4"
                                f"{f' (Enter keeps {now.broj})' if now else ' (Enter: none)'}: ")
             if not answer:
@@ -113,12 +113,7 @@ class Command(BaseCommand):
             return "q"
 
     def do_groups(self, smena, chat_id):
-        chats = {}
-        for u in telegram.call("getUpdates", allowed_updates=["message", "my_chat_member"]):
-            for key in ("message", "my_chat_member"):
-                chat = (u.get(key) or {}).get("chat")
-                if chat and chat["type"] in ("group", "supergroup"):
-                    chats[chat["id"]] = chat.get("title", "")
+        chats = self._chats()
         if not chats:
             self.stdout.write("No groups yet. Add the bot to the squad's group, write /start in the group, "
                               "then run this again (Telegram keeps these for 24 hours).")

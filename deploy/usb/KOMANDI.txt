@@ -240,6 +240,19 @@ sudo bppz-telegram check
 # Stop sending:
 sudo bppz-telegram off
 
+# --- The assistant (details docs/ASISTENT.md) ---
+# Key from platform.claude.com (Claude Console) -> API keys, with credit added under Billing. Keep it secret.
+sudo bppz-assistant setup
+
+# Key and money spent this month:
+sudo bppz-assistant check
+
+# The most it may spend per month, in US dollars (20 if not set):
+sudo bppz-assistant limit 20
+
+# Turn it off:
+sudo bppz-assistant off
+
 
 ======================================================================
 M. COCKPIT: THE SERVER'S CONTROL PAGE IN THE BROWSER (once)

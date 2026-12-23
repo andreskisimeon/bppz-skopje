@@ -171,3 +171,10 @@ never pasted in chat; do not change the demo login until the Commandant decides.
 - `vozila/izvestaj.py`: hours per vehicle, month and purpose. A trip counts whole on the day it started. Excel: 4 tabs.
 - `core.excel.workbook_response` takes number formats per tab and a list of tabs with a totals row.
 - The list starts empty on the brigade PC: the Commandant or an administrator enters the vehicles.
+
+## Assistant (2026-12-23)
+
+- User's decision: exports and similar wishes go through the assistant; **no other new sections or features**.
+- `asistent/` (docs/ASISTENT.md): questions in Macedonian, answers from the system's own calculations, Excel files on
+  request. Off until `sudo bppz-assistant setup`. Never tried against the real service (no key here): the first real
+  question on the PC is that test. Tests use a fake server.

@@ -1,0 +1,50 @@
+#!/bin/bash
+# The assistant (docs/ASISTENT.md):
+#   sudo bppz-assistant setup      put in the API key from the Claude Console and turn it on (typed, not shown)
+#   sudo bppz-assistant check      does the key work, what was spent this month
+#   sudo bppz-assistant limit 20   the most it may spend per month, in US dollars
+#   sudo bppz-assistant off        turn it off (removes the key)
+set -euo pipefail
+cd /opt/bppz
+check() { docker compose exec -T web python manage.py asistent check </dev/null; }
+# .env without the given variable plus, if there is a second argument, the new value. Through a new file: the key never
+# appears on a command line (ps).
+write_env() {
+  umask 077
+  { grep -v "^$1=" .env || true; [ $# -lt 2 ] || printf '%s=%s\n' "$1" "$2"; } > .env.new
+  mv .env.new .env
+}
+restart() {
+  docker compose up -d
+  echo "Saved. Waiting for the system to restart..."
+  for _ in $(seq 1 20); do docker compose exec -T web python manage.py check </dev/null >/dev/null 2>&1 && return 0; sleep 3; done
+}
+
+case "${1:-}" in
+  setup)
+    read -rsp "API key (from the Claude Console, it is not shown while typing; paste with right click): " KEY; echo
+    KEY=$(echo "$KEY" | tr -d '[:space:]')
+    [[ "$KEY" =~ ^sk-ant-[A-Za-z0-9_-]{20,}$ ]] || { echo "That does not look like an API key (sk-ant-...)."; exit 2; }
+    write_env ANTHROPIC_API_KEY "$KEY"
+    restart
+    check ;;
+  check) check ;;
+  limit)
+    [[ "${2:-}" =~ ^[0-9]{1,4}$ ]] || { echo "How many dollars per month? For example: sudo bppz-assistant limit 20"; exit 2; }
+    write_env ASISTENT_MESECNO_USD "$2"
+    restart
+    echo "The assistant may spend at most \$$2 per month." ;;
+  off)
+    write_env ANTHROPIC_API_KEY
+    restart
+    echo "The assistant is off. Nothing is sent any more." ;;
+  *)
+    cat <<'USAGE'
+The assistant:
+  sudo bppz-assistant setup      put in the API key and turn it on (start here)
+  sudo bppz-assistant check      does the key work, what was spent this month
+  sudo bppz-assistant limit 20   the most it may spend per month, in US dollars
+  sudo bppz-assistant off        turn it off
+USAGE
+    exit 2 ;;
+esac

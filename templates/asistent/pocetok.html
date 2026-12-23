@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Асистент · {{ ORG_NAME }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Асистент</h1>
+    <p class="page-sub">Одговара од податоците во системот и прави Excel датотеки. Само чита: не може ништо да внесе, смени или избрише.</p></div>
+</div>
+{% if vklucen %}
+{% include "asistent/_forma.html" %}
+<section class="mb-6 text-sm text-slate-700" aria-label="Примери">
+  <h2 class="mb-2 font-cond text-base font-semibold">На пример</h2>
+  <ul class="answer-ul">
+    <li>Направи Excel со часовите на сите четири смени за минатиот месец.</li>
+    <li>Колку часа работеше секое возило оваа година?</li>
+    <li>Колку пожари имаше во Центар летово и која е најчестата причина?</li>
+    <li>Кој е на смена во сабота навечер?</li>
+  </ul>
+</section>
+{% else %}<p class="note-box mb-6">Асистентот не е вклучен. Администраторот го вклучува на серверот: <code>sudo bppz-assistant setup</code></p>{% endif %}
+{% if razgovori %}
+<section class="sheet" aria-label="Претходни разговори">
+  <h2 class="border-b border-rule px-5 py-3 font-cond text-base font-semibold text-slate-700">Претходни разговори</h2>
+  <ul class="divide-y divide-slate-100 text-sm">
+  {% for q in razgovori %}<li class="flex flex-wrap items-baseline gap-x-4 px-5 py-2.5"><a class="link min-w-0 break-words" href="{% url 'asistent:razgovor' q.pk %}">{{ q.tekst|truncatechars:110 }}</a><span class="ml-auto whitespace-nowrap text-slate-600">{{ q.created_at|date:"d.m.Y H:i" }}</span></li>{% endfor %}
+  </ul>
+</section>{% endif %}
+{% if vidi_cena and vklucen %}<p class="mt-4 text-sm text-slate-600">Потрошено овој месец: ${{ potroseno|floatformat:2 }} од ${{ limit|floatformat:2 }}. Разговорите се чуваат 90 дена.</p>{% endif %}
+{% endblock %}

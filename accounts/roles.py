@@ -53,6 +53,8 @@ SHIFTS_COMMANDER = SHIFTS_LEADER + [
     "smeni.view_site_smeni", "smeni.add_otsustvo", "smeni.change_otsustvo", "smeni.delete_otsustvo",
     "smeni.add_vraboten", "smeni.change_vraboten", "smeni.view_smena", "smeni.view_licni_podatoci",
 ]
+# The assistant (asistent/) shows each person only what their own role shows.
+ASSISTANT = ["asistent.koristi"]
 SHIFTS_ADMIN = SHIFTS_COMMANDER + [
     "smeni.change_smena", "smeni.add_praznik", "smeni.change_praznik", "smeni.delete_praznik",
     "smeni.view_postavki", "smeni.change_postavki",
@@ -68,6 +70,7 @@ def role_definitions():
             + SHIFTS_ADMIN
             + FIRES_ALL
             + VEHICLES_ALL
+            + ASSISTANT
             + [
                 "accounts.view_user",
                 "accounts.add_user",
@@ -76,8 +79,8 @@ def role_definitions():
                 "audit.view_auditentry",
             ]
         ),
-        COMMANDER: view_codebooks + SHEETS_WRITE + SHIFTS_COMMANDER + FIRES_EDIT + VEHICLES_ALL + ["audit.view_auditentry"],
-        SHIFT_LEADER: view_codebooks + SHEETS_WRITE + SHIFTS_LEADER + FIRES_EDIT + VEHICLES_EDIT,
+        COMMANDER: view_codebooks + SHEETS_WRITE + SHIFTS_COMMANDER + FIRES_EDIT + VEHICLES_ALL + ASSISTANT + ["audit.view_auditentry"],
+        SHIFT_LEADER: view_codebooks + SHEETS_WRITE + SHIFTS_LEADER + FIRES_EDIT + VEHICLES_EDIT + ASSISTANT,
         DATA_ENTRY: view_codebooks + SHEETS_WRITE + SHIFTS_VIEW + FIRES_VIEW + VEHICLES_VIEW,
         READ_ONLY: view_codebooks + SHEETS_READ + SHIFTS_VIEW + FIRES_VIEW + VEHICLES_VIEW,
     }

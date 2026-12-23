@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     "smeni",
     "aktivni",
     "vozila",
+    "asistent",
 ]
 
 MIDDLEWARE = [
@@ -212,6 +213,11 @@ ADDRESS_LOOKUP = env_bool("MAP_ADDRESS_LOOKUP")
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_API_BASE = env("TELEGRAM_API_BASE", "https://api.telegram.org")
 TELEGRAM_BACKGROUND = True  # send in a thread after saving; tests send inline
+# Assistant (asistent/, docs/ASISTENT.md): Claude through Anthropic's API. No key: off, nothing is sent.
+ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", "")
+ASISTENT_MESECNO_USD = float(env("ASISTENT_MESECNO_USD", "20") or 20)  # no new questions above this, per month
+ASISTENT_API_BASE = "https://api.anthropic.com"
+ASISTENT_BACKGROUND = True  # answer in a thread; tests answer inline
 if PLAIN_HTTP_LAN and os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     raise ImproperlyConfigured("DJANGO_PLAIN_HTTP_LAN is for a local network only, not for a site on the internet.")
 

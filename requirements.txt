@@ -9,4 +9,5 @@ weasyprint>=62,<71
 openpyxl>=3.1,<4
 tzdata>=2025.2
 pmtiles==3.8.1
+anthropic>=2.25,<3
 xlrd>=2.0,<3

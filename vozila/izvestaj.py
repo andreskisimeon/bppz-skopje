@@ -13,10 +13,15 @@ def this_month():
     return today.replace(day=1), today.replace(day=monthrange(today.year, today.month)[1])
 
 
+def day_limits(od, do):
+    """From the start of the first day to the end of the last one, local time."""
+    return (timezone.make_aware(datetime.combine(od, time.min)),
+            timezone.make_aware(datetime.combine(do + timedelta(days=1), time.min)))
+
+
 def trips(od, do, vozilo=None, namena=None):
     """Trips that LEFT from the first to the last day of the period, both included, oldest first."""
-    start = timezone.make_aware(datetime.combine(od, time.min))
-    end = timezone.make_aware(datetime.combine(do + timedelta(days=1), time.min))
+    start, end = day_limits(od, do)
     qs = Izlez.objects.filter(trgna__gte=start, trgna__lt=end).select_related("vozilo", "smena", "pozar", "pozar__opstina")
     if vozilo:
         qs = qs.filter(vozilo=vozilo)

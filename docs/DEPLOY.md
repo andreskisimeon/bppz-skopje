@@ -136,7 +136,7 @@ What this means:
 - The address from the map pin used an outside service (OpenStreetMap Nominatim), so it is off: the address is
   typed, the municipality is still suggested from the pin. `MAP_ADDRESS_LOOKUP=1` turns it back on (needs internet).
 - Telegram bot: a new fire goes to the Telegram group of the squad on duty, with a map pin (docs/TELEGRAM.md,
-  `sudo bppz-telegram`). Off until a token is set. Cockpit (`sudo bppz-cockpit`, https://<address>:9090) and
+  `sudo bppz-telegram`). Off until a token is set. Assistant: docs/ASISTENT.md, `sudo bppz-assistant`, off until a key is set. Cockpit (`sudo bppz-cockpit`, https://<address>:9090) and
   Tailscale (`sudo bppz-tailscale`, keeps the extra addresses in `BPPZ_EXTRA_HOSTS`) are optional.
 - Backups (below) are just as necessary: to a second disk or a USB drive, not only to the same disk. A small UPS
   protects the database from power cuts.

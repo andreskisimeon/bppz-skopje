@@ -6,6 +6,7 @@
   {% if perms.statistika.view_statistika %}<a class="nav-item" href="{% url 'statistika:index' %}" {% if app == 'statistika' %}aria-current="page"{% endif %} title="Статистика">{% icon "stat" %}<span class="nav-label">Статистика</span></a>{% endif %}
   {% if perms.smeni.view_raspored %}<a class="nav-item" href="{% url 'smeni:pregled' %}" {% if app == 'smeni' %}aria-current="page"{% endif %} title="Смени">{% icon "shifts" %}<span class="nav-label">Смени</span></a>{% endif %}
   {% if perms.vozila.view_izlez %}<a class="nav-item" href="{% url 'vozila:dnevnik' %}" {% if app == 'vozila' %}aria-current="page"{% endif %} title="Возила">{% icon "truck" %}<span class="nav-label">Возила</span></a>{% endif %}
+  {% if ASSISTANT and perms.asistent.koristi %}<a class="nav-item" href="{% url 'asistent:pocetok' %}" {% if app == 'asistent' %}aria-current="page"{% endif %} title="Асистент">{% icon "chat" %}<span class="nav-label">Асистент</span></a>{% endif %}
   <a class="nav-item" href="{% url 'codebooks:index' %}" {% if app == 'codebooks' %}aria-current="page"{% endif %} title="Шифри">{% icon "codes" %}<span class="nav-label">Шифри</span></a>
   {% if user.is_staff %}<a class="nav-item" href="{% url 'admin:index' %}" title="Администрација">{% icon "admin" %}<span class="nav-label">Администрација</span></a>{% endif %}
 </nav>

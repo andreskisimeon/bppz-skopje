@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
 
 PROJECT_APPS = {"accounts", "audit", "codebooks", "core", "dokumenti", "p1", "p2", "statistika", "smeni", "aktivni",
-                "vozila"}
+                "vozila", "asistent"}
 
 
 class Command(BaseCommand):

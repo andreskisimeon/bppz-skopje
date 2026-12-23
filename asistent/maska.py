@@ -10,6 +10,7 @@ from django.db.models import Q
 from smeni.models import Vraboten, visible_shifts
 
 CODE = re.compile(r"\[\s*[VВ]\s*(\d{1,9})\s*\]")  # also with a Cyrillic В
+BARE = re.compile(r"(?<![\w\[])[VВ](\d{1,9})(?!\w)")  # the small model leaves the brackets out
 LONG_NUMBER = re.compile(r"(?<!\d)(?:\d[ /-]?){8,}\d(?!\d)")  # phone, personal number (ЕМБГ), bank account
 MANY = 12
 
@@ -57,6 +58,7 @@ def hide(text, user):
 
 def show(text, user):
     """The answer as this user reads it."""
-    wanted = {int(n) for n in CODE.findall(text)}
+    wanted = {int(n) for n in CODE.findall(text) + BARE.findall(text)}
     names = {v.pk: f"{v.prezime} {v.ime}" for v in visible_staff(user).filter(pk__in=wanted)} if wanted else {}
+    text = BARE.sub(lambda m: names.get(int(m[1]), m[0]), text)  # not a known code: it may be something else, left as it is
     return CODE.sub(lambda m: names.get(int(m[1]), "(вработен)"), text)

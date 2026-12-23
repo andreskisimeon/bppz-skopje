@@ -60,6 +60,10 @@ class Table:
 
     def group(self, label):
         """One row per value (a date: per month) with the number of rows and the totals, the most rows first."""
+        for i, c in enumerate(self.cols):
+            people = [r[i] for r in self.rows]
+            if c.access == STAFF and latin(label) in latin(c.label) and len(set(people)) == len(people):
+                return self  # one row per person already
         name, by = self._sent(label, "grupiraj_po")
         sums = [i for i, c in enumerate(self.cols) if c.total and c.access == SEND and i != by]
         groups = {}
@@ -136,10 +140,27 @@ def latin(text):
     return str(text).casefold().translate(LATIN)
 
 
+DAY_WORDS = {"денес": 0, "вечер": 0, "вечерва": 0, "ноќва": 0, "утре": 1, "задутре": 2, "вчера": -1, "завчера": -2}
+WEEKDAY_STEMS = ("понеделн", "вторн", "сред", "четврт", "пет", "сабот", "недел")
+
+
+def day_from_words(value):
+    """„сабота“ → the date of the coming one (today counts), „минатата сабота“ → the last one. Anything else as it was."""
+    text, today = str(value).casefold().strip(), timezone.localdate()
+    for word in text.split():
+        if word in DAY_WORDS:
+            return (today + timedelta(days=DAY_WORDS[word])).isoformat()
+    found = [n for n, stem in enumerate(WEEKDAY_STEMS) if any(w.startswith(stem) for w in text.split())]
+    if len(found) != 1:
+        return value
+    ahead = (found[0] - today.weekday()) % 7
+    return (today + timedelta(days=ahead - 7 if "минат" in text else ahead)).isoformat()
+
+
 def clean(given):
     """
     The assistant's parameters without its slips that leave no doubt: Cyrillic letters inside our Latin names
-    („mesец“), and an employee as the code instead of the number ([V12]).
+    („mesец“), and an employee as the code instead of the number ([V12]). Days in words become dates here: it counts badly.
     """
     out = {latin(k): v for k, v in given.items()}
     for name in ("izvor", "izvestaj"):
@@ -147,6 +168,9 @@ def clean(given):
             out[name] = latin(out[name]).strip()
     if isinstance(out.get("vraboten"), str) and (code := re.fullmatch(r"\s*\[?[VvВв](\d{1,9})\]?\s*", out["vraboten"])):
         out["vraboten"] = int(code[1])
+    for name in ("datum", "od", "do"):
+        if out.get(name):
+            out[name] = day_from_words(out[name])
     if isinstance(out.get("tabeli"), list):
         out["tabeli"] = [clean(t) if isinstance(t, dict) else t for t in out["tabeli"]]
     return out
@@ -441,6 +465,11 @@ def for_sending(t, max_chars=60_000):
                     for i in shown if t.cols[i].total}  # worked out here, over all rows, not by the assistant
         for name, k in (("najgolemo", -1), ("najmalo", 0)):
             data[name] = {label: {"vrednost": v[k], "redovi_so_taa_vrednost": v.count(v[k])} for label, v in extremes.items() if v}
+        if people := [i for i in shown if t.cols[i].access == STAFF]:  # three of them, so it need not go through the rows
+            for i in shown:
+                if best := data["najgolemo"].get(t.cols[i].label):
+                    best["na_primer"] = [f"[V{r[people[0]].pk}]" for r in rows
+                                         if r[people[0]] is not None and r[i] is not None and plain(r[i]) == best["vrednost"]][:3]
     if totals := t.totals():
         data["vkupno"] = {t.cols[i].label: plain(totals[i]) for i in shown if t.cols[i].total}
     if here := [c.label for c in t.cols if c.access == HERE]:

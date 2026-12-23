@@ -86,7 +86,7 @@ class Claude:
             {"type": "tool_result", "tool_use_id": call.id, "content": content, **({} if ok else {"is_error": True})}
             for call, ok, content in results]})
 
-    def send_back(self, answer, note):
+    def send_back(self, answer, note, must_look=True):
         """The answer is not accepted; say why and let it try again."""
         self.messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": note}]
 
@@ -175,9 +175,11 @@ class Groq:
         self.messages += [{"role": "tool", "tool_call_id": call.id, "content": content if ok else f"ERROR: {content}"}
                           for call, ok, content in results]
 
-    def send_back(self, answer, note):
+    def send_back(self, answer, note, must_look=True):
         self.messages += [{"role": "assistant", "content": answer}, {"role": "user", "content": note}]
-        self.must_look = True
+        self.must_look = must_look
+        while not must_look and self.shrink():  # it was too long: the totals are enough
+            pass
 
     def patiently(self, body):
         """Wait when the minute's limit is used up; once more when the service stumbles."""
@@ -203,14 +205,15 @@ class Groq:
                 raise
 
     def shrink(self):
-        """Drop the rows of the oldest table that still has them; its totals stay."""
+        """Drop the rows of the oldest table that still has them; its totals stay. Without any left: its earlier thinking."""
         for m in self.messages:
             if m["role"] == "tool" and '"redovi": [' in m["content"]:
                 data = json.loads(m["content"])
                 del data["redovi"]
                 m["content"] = json.dumps({**data, "napomena": "Редовите се тргнати за да има место."}, ensure_ascii=False)
                 return True
-        return False
+        thoughts = [m.pop("reasoning") for m in self.messages if m.get("reasoning")]  # its own, only to save it work
+        return bool(thoughts)
 
     def request(self, path, body=None):
         request = urllib.request.Request(
@@ -260,6 +263,7 @@ class GroqBackup(Groq):
     """
 
     model = "openai/gpt-oss-20b"
+    max_sent = 3_000  # it gets lost in long tables
 
 
 def _loose(schema):

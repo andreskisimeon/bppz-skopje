@@ -62,12 +62,16 @@ Used by: administrators, the Commandant, shift commanders (`accounts/roles.py`, 
 - Numbers come from the same calculations as the pages. The assistant can still misread a question: under each answer
   "Погледнати податоци" lists the tables and periods it used. Check important numbers on the page itself.
 - What is not recorded (fuel, for example) it cannot answer.
-- Measured on 23.12.2026 with the real Groq (free plan, openai/gpt-oss-120b) on invented data, 21 prepared questions with known
-  answers: 19 were answered, 18 of them right when last asked. Wrong: the number of sick leaves (3 instead of 1); corrected
+- Measured on 23.12.2026 with the real Groq (free plan) on invented data, 21 prepared questions with known
+  answers, openai/gpt-oss-120b: 19 were answered, 18 of them right when last asked. Wrong: the number of sick leaves (3 instead of 1); corrected
   afterwards, **not asked again**. Not asked, because the day's limit was used up: kilometres of a vehicle, active fires. Several
   right answers came only after corrections in our code (weekday, "the most", the guide, fires per month). Its Macedonian is
   understandable, with small mistakes. qwen/qwen3.8-27b was tried as the backup and not taken: it gave kilometres and sick leaves
-  without looking at any data, and repeated the same wrong call. openai/gpt-oss-20b is not tested yet.
+  without looking at any data, and repeated the same wrong call.
+- The backup, openai/gpt-oss-20b, was asked all 21 questions the same day: 18 right the first time. "Add October to the Excel",
+  "who is on duty on Saturday" and "who has the most night hours" (a wrong count) came right only after corrections in our code, and
+  they were asked again with the same words, so new questions can still go wrong. Its Macedonian is weaker and its how-to answers
+  less exact. After these corrections openai/gpt-oss-120b was **not asked again** (its day was used up); the automatic tests pass.
 - An answer with numbers for which no data was looked at is sent back once and, if it happens again, not shown.
 - Limits seen that day: 8,000 tokens per minute, 100 requests and 200,000 tokens per day. That is about 30 questions a day for the
   whole brigade. Half of the answers came within 24 s, the slowest in 107 s; nearly all of it is waiting for the minute's limit.

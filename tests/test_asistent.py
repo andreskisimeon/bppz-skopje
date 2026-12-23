@@ -183,7 +183,7 @@ class AnswerTests(AssistantBase):
             ([(529, err("overloaded_error"))] * 2, "преоптоварена"),
             ([(400, err("invalid_request_error"))], "не можеше да одговори"),
             ([{"content": [], "stop_reason": "refusal"}], "не може да одговори на ова"),
-            ([{"content": [{"type": "text", "text": "пола"}], "stop_reason": "max_tokens"}], "предолг"),
+            ([{"content": [{"type": "text", "text": "пола"}], "stop_reason": "max_tokens"}] * 2, "предолг"),
             ([{"content": [], "stop_reason": "end_turn"}], "не даде одговор"),
         ):
             with self.subTest(says), self.assertLogs("asistent", "ERROR") if isinstance(answers[0], tuple) else self.subTest():
@@ -243,6 +243,9 @@ class PrivacyTests(AssistantBase):
     def test_a_shift_commander_gets_their_own_shift_only(self):
         self.assertIn("[вработен што корисникот не го гледа]", maska.hide("Часови на Петар Петров", self.leader))
         self.assertEqual(maska.show(f"[V{self.petar.pk}]", self.leader), "(вработен)")
+        ana, petar = f"V{self.ana.pk}", f"V{self.petar.pk}"
+        self.assertEqual(maska.show(f"**{ana}**, {petar}, V99999999, XV{self.ana.pk}, {ana}а", self.leader),
+                         f"**Јованоска Ана**, {petar}, V99999999, XV{self.ana.pk}, {ana}а")
         self.ask(self.leader, "Часови", use("pregledaj", 1, izvor="casovi_vraboteni", godina=2026, mesec=3),
                  use("pregledaj", 2, izvor="casovi_vraboteni", godina=2026, mesec=3, smena=2),
                  use("pregledaj", 3, izvor="dezurstvo", datum="2026-03-03"), text("Ете."))
@@ -538,6 +541,9 @@ class GroqTests(AssistantBase):
         self.assertContains(self.ask(self.boss, "Може?", look, look, big, groq("Може.")), "Може.")
         first, second = [json.loads(m["content"]) for m in FakeClaude.calls[-1][2]["messages"] if m["role"] == "tool"]
         self.assertEqual(("redovi" in first, "broj_redovi" in first, "redovi" in second, self.naps), (False, True, True, []))
+        think = groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}), reasoning="долга мисла")
+        self.assertContains(self.ask(self.boss, "Може?", think, big, big, groq("Може.")), "Може.")
+        self.assertNotIn("reasoning", FakeClaude.calls[-1][2]["messages"][2])
         with self.assertLogs("asistent", "ERROR"):
             self.assertContains(self.ask(self.boss, "Може?", big), "премногу податоци")
 
@@ -555,7 +561,12 @@ class GroqTests(AssistantBase):
         ):
             with self.subTest(says), self.assertLogs("asistent", "ERROR"):
                 self.assertContains(self.ask(self.boss, "Прашање", *answers), says)
-        self.assertContains(self.ask(self.boss, "Прашање", groq("пола", finish="length")), "предолг")
+        self.assertContains(self.ask(self.boss, "Прашање", *[groq("пола", finish="length")] * 2), "предолг")
+        self.assertContains(self.ask(self.boss, "Прашање", groq("пола", finish="length"), groq("Кратко.")), "Кратко.")
+        self.assertIn("at most 60 words", FakeClaude.calls[-1][2]["messages"][-1]["content"])
+        look = groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}))
+        self.ask(self.boss, "Прашање", look, look, groq("пола", finish="length"), groq("Кратко."))
+        self.assertNotIn('"redovi": [', json.dumps(FakeClaude.calls[-1][2]["messages"]).replace('\\"', '"'))
         self.assertContains(self.ask(self.boss, "Прашање", groq(" ")), "не даде одговор")
         with override_settings(ASISTENT_API_BASE="http://127.0.0.1:9"), self.assertLogs("asistent", "ERROR"):
             self.assertContains(self.ask(self.boss, "Прашање"), "Нема врска со асистентот")
@@ -689,7 +700,9 @@ class TableTests(AssistantBase):
         self.assertNotIn("Боледување", [c.label for c in shifts.cols])
         t = podatoci.table(self.boss, "otsustva", {"od": "2026-03-01", "do": "2026-03-31"}).group("Вид")
         self.assertEqual([r[0] for r in t.rows], ["Годишен одмор (ГО)"])  # sick leave is not among them
-        for hidden in ("Боледување", "Работно место", "Вработен"):
+        hours = podatoci.table(self.boss, "casovi_vraboteni", {"godina": 2026, "mesec": 3})
+        self.assertIs(hours.group("vraboten"), hours)  # one row per person already
+        for hidden in ("Боледување", "Работно место"):
             with self.assertRaises(podatoci.DataError):
                 podatoci.table(self.boss, "casovi_vraboteni", {"godina": 2026, "mesec": 3}).group(hidden)
 
@@ -700,9 +713,21 @@ class TableTests(AssistantBase):
         with mock.patch.object(razgovor.timezone, "localtime", return_value=now):
             about = razgovor.about_user(self.boss)
         self.assertIn("Саб 2026-12-26", about)
+        self.assertIn("Coming days: Чет 2026-12-24", about)
+        self.assertIn("the latest first: Вто 2026-12-22", about)
         self.assertIn("Сре 2026-12-16", about)
         duty = podatoci.for_sending(podatoci.table(self.boss, "dezurstvo", {"datum": "2026-12-26"}))
         self.assertTrue(duty["napomeni"][0].startswith("Саб 26.12.2026: дневна Смена"))
+
+    def test_days_in_words(self):
+        from unittest import mock
+
+        with mock.patch.object(podatoci.timezone, "localdate", return_value=date(2026, 12, 23)):  # a Wednesday
+            for words, day in (("сабота", "2026-12-26"), ("Сабота навечер", "2026-12-26"), ("саботата", "2026-12-26"), ("среда", "2026-12-23"),
+                               ("четврток", "2026-12-24"), ("петок", "2026-12-25"), ("минатата сабота", "2026-12-19"), ("минатата среда", "2026-12-16"),
+                               ("недела", "2026-12-27"), ("вторник", "2026-12-29"), ("минатиот вторник", "2026-12-22"), ("утре", "2026-12-24"),
+                               ("вчера", "2026-12-22"), ("2026-03-10", "2026-03-10"), ("сабота или недела", "сабота или недела")):
+                self.assertEqual(podatoci.clean({"datum": words})["datum"], day, words)
 
     def test_guide_by_section(self):
         self.ask(self.boss, "Како се внесува отсуство?", use("upatstvo", **{"del": "4"}), text("Вака."))

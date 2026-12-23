@@ -52,7 +52,8 @@ _WHERE = {
     "izvestaj": {"type": "string", "enum": list(podatoci.STATISTICS), "description": "Only for statistika."},
     "od": {"type": "string", "description": "First day, YYYY-MM-DD."},
     "do": {"type": "string", "description": "Last day (included), YYYY-MM-DD."},
-    "datum": {"type": "string", "description": "One day, YYYY-MM-DD. Only for dezurstvo."},
+    "datum": {"type": "string", "description": "One day. Only for dezurstvo. If the user says a day in words, pass the words in Macedonian: "
+                                               "денес, утре, вчера, сабота, минатата сабота. Otherwise YYYY-MM-DD."},
     "godina": {"type": "integer"},
     "mesec": {"type": "integer", "description": "1-12"},
     "smena": {"type": "integer", "description": "Shift 1-4. Leave out for all shifts the user may see."},
@@ -158,6 +159,10 @@ def system_text():
     return RULES + "\n".join(f"- {key}: {s.about} Parameters: {', '.join(s.params)}." for key, s in podatoci.SOURCES.items())
 
 
+def _days(now, numbers):
+    return ", ".join(f"{raspored.WEEKDAYS[d.weekday()]} {d:%Y-%m-%d}" for d in (now.date() + timedelta(days=n) for n in numbers))
+
+
 def about_user(user):
     """Changes from question to question: after the part that is cached. No name, only the role."""
     now = timezone.localtime()
@@ -165,8 +170,8 @@ def about_user(user):
     can = [key for key, s in podatoci.SOURCES.items() if user.has_perm(s.perm)]
     lines = [
         f"Now: {now:%Y-%m-%d %H:%M}, {raspored.WEEKDAYS[now.weekday()]}.",
-        "Calendar (take the day of the week from here, never work it out): " + ", ".join(
-            f"{raspored.WEEKDAYS[d.weekday()]} {d:%Y-%m-%d}" for d in (now.date() + timedelta(days=n) for n in range(-7, 15))) + ".",
+        "Calendar (take the day of the week from here, never work it out).",
+        f"Coming days: {_days(now, range(1, 15))}. Past days, the latest first: {_days(now, range(-1, -8, -1))}.",
         f"The user's role: {', '.join(g.name for g in user.groups.all()) or 'без улога'}.",
         f"Tables the user may see: {', '.join(can) or 'none'}.",
         f"Shifts whose staff the user may see: {', '.join(map(str, shifts)) or 'none'}.",
@@ -269,7 +274,7 @@ def _files(q):
 def made_up(answer, sent):
     """Numbers in an answer for which no data was looked at, other than those already in the conversation and the year."""
     def numbers(t):
-        t = re.sub(r"^\s*\d+[.)]\s", "", re.sub(r"[ПP]\W?[12]\b|\[V\d+\]", "", t), flags=re.M)  # not numbers: sheet names, codes, lists
+        t = re.sub(r"^\s*\d+[.)]\s", "", re.sub(r"[ПP]\W?[12]\b|\[?\bV\d+\]?", "", t), flags=re.M)  # not numbers: sheet names, codes, lists
         return set(re.findall(r"\d+", t))
 
     year = timezone.localdate().year
@@ -311,6 +316,11 @@ def _converse(q, service, deadline):
         if step.cost:
             q.cena_usd += step.cost
             Prasanje.objects.filter(pk=q.pk).update(cena_usd=q.cena_usd)  # counted even if a later step fails
+        if step.problem == usluga.TOO_LONG and not sent_back and not last:
+            sent_back = True
+            service.send_back("...", "[System note: your answer was too long and is not shown. Answer again in at most 60 words. If many "
+                                     "people or rows share a value, say how many and name three.]", must_look=False)
+            continue
         if step.problem:
             raise AssistantError(step.problem)
         if step.calls:

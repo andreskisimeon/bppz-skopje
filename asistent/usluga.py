@@ -140,7 +140,7 @@ class Groq:
     def begin(self, rules, about, tools, history, deadline):
         self.messages = [{"role": "system", "content": f"{rules}\n\n{about}"}, *history]
         self.tools = [{"type": "function", "function": {"name": t["name"], "description": t["description"],
-                                                        "parameters": t["schema"]}} for t in tools]
+                                                        "parameters": _loose(t["schema"])}} for t in tools]
         self.deadline = deadline
 
     def ask(self, last):
@@ -184,6 +184,8 @@ class Groq:
                 if again and left > 0 and (err.code == "tool_use_failed" or err.status >= 500):
                     again -= 1
                     time.sleep(1)
+                    if err.code == "tool_use_failed":  # the same mistake again otherwise
+                        self.messages.append({"role": "user", "content": f"[System note: your tool call was refused: {err.message[:500]}]"})
                     continue
                 raise
 
@@ -236,6 +238,23 @@ class Groq:
         if err.status == 429 and re.search(r"per day|\b[RT]PD\b", err.message):
             return "Бесплатниот дневен лимит на асистентот е потрошен. Обидете се подоцна или утре. Сè друго во системот работи."
         return {429: BUSY, -1: SLOW, 0: NO_LINK}.get(err.status, DOWN if err.status >= 500 else FAILED)
+
+
+def _loose(schema):
+    """
+    Groq refuses a call that does not fit the schema, and the assistant never learns why. So the rules go into the
+    descriptions, and our own checks (podatoci.py), which explain what is wrong, decide.
+    """
+    out = {k: v for k, v in schema.items() if k not in ("enum", "additionalProperties", "required")}
+    if "enum" in schema:
+        out["description"] = " ".join(filter(None, [schema.get("description"), "One of: " + ", ".join(map(str, schema["enum"])) + "."]))
+    if schema.get("type") == "integer":
+        out["type"] = ["integer", "string"]
+    if "properties" in schema:
+        out["properties"] = {k: _loose(v) for k, v in schema["properties"].items()}
+    if "items" in schema:
+        out["items"] = _loose(schema["items"])
+    return out
 
 
 def _seconds(value):

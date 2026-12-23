@@ -178,4 +178,5 @@ never pasted in chat; do not change the demo login until the Commandant decides.
 - `asistent/` (docs/ASISTENT.md): questions in Macedonian, answers from the system's own calculations, Excel files on
   request. Off until `sudo bppz-assistant setup`. Tests use a fake server.
 - User's decision: Groq's free plan (very low budget); Claude stays possible with its own key (`asistent/usluga.py`). Test on
-  invented data against the real Groq: waiting for the model to be allowed in the user's Groq account.
+  invented data against the real Groq: results and limits in docs/ASISTENT.md. Still to ask again: sick leave this month,
+  kilometres of a vehicle, active fires.

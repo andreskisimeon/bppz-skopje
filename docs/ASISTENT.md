@@ -55,6 +55,13 @@ Used by: administrators, the Commandant, shift commanders (`accounts/roles.py`, 
 - Numbers come from the same calculations as the pages. The assistant can still misread a question: under each answer
   "Погледнати податоци" lists the tables and periods it used. Check important numbers on the page itself.
 - What is not recorded (fuel, for example) it cannot answer.
+- Measured on 23.12.2026 with the real Groq (free plan, openai/gpt-oss-120b) on invented data, 21 prepared questions with known
+  answers: 19 were answered, 18 of them right when last asked. Wrong: the number of sick leaves (3 instead of 1); corrected
+  afterwards, **not asked again**. Not asked, because the day's limit was used up: kilometres of a vehicle, active fires. Several
+  right answers came only after corrections in our code (weekday, "the most", the guide, fires per month). Its Macedonian is
+  understandable, with small mistakes. qwen/qwen3.8-27b was tried too and failed all three questions it finished.
+- Limits seen that day: 8,000 tokens per minute, 100 requests and 200,000 tokens per day. That is about 30 questions a day for the
+  whole brigade. Half of the answers came within 24 s, the slowest in 107 s; nearly all of it is waiting for the minute's limit.
 - Groq's free limits are per minute and per day for the whole brigade. When a minute is used up the assistant waits by itself; when
   the day is used up it says so. A long table is sent only in part (totals are always of all rows; the Excel file is always complete).
   Groq can change or end the free plan at any time: then only the assistant stops.

@@ -398,9 +398,6 @@ def for_sending(t, max_chars=60_000):
 
     rows = [r for r in t.rows if not (t.hold and t.hold(r))]
     notes, held = list(t.notes), len(t.rows) - len(rows)
-    if held:
-        notes.append(f"Боледувања во овој период: {held}. Кој е на боледување не ти се испраќа; кажи го бројот и дека "
-                     "корисникот ги гледа имињата во Смени → Отсуства, или во Excel ако побара.")
     sent = []
     for r in rows[:MAX_SENT_ROWS]:
         sent.append(out(r))
@@ -408,6 +405,10 @@ def for_sending(t, max_chars=60_000):
         if max_chars < 0:
             break
     data = {"koloni": [t.cols[i].label for i in shown], "redovi": sent, "broj_redovi": len(rows)}
+    if t.hold:  # a number of its own: broj_redovi was once taken for it
+        data = {"broj_na_boleduvanja": held, "kolku_se_drugite_otsustva": len(rows), **data}
+        notes.append(f"Боледувања: {held}. Тие не се во redovi, broj_redovi и vkupno, и не ти се испраќа чии се. Корисникот ги "
+                     "гледа имињата во Смени → Отсуства, или во Excel ако побара.")
     if len(rows) > len(sent):
         notes.append(f"Прикажани се само првите {len(sent)} од {len(rows)} редови. За сите редови се: broj_redovi, vkupno, najgolemo и "
                      "najmalo. За да ги видиш редовите со најголеми или најмали вредности: podredi_po. Не набројувај како да се сите.")

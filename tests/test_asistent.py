@@ -223,7 +223,9 @@ class PrivacyTests(AssistantBase):
         self.assertIn("Отсуства вкупно", hours["koloni"])
         self.assertNotIn("Годишен одмор", hours["koloni"])  # otherwise the rest is the sick leave
         self.assertEqual([r[0] for r in absences["redovi"]], [f"[V{self.petar.pk}]"])
-        self.assertIn("Боледувања во овој период: 1", absences["napomeni"][0])
+        self.assertEqual((absences["broj_na_boleduvanja"], absences["broj_redovi"]), (1, 1))
+        self.assertIn("Боледувања: 1.", absences["napomeni"][0])
+        self.assertNotIn("broj_na_boleduvanja", hours)
 
     def test_addresses_and_drivers_stay_here(self):
         fire(adresa="Тајна улица 5", opis="Таен опис", rakovodi="Таен Раководител", prijaven=datetime(2026, 3, 4, 8, tzinfo=SK))
@@ -516,6 +518,16 @@ class GroqTests(AssistantBase):
         self.assertContains(self.ask(self.boss, "Може?", groq_error(429, "tokens per minute (TPM)", **{"retry-after": "12"}),
                                      groq_error(400, code="tool_use_failed"), groq_error(503), groq("Може.")), "Може.")
         self.assertEqual(self.naps, [12.5, 1, 1])
+        self.assertIn("your tool call was refused: x", FakeClaude.calls[-1][2]["messages"][-1]["content"])
+
+    def test_groq_does_not_check_the_parameters_we_do(self):
+        self.ask(self.boss, "Кој?", groq("", ("pregledaj", {}), ("pregledaj", {"izvor": "statistika", "izvestaj": "x"}),
+                                         ("napravi_excel", {"naslov": "а"}), ("napravi_excel", {"naslov": "а", "tabeli": [{"ime": "а"}]})), groq("Ете."))
+        self.assertEqual([m["content"][:6] for m in FakeClaude.calls[1][2]["messages"][-4:]], ["ERROR:"] * 4)
+        sent = json.dumps(FakeClaude.calls[0][2]["tools"], ensure_ascii=False)
+        for word in ('"enum"', '"required"', "additionalProperties"):
+            self.assertNotIn(word, sent)
+        self.assertIn("One of: listovi_p1, ", sent)
 
     def test_too_much_for_a_whole_minute_is_trimmed_not_waited_for(self):
         big = groq_error(429, "tokens per minute (TPM): Limit 8000, Used 0, Requested 9100. Please", **{"retry-after": "5"})

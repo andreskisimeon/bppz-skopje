@@ -425,6 +425,9 @@ class PageTests(AssistantBase):
             (self.assertContains if there else self.assertNotContains)(home, "data-pop-open")
         login_fully(self.client, self.boss)
         self.assertNotContains(self.client.get(reverse("asistent:pocetok")), "data-pop-open")  # the page itself is enough
+        type(self.boss).objects.filter(pk=self.boss.pk).update(must_change_password=True)
+        self.assertNotContains(self.client.get(reverse("core:home"), follow=True), "data-pop-open")  # nothing works before that
+        type(self.boss).objects.filter(pk=self.boss.pk).update(must_change_password=False)
         with override_settings(ANTHROPIC_API_KEY=""):
             self.assertNotContains(self.client.get(reverse("core:home")), "data-pop-open")
 

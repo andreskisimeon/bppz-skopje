@@ -11,7 +11,7 @@ from audit.log import log
 from audit.models import AuditEntry
 from core.excel import workbook_response
 
-from . import maska, podatoci, razgovor
+from . import maska, podatoci, razgovor, usluga
 from .models import Prasanje
 
 LOST = "Одговорот не стигна (серверот е рестартиран во меѓувреме). Поставете го прашањето повторно."
@@ -32,7 +32,7 @@ def _page(request, template, **ctx):
     spent, limit = razgovor.spent_this_month(), razgovor.limit()
     response = render(request, "asistent/_prozorec_sodrzina.html" if pop else template, {
         "prozorec": pop,
-        "vklucen": razgovor.enabled(), "potroseno": spent, "limit": limit, "max_znaci": razgovor.MAX_QUESTION,
+        "vklucen": razgovor.enabled(), "usluga": usluga.kind(), "potroseno": spent, "limit": limit, "max_znaci": razgovor.MAX_QUESTION,
         "vidi_cena": request.user.has_perm("audit.view_auditentry"), **ctx})
     if pop:
         response["X-Prozorec"] = "1"

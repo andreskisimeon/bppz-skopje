@@ -16,7 +16,7 @@ from django.utils import timezone
 from openpyxl import load_workbook
 
 from accounts import roles
-from asistent import maska, podatoci, razgovor
+from asistent import maska, podatoci, razgovor, usluga
 from asistent.models import Prasanje
 from asistent.templatetags.asistent_tags import odgovor
 from audit.models import AuditEntry
@@ -47,16 +47,18 @@ def use(name, n=1, **given):
 class FakeClaude(BaseHTTPRequestHandler):
     calls, answers = [], []
 
-    def reply(self, status, data):
+    def reply(self, status, data, headers=None):
         out = json.dumps(data).encode()
         self.send_response(status)
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(out)))
         self.end_headers()
         self.wfile.write(out)
 
     def do_GET(self):
-        status, data = FakeClaude.answers.pop(0) if FakeClaude.answers else (200, {"id": razgovor.MODEL, "type": "model"})
+        status, data = FakeClaude.answers.pop(0) if FakeClaude.answers else (200, {"id": usluga.Claude.model, "type": "model"})
         self.reply(status, data)
 
     def do_POST(self):
@@ -65,7 +67,7 @@ class FakeClaude(BaseHTTPRequestHandler):
         a = FakeClaude.answers.pop(0) if FakeClaude.answers else text("Во ред.")
         if isinstance(a, tuple):
             return self.reply(*a)
-        self.reply(200, {"id": "msg_1", "type": "message", "role": "assistant", "model": razgovor.MODEL, "stop_sequence": None,
+        self.reply(200, {"id": "msg_1", "type": "message", "role": "assistant", "model": usluga.Claude.model, "stop_sequence": None,
                          "usage": USAGE, **a})
 
     def log_message(self, *args):
@@ -78,7 +80,7 @@ class AssistantBase(FireBase):
         super().setUpClass()
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), FakeClaude)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
-        cls.settings_ = override_settings(ANTHROPIC_API_KEY="sk-ant-test", ASISTENT_BACKGROUND=False, ASISTENT_MESECNO_USD=20.0,
+        cls.settings_ = override_settings(GROQ_API_KEY="", ANTHROPIC_API_KEY="sk-ant-test", ASISTENT_BACKGROUND=False, ASISTENT_MESECNO_USD=20.0,
                                           ASISTENT_API_BASE=f"http://127.0.0.1:{cls.server.server_port}")
         cls.settings_.enable()
 
@@ -454,8 +456,131 @@ class PageTests(AssistantBase):
         call_command("asistent", "check", stdout=out)
         self.assertIn("The key works", out.getvalue())
         FakeClaude.answers = [(401, {"type": "error", "error": {"type": "authentication_error", "message": "x"}})]
-        with self.assertRaisesMessage(CommandError, "not accepted"):
+        with self.assertRaisesMessage(CommandError, "does not accept"):
             call_command("asistent", "check")
+
+
+def groq(content="", *calls, finish=None, **extra):
+    """One answer in Groq's format. calls: (name, arguments as a dict or as raw text)."""
+    message = {"role": "assistant", "content": content, **extra}
+    if calls:
+        message["tool_calls"] = [{"id": f"call_{n}", "type": "function", "function": {
+            "name": name, "arguments": given if isinstance(given, str) else json.dumps(given)}} for n, (name, given) in enumerate(calls, 1)]
+    return 200, {"choices": [{"message": message, "finish_reason": finish or ("tool_calls" if calls else "stop")}], "usage": {}}
+
+
+def groq_error(status, message="x", code="", **headers):
+    return status, {"error": {"message": message, "code": code}}, headers
+
+
+class GroqTests(AssistantBase):
+    """The free service: other format, small limits. What may be sent is the same code as for Claude."""
+
+    def setUp(self):
+        super().setUp()
+        on = override_settings(GROQ_API_KEY="gsk_test")
+        on.enable()
+        self.addCleanup(on.disable)
+        self.naps = []
+        from unittest import mock
+
+        nap = mock.patch.object(usluga.time, "sleep", self.naps.append)
+        nap.start()
+        self.addCleanup(nap.stop)
+
+    def test_question_table_answer(self):
+        page = self.ask(self.boss, "Часови на Ана Јованоска?", groq("", ("pregledaj", {"izvor": "casovi_vraboteni", "godina": 2026, "mesec": 3}),
+                                                                     reasoning="мисла"), groq(f"[V{self.ana.pk}]: **100** часа"))
+        self.assertContains(page, "Јованоска Ана: <strong>100</strong> часа")
+        self.assertContains(page, "Groq (САД)")
+        self.assertNotContains(page, "Claude")
+        path, headers, first = FakeClaude.calls[0]
+        second = FakeClaude.calls[1][2]
+        self.assertEqual((path, headers["Authorization"], first["model"]), ("/openai/v1/chat/completions", "Bearer gsk_test", "openai/gpt-oss-120b"))
+        self.assertEqual([m["role"] for m in second["messages"]], ["system", "user", "assistant", "tool"])
+        self.assertEqual((second["messages"][2]["reasoning"], second["messages"][3]["tool_call_id"]), ("мисла", "call_1"))
+        self.assertEqual(json.loads(second["messages"][3]["content"])["broj_redovi"], 2)
+        for secret in ("Јованоска", "Петров", "777123", "Боледување\""):
+            self.assertNotIn(secret, json.dumps([c[2] for c in FakeClaude.calls], ensure_ascii=False))
+        self.assertEqual(Prasanje.objects.get().cena_usd, 0)
+
+    def test_wrong_calls_go_back_and_the_last_step_answers(self):
+        self.ask(self.boss, "Кој?", groq("", ("pregledaj", "не е JSON"), ("pregledaj", "[1]"), ("izbrisi", {}), ("upatstvo", {"del": "99"})), groq("Ете."))
+        self.assertEqual([m["content"][:6] for m in FakeClaude.calls[1][2]["messages"][-4:]], ["ERROR:"] * 4)
+        FakeClaude.calls.clear()
+        self.ask(self.boss, "Многу", *[groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}))] * (razgovor.MAX_STEPS - 1), groq("Крај."))
+        self.assertEqual([c[2]["tool_choice"] for c in FakeClaude.calls][-2:], ["auto", "none"])
+        self.assertEqual(Prasanje.objects.latest("pk").odgovor, "Крај.")
+
+    def test_a_full_minute_is_waited_out(self):
+        self.assertContains(self.ask(self.boss, "Може?", groq_error(429, "tokens per minute (TPM)", **{"retry-after": "12"}),
+                                     groq_error(400, code="tool_use_failed"), groq_error(503), groq("Може.")), "Може.")
+        self.assertEqual(self.naps, [12.5, 1, 1])
+
+    def test_every_failure_says_what_to_do(self):
+        for answers, says in (
+            ([groq_error(401)], "Клучот за асистентот не важи"),
+            ([groq_error(403, code="model_permission_blocked_org")], "Моделот не е дозволен"),
+            ([groq_error(429, "Rate limit reached on tokens per day (TPD): Limit 200000", **{"retry-after": "1500"})], "дневен лимит"),
+            ([groq_error(429, "tokens per minute", **{"retry-after": "400"})], "Премногу прашања"),
+            ([groq_error(413, "Request too large")], "премногу податоци"),
+            ([groq_error(503)] * 3, "преоптоварена"),
+            ([groq_error(400, code="tool_use_failed")] * 3, "не можеше да одговори"),
+            ([(200, {"чудно": 1})], "не можеше да одговори"),
+        ):
+            with self.subTest(says), self.assertLogs("asistent", "ERROR"):
+                self.assertContains(self.ask(self.boss, "Прашање", *answers), says)
+        self.assertContains(self.ask(self.boss, "Прашање", groq("пола", finish="length")), "предолг")
+        self.assertContains(self.ask(self.boss, "Прашање", groq(" ")), "не даде одговор")
+        with override_settings(ASISTENT_API_BASE="http://127.0.0.1:9"), self.assertLogs("asistent", "ERROR"):
+            self.assertContains(self.ask(self.boss, "Прашање"), "Нема врска со асистентот")
+
+    def test_free_so_the_dollar_limit_does_not_apply(self):
+        Prasanje.objects.create(user=self.admin, tekst="а", status="gotovo", cena_usd=50)
+        self.assertContains(self.ask(self.boss, "Може?", groq("Може.")), "Може.")
+        self.assertNotContains(self.client.get(reverse("asistent:pocetok")), "Потрошено")
+
+    def test_check_command(self):
+        out = StringIO()
+        FakeClaude.answers = [groq("1")]
+        call_command("asistent", "check", stdout=out)
+        self.assertIn("Groq answers", out.getvalue())
+        self.assertNotIn("$", out.getvalue())
+        for answer, says in ((groq_error(401), "does not accept"), (groq_error(403, code="model_permission_blocked_org"), "switched off")):
+            FakeClaude.answers = [answer]
+            with self.assertRaisesMessage(CommandError, says):
+                call_command("asistent", "check")
+
+
+class TableTests(AssistantBase):
+    def test_a_long_table_is_cut_by_size_and_can_be_sorted(self):
+        cols = [podatoci.Col("Име"), podatoci.Col("Часови", total=True), podatoci.Col("Тајно", podatoci.HERE)]
+        t = podatoci.Table(cols, [[f"ред {i}", i, -i] for i in range(100)] + [["празно", None, 0]])
+        t.sort("часови")
+        sent = podatoci.for_sending(t, 400)
+        self.assertEqual(sent["redovi"][0], ["ред 99", 99])
+        self.assertLess(len(json.dumps(sent["redovi"], ensure_ascii=False)), 500)
+        self.assertEqual((sent["broj_redovi"], sent["vkupno"]), (101, {"Часови": 4950}))
+        t.sort("Часови", smallest_first=True)
+        self.assertEqual((t.rows[0][1], t.rows[-1][1]), (0, None))
+        with self.assertRaises(podatoci.DataError):
+            t.sort("Тајно")  # the order would give it away
+
+    def test_every_sent_column_can_be_sorted(self):
+        Pozar.objects.create(godina=2026, reden_broj=1, pozar_nastanal=datetime(2026, 3, 2, tzinfo=SK))
+        Pozar.objects.create(godina=2026, reden_broj=2)
+        given = {"od": "2026-03-01", "do": "2026-03-31", "datum": "2026-03-10", "godina": 2026, "mesec": 3, "izvestaj": "p1-opstina"}
+        for key, source in podatoci.SOURCES.items():
+            t = podatoci.table(self.boss, key, {p: v for p, v in given.items() if p in source.params})
+            for c in t.cols:
+                if c.access == podatoci.SEND:
+                    t.sort(c.label)
+
+    def test_guide_by_section(self):
+        self.ask(self.boss, "Како се внесува отсуство?", use("upatstvo", **{"del": "4"}), text("Вака."))
+        self.assertIn("тсуств", self.results()[0]["content"])
+        self.assertEqual(list(razgovor.guide()), [str(n) for n in range(1, len(razgovor.guide()) + 1)])
+        self.assertEqual(Prasanje.objects.get().izvori, ["Упатство: Распоред на смени"])
 
 
 class AnswerHtmlTests(SimpleTestCase):

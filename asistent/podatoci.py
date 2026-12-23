@@ -7,6 +7,7 @@ Every column says whether its values may leave this server:
   HERE    never sent (addresses, sick leave, drivers, service numbers). Only in the Excel files, which are made here.
 """
 
+import json
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -50,6 +51,15 @@ class Table:
         if not self.rows or not any(c.total for c in self.cols):
             return None
         return [sum((r[i] or 0) for r in self.rows) if c.total else None for i, c in enumerate(self.cols)]
+
+    def sort(self, label, smallest_first=False):
+        """Only by a column that is sent: the order would give away the others."""
+        labels = [c.label for c in self.cols if c.access == SEND]
+        name = _pick(label, labels, "podredi_po")
+        i = next(i for i, c in enumerate(self.cols) if c.label == name)
+        empty = [r for r in self.rows if r[i] in (None, "")]
+        self.rows = sorted((r for r in self.rows if r[i] not in (None, "")), key=lambda r: r[i], reverse=not smallest_first) + empty
+        self.notes.append(f"Подредено по „{name}“, {'најмалото' if smallest_first else 'најголемото'} прво.")
 
 
 @dataclass
@@ -360,8 +370,8 @@ def plain(value):
     return value
 
 
-def for_sending(t):
-    """The part of a table that may leave this server (see the top of this file), as plain data."""
+def for_sending(t, max_chars=60_000):
+    """The part of a table that may leave this server (see the top of this file), as plain data; a long one is cut."""
     shown = [i for i, c in enumerate(t.cols) if c.access != HERE]
 
     def out(row):
@@ -371,9 +381,16 @@ def for_sending(t):
     notes, held = list(t.notes), len(t.rows) - len(rows)
     if held:
         notes.append(f"Боледувања: {held}. Поединечно не се испраќаат тука; ги има во Excel датотеката и во Смени → Отсуства.")
-    data = {"koloni": [t.cols[i].label for i in shown], "redovi": [out(r) for r in rows[:MAX_SENT_ROWS]], "broj_redovi": len(rows)}
-    if len(rows) > MAX_SENT_ROWS:
-        notes.append(f"Прикажани се првите {MAX_SENT_ROWS} од {len(rows)} редови; broj_redovi и vkupno се за сите.")
+    sent = []
+    for r in rows[:MAX_SENT_ROWS]:
+        sent.append(out(r))
+        max_chars -= len(json.dumps(sent[-1], ensure_ascii=False, default=str))
+        if max_chars < 0:
+            break
+    data = {"koloni": [t.cols[i].label for i in shown], "redovi": sent, "broj_redovi": len(rows)}
+    if len(rows) > len(sent):
+        notes.append(f"Прикажани се само првите {len(sent)} од {len(rows)} редови; broj_redovi и vkupno се за сите. За најмногу или "
+                     "најмалку употреби podredi_po. Не заклучувај за редовите што не се прикажани; целата табела е во Excel.")
     if totals := t.totals():
         data["vkupno"] = {t.cols[i].label: plain(totals[i]) for i in shown if t.cols[i].total}
     if here := [c.label for c in t.cols if c.access == HERE]:

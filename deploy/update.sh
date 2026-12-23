@@ -35,8 +35,8 @@ sudo tar -xzf ~/bppz-update.tar.gz -C /opt/bppz
 sudo docker compose build web
 echo "=== tests (separate test database, real data not touched) ==="
 # REQUIRE_TWO_STEP=1: the tests expect the default login, whatever this PC's .env says.
-# TELEGRAM_BOT_TOKEN and ANTHROPIC_API_KEY empty: the tests never reach the real services (they use fake ones).
-sudo docker run --rm --network bppz_default --env-file .env -e POSTGRES_HOST=db -e DJANGO_DEBUG=1 -e REQUIRE_TWO_STEP=1 -e TELEGRAM_BOT_TOKEN= -e ANTHROPIC_API_KEY= \
+# TELEGRAM_BOT_TOKEN, GROQ_API_KEY and ANTHROPIC_API_KEY empty: the tests never reach the real services (they use fake ones).
+sudo docker run --rm --network bppz_default --env-file .env -e POSTGRES_HOST=db -e DJANGO_DEBUG=1 -e REQUIRE_TWO_STEP=1 -e TELEGRAM_BOT_TOKEN= -e GROQ_API_KEY= -e ANTHROPIC_API_KEY= \
   -e DOCUMENTS_ROOT=/tmp/dok -v ~/bppz-tests/tests:/app/tests:ro -v ~/bppz-tests/reference:/app/reference:ro bppz-web \
   sh -c "python manage.py makemigrations --check --dry-run && python manage.py test --noinput --parallel 4"
 echo "=== all tests passed ==="

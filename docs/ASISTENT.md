@@ -4,27 +4,36 @@ People ask in their own words; it answers in Macedonian from the system's record
 (hours for pay of all shifts, hours of the vehicles, any statistics report). It also explains how to use the system,
 from `docs/UPATSTVO.md`. It replaces building a separate export for every wish.
 
-It only reads. It has two tools: look at a table, prepare an Excel file. The database refuses changes while it looks
+It only reads. It has three tools: look at a table, prepare an Excel file, read a section of the user guide. The database refuses changes while it looks
 (`SET TRANSACTION READ ONLY`). Without a key it is off: nothing is sent, and the menu does not show it.
 
 ## Turn it on (once)
 
-1. At **platform.claude.com** (Claude Console) make an account for the brigade, add credit (Billing) and make a key
-   (API keys). This is billed per use and is separate from a Claude subscription. Set a spending limit there too.
+It works with **Groq** (free, chosen because the budget is very low) or with **Claude** (paid per use, stronger). One key at a time;
+the command recognises which one it is.
+
+1. Groq: at **console.groq.com** make an account for the brigade. Do not add a card: then nothing can be charged.
+   - Data Controls → turn on **Zero Data Retention**.
+   - Settings → Limits (console.groq.com/settings/limits): the model **openai/gpt-oss-120b** must be allowed.
+   - API Keys → Create API Key (`gsk_...`).
+
+   Claude instead: platform.claude.com, credit under Billing (at least $5), key (`sk-ant-...`), a spending limit there too.
+
    The key is a password: do not send it in chats or e-mail (not to Claude either).
 2. On the server:
    ```bash
    sudo bppz-assistant setup
    ```
-   It asks for the key (not shown while typing), restarts the system and checks the key. The check is free.
+   It asks for the key (not shown while typing), restarts the system and checks that the model answers.
 3. The round button in the corner of every page (or menu → **Асистент** for the full page).
 
-Other commands: `check` (key, spent this month), `limit 20` (dollars per month, default 20), `off`.
-The server needs internet (api.anthropic.com); nothing has to be opened in the router.
+Other commands: `check`, `off`, and only for Claude `limit 20` (dollars per month, default 20).
+The server needs internet (api.groq.com or api.anthropic.com); nothing has to be opened in the router.
 
 ## What leaves the PC
 
-The questions go to Anthropic (USA), which keeps them for a limited time (30 days for this model). See QUESTIONS.md 33.
+The questions go to Groq (USA). By its own documentation it does not keep them, except up to 30 days for abuse and fault checks;
+Zero Data Retention turns that off too. (Claude: Anthropic, USA, keeps them 30 days.) See QUESTIONS.md 33.
 
 | Sent | Stays on the PC |
 |---|---|
@@ -46,11 +55,14 @@ Used by: administrators, the Commandant, shift commanders (`accounts/roles.py`, 
 - Numbers come from the same calculations as the pages. The assistant can still misread a question: under each answer
   "Погледнати податоци" lists the tables and periods it used. Check important numbers on the page itself.
 - What is not recorded (fuel, for example) it cannot answer.
-- Price: $4 per million tokens in, $20 out. An estimate, not yet measured: a few US cents per question. The Commandant and administrators see the
+- Groq's free limits are per minute and per day for the whole brigade. When a minute is used up the assistant waits by itself; when
+  the day is used up it says so. A long table is sent only in part (totals are always of all rows; the Excel file is always complete).
+  Groq can change or end the free plan at any time: then only the assistant stops.
+- Claude: $4 per million tokens in, $20 out, by estimate a few US cents per question. The Commandant and administrators see the
   month's total under the questions. Above the monthly limit no new questions are taken until the 1st.
 - Conversations are kept 90 days, each visible only to the person who asked. Questions and Excel files are in the activity log
   (which tables, not the text).
-- No internet or no credit: the page says so; everything else in the system works.
+- No internet, no credit or a used-up limit: the page says so; everything else in the system works.
 
 ## The pop-up, and why it looks like this
 
@@ -69,9 +81,9 @@ in the corner. Phone: the whole screen. The last two close when another page ope
 The pop-up (`static/js/asistent-prozorec.js`) asks for the same addresses as the full page with the header `X-Prozorec`
 and gets only the content (`templates/asistent/_prozorec_sodrzina.html`).
 
-`asistent/podatoci.py` the tables, what may be sent (SEND / STAFF / HERE) · `maska.py` names ↔ codes · `razgovor.py` the
-conversation, rules, price, limits · `views.py` pages and Excel. A new table is one entry in `SOURCES`; mark every column with personal data
+`asistent/podatoci.py` the tables, what may be sent (SEND / STAFF / HERE) · `maska.py` names ↔ codes · `usluga.py` Groq and Claude ·
+`razgovor.py` the conversation, rules, limits · `views.py` pages and Excel. A new table is one entry in `SOURCES`; mark every column with personal data
 HERE. Tests use a fake server (`ASISTENT_API_BASE`), never the real one.
 
-The conversation runs on this PC with the Messages API, so the records and queries stay here. If the model
+The conversation runs on this PC, so the records and queries stay here. With Claude: if the model
 declines a question, Anthropic may answer it with another of its models (`fallbacks`); this costs a little more.

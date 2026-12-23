@@ -20,7 +20,7 @@ def site(request):
         "DEMO_MODE": settings.DEMO_MODE,
         "TWO_STEP_REQUIRED": settings.TWO_STEP_REQUIRED,
         "LOGO_URL": logo_url(),
-        "ASSISTANT": bool(settings.ANTHROPIC_API_KEY),
+        "ASSISTANT": bool(settings.GROQ_API_KEY or settings.ANTHROPIC_API_KEY),
         "ACTIVE_FIRES": _active_fires(request),
     }
 

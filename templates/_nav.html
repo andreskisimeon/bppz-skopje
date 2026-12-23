@@ -1,12 +1,14 @@
-{% load icons %}<nav class="nav">
+{% load icons %}<nav class="nav" aria-label="Главно мени">
   <a class="nav-item" href="{% url 'core:home' %}" {% if app == 'core' %}aria-current="page"{% endif %} title="Почетна">{% icon "home" %}<span class="nav-label">Почетна</span></a>
   {% if ACTIVE_FIRES is not None %}<a class="nav-item" href="{% url 'aktivni:karta' %}" {% if app == 'aktivni' %}aria-current="page"{% endif %} title="Активни пожари">{% icon "pin" %}<span class="nav-label">Активни пожари</span>{% if ACTIVE_FIRES %}<span class="nav-count" title="Активни пожари">{{ ACTIVE_FIRES }}</span>{% endif %}</a>{% endif %}
-  {% if perms.p1.view_pozar %}<a class="nav-item" href="{% url 'p1:lista' %}" {% if app == 'p1' %}aria-current="page"{% endif %} title="Лист П-1">{% icon "p1" %}<span class="nav-label">Лист П-1</span></a>{% endif %}
-  {% if perms.p2.view_pozar2 %}<a class="nav-item" href="{% url 'p2:lista' %}" {% if app == 'p2' %}aria-current="page"{% endif %} title="Лист П-2">{% icon "p2" %}<span class="nav-label">Лист П-2</span></a>{% endif %}
-  {% if perms.statistika.view_statistika %}<a class="nav-item" href="{% url 'statistika:index' %}" {% if app == 'statistika' %}aria-current="page"{% endif %} title="Статистика">{% icon "stat" %}<span class="nav-label">Статистика</span></a>{% endif %}
+  {% if perms.p1.view_pozar or perms.p2.view_pozar2 %}<p class="nav-group"><span class="nav-label">Листови за пожар</span></p>{% endif %}
+  {% if perms.p1.view_pozar %}<a class="nav-item" href="{% url 'p1:lista' %}" {% if app == 'p1' %}aria-current="page"{% endif %} title="Пожари во објекти (П-1)">{% icon "p1" %}<span class="nav-label">Во објекти</span><span class="nav-label nav-code">П-1</span></a>{% endif %}
+  {% if perms.p2.view_pozar2 %}<a class="nav-item" href="{% url 'p2:lista' %}" {% if app == 'p2' %}aria-current="page"{% endif %} title="Пожари на отворено (П-2)">{% icon "p2" %}<span class="nav-label">На отворено</span><span class="nav-label nav-code">П-2</span></a>{% endif %}
+  {% if perms.smeni.view_raspored or perms.vozila.view_izlez %}<p class="nav-group"><span class="nav-label">Луѓе и возила</span></p>{% endif %}
   {% if perms.smeni.view_raspored %}<a class="nav-item" href="{% url 'smeni:pregled' %}" {% if app == 'smeni' %}aria-current="page"{% endif %} title="Смени">{% icon "shifts" %}<span class="nav-label">Смени</span></a>{% endif %}
   {% if perms.vozila.view_izlez %}<a class="nav-item" href="{% url 'vozila:dnevnik' %}" {% if app == 'vozila' %}aria-current="page"{% endif %} title="Возила">{% icon "truck" %}<span class="nav-label">Возила</span></a>{% endif %}
-  {% if ASSISTANT and perms.asistent.koristi %}<a class="nav-item" href="{% url 'asistent:pocetok' %}" {% if app == 'asistent' %}aria-current="page"{% endif %} title="Асистент">{% icon "chat" %}<span class="nav-label">Асистент</span></a>{% endif %}
+  <p class="nav-group"><span class="nav-label">Извештаи и друго</span></p>
+  {% if perms.statistika.view_statistika %}<a class="nav-item" href="{% url 'statistika:index' %}" {% if app == 'statistika' %}aria-current="page"{% endif %} title="Статистика">{% icon "stat" %}<span class="nav-label">Статистика</span></a>{% endif %}
   <a class="nav-item" href="{% url 'codebooks:index' %}" {% if app == 'codebooks' %}aria-current="page"{% endif %} title="Шифри">{% icon "codes" %}<span class="nav-label">Шифри</span></a>
   {% if user.is_staff %}<a class="nav-item" href="{% url 'admin:index' %}" title="Администрација">{% icon "admin" %}<span class="nav-label">Администрација</span></a>{% endif %}
 </nav>

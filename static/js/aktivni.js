@@ -1,5 +1,5 @@
-// Active fires map (Leaflet + the map of Skopje stored on this PC). One script, three modes set on #fire-map:
-// "view" all fires, refreshed every 30 s; "one" a single fire; "pick" the form's point picker.
+// Active fires map (Leaflet + the map of Skopje stored on this PC). One script, four modes set on #fire-map:
+// "view" all fires, refreshed every 30 s; "home" the same on the home page (pocetna.js refreshes it); "one" a single fire; "pick" the form's point picker.
 (function () {
   "use strict";
   var el = document.getElementById("fire-map");
@@ -32,7 +32,7 @@
                        iconSize: [24, 24], iconAnchor: [12, 12] });
   }
 
-  if (mode === "view" || mode === "one") {
+  if (mode === "view" || mode === "one" || mode === "home") {
     var layer = L.layerGroup().addTo(map);
     var markers = {};
     var draw = function (points) {
@@ -41,13 +41,24 @@
         var m = L.marker([p.lat, p.lng], { icon: pin(p.status), title: p.title || p.label, riseOnHover: true,
                                            zIndexOffset: p.status === "likvidiran" ? -100 : 0 });
         m.bindTooltip("<strong>" + escape(p.label) + "</strong> " + escape(p.time) + (p.title ? "<br>" + escape(p.title) : ""));
-        if (mode === "view") m.on("click", function () { window.location.href = p.url; });
+        if (mode !== "one") m.on("click", function () { window.location.href = p.url; });
         m.addTo(layer); markers[p.id] = m;
       });
       return points;
     };
     var first = draw(data("map-points") || []);
-    if (mode === "view" && first.length > 1) map.fitBounds(first.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40], maxZoom: 14 });
+    var fit = function (points) { map.fitBounds(points.map(function (p) { return [p.lat, p.lng]; }), { padding: [40, 40], maxZoom: 14 }); };
+    if (mode !== "one" && first.length > 1 || mode === "home" && first.length) fit(first);
+
+    if (mode === "home") {
+      var ids = function (points) { return points.map(function (p) { return p.id; }).join(); };
+      var seen = ids(first);
+      window.addEventListener("bppz:pozari", function (e) {
+        draw(e.detail);
+        if (ids(e.detail) !== seen && e.detail.length) fit(e.detail);  // a new fire: show it; else leave the map where it is
+        seen = ids(e.detail);
+      });
+    }
 
     if (mode === "view") {
       var list = document.getElementById("fire-list");

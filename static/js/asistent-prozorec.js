@@ -3,8 +3,8 @@
 // when another page opens. The conversation goes on where it stopped. Loaded without defer: no jump after drawing.
 (function () {
   "use strict";
-  var pop = document.getElementById("asistent-prozorec"), button = document.querySelector("[data-pop-open]");
-  if (!pop || !button) return;
+  var pop = document.getElementById("asistent-prozorec"), openers = document.querySelectorAll("[data-pop-open]"), opener = null;
+  if (!pop || !openers.length) return;
   var content = pop.querySelector("[data-pop-content]"), root = document.documentElement;
   var wide = window.matchMedia("(min-width: 1280px)"), timer = 0, turn = 0, shown = false;
   function get(k) { try { return sessionStorage.getItem("asistent-" + k); } catch (e) { return null; } }
@@ -55,8 +55,12 @@
     var t = content.querySelector("textarea");
     if (t && !t.disabled && (document.activeElement === document.body || pop.contains(document.activeElement))) t.focus({ preventScroll: true });
   }
+  function expanded(value) { openers.forEach(function (o) { o.setAttribute("aria-expanded", value); }); }
+  function back() {  // the menu item that opened it, or the phone's "Повеќе" when the menu is closed again
+    return [opener].concat(Array.from(openers), document.querySelector(".mobile-menu summary")).find(function (x) { return x && x.offsetParent; });
+  }
   function open(byUser) {
-    pop.hidden = false; root.setAttribute("data-asistent", "open"); button.setAttribute("aria-expanded", "true"); set("otvoren", "1");
+    pop.hidden = false; root.setAttribute("data-asistent", "open"); expanded("true"); set("otvoren", "1");
     window.dispatchEvent(new Event("resize"));  // the map takes the new width
     if (byUser) pop.querySelector("[data-pop-close]").focus();
     if (shown && !content.querySelector("[data-ceka]")) { if (byUser) focusText(); return; }  // keeps what was being typed
@@ -65,11 +69,18 @@
   function close() {
     var had = pop.contains(document.activeElement);
     turn++; clearTimeout(timer); content.removeAttribute("aria-busy");
-    pop.hidden = true; root.removeAttribute("data-asistent"); button.setAttribute("aria-expanded", "false"); set("otvoren", "");
+    pop.hidden = true; root.removeAttribute("data-asistent"); expanded("false"); set("otvoren", "");
     window.dispatchEvent(new Event("resize"));
-    if (had) button.focus();
+    var to = had && back(); if (to) to.focus();
   }
-  button.addEventListener("click", function () { open(true); });
+  openers.forEach(function (o) {
+    o.addEventListener("click", function (e) {  // a link in the menu: with Ctrl it still opens the whole page in a new tab
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); opener = o;
+      var menu = o.closest("details"); if (menu) menu.open = false;
+      open(true);
+    });
+  });
   pop.querySelector("[data-pop-close]").addEventListener("click", close);
   pop.querySelector("[data-pop-new]").addEventListener("click", function () { set("razgovor", ""); load(pop.dataset.pocetok, null, focusText); });
   document.addEventListener("keydown", function (e) {

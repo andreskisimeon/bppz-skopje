@@ -1,0 +1,8 @@
+{% for f in fires %}<div class="board-row fire-{{ f.status }}">
+  <div class="min-w-0 flex-1">
+    <a class="board-main" href="{% url 'aktivni:detali' f.pk %}">{% if f.adresa %}{{ f.adresa }}{% if f.opstina %}, {{ f.opstina.naziv }}{% endif %}{% else %}{{ f.opstina.naziv|default:"Без адреса" }}{% endif %}</a>
+    <p><span class="fire-status"><span class="fire-dot"></span>{{ f.get_status_display }}</span>, пријавен {% if f.prijaven|date:"Ymd" != now|date:"Ymd" %}{{ f.prijaven|date:"d.m. H:i" }}{% else %}{{ f.prijaven|date:"H:i" }}{% endif %}{% if f.smena %}, Смена {{ f.smena_id }}{% endif %}{% if f.vozila_list %}, {{ f.vozila_list|join:", " }}{% endif %}</p>
+  </div>
+  {% if perms.aktivni.change_aktivenpozar %}<form method="post" action="{% url 'aktivni:status' f.pk %}" {% if f.status != "aktiven" %}data-confirm="Да се означи пожарот како ликвидиран?"{% endif %}>{% csrf_token %}<input type="hidden" name="nazad" value="pocetna">{% if f.status == "aktiven" %}<button class="btn-secondary" name="status" value="lokaliziran">Локализиран</button>{% else %}<button class="btn-secondary" name="status" value="likvidiran">Ликвидиран</button>{% endif %}</form>{% endif %}
+</div>{% empty %}<p class="board-none">Нема активни пожари.</p>{% endfor %}
+{% if fires_total > fires|length %}<a class="board-line" href="{% url 'aktivni:karta' %}">Сите {{ fires_total }} активни пожари</a>{% endif %}

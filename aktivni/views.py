@@ -33,7 +33,7 @@ def _fires():
     return list(AktivenPozar.on_map().select_related("opstina", "smena").order_by(F("likvidiran").desc(nulls_first=True), "-prijaven"))
 
 
-def _points(fires):
+def points(fires):
     return [{"id": f.pk, "lat": float(f.lat), "lng": float(f.lng), "status": f.status,
              "label": f.get_status_display(), "title": f.adresa or (f.opstina.naziv if f.opstina_id else ""),
              "time": timezone.localtime(f.prijaven).strftime("%d.%m. %H:%M"), "url": reverse("aktivni:detali", args=[f.pk])}
@@ -45,7 +45,7 @@ def _points(fires):
 def karta(request):
     fires = _fires()
     return render(request, "aktivni/karta.html", {
-        "fires": fires, "points": _points(fires), "centre": SKOPJE,
+        "fires": fires, "points": points(fires), "centre": SKOPJE,
         "active": sum(f.status != AktivenPozar.Status.LIKVIDIRAN for f in fires),
     })
 
@@ -56,7 +56,7 @@ def podatoci(request):
     """The map page polls this every 30 seconds: the pins and the list next to the map."""
     fires = _fires()
     html = render_to_string("aktivni/_lista.html", {"fires": fires}, request=request)
-    return JsonResponse({"points": _points(fires), "html": html,
+    return JsonResponse({"points": points(fires), "html": html,
                          "active": sum(f.status != AktivenPozar.Status.LIKVIDIRAN for f in fires)})
 
 
@@ -72,7 +72,7 @@ def istorija(request):
 @permission_required("aktivni.view_aktivenpozar", raise_exception=True)
 def detali(request, pk):
     fire = get_object_or_404(AktivenPozar.objects.select_related("opstina", "smena", "p1", "p2", "created_by"), pk=pk)
-    return render(request, "aktivni/detali.html", {"fire": fire, "points": _points([fire]),
+    return render(request, "aktivni/detali.html", {"fire": fire, "points": points([fire]),
                                                    "vozila": vozila_pozari.on_fire(fire),
                                                    "centre": (float(fire.lat), float(fire.lng)),
                                                    "telegram_on": telegram.enabled(),
@@ -203,6 +203,9 @@ def status(request, pk):
     if step == "lokaliziran" and not fire.lokaliziran and not fire.likvidiran:
         fire.lokaliziran = now
         messages.success(request, "Пожарот е означен како локализиран.")
+        if request.POST.get("nazad") == "pocetna":  # clicked on the home page: stay there
+            fire.save(update_fields=["lokaliziran", "updated_at"])
+            return redirect("core:home")
     elif step == "likvidiran" and not fire.likvidiran:
         fire.lokaliziran = fire.lokaliziran or now
         fire.likvidiran = now

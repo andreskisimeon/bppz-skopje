@@ -140,7 +140,7 @@ class MapTests(FireBase):
         login_fully(self.client, self.reader)
         r = self.client.get(reverse("core:home"))
         self.assertContains(r, 'class="nav-count"')
-        self.assertContains(r, "2 активни пожари")
+        self.assertContains(r, "ул. Тест 5, Центар", count=2)
 
     def test_description_is_escaped(self):
         fire(opis="<script>alert(1)</script>", adresa="<b>x</b>")

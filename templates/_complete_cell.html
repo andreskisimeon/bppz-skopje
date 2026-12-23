@@ -1,1 +1,3 @@
-{% if s.missing %}<span class="pill pill-warn" title="Недостасува: {% for m in s.missing %}{{ m.0 }}{% if not forloop.last %}; {% endif %}{% endfor %}">недостасува {{ s.missing|length }}</span>{% else %}<span class="text-sm text-slate-500" title="Сите податоци за статистиката се внесени">пополнет</span>{% endif %}
+{% load icons sheet_tags %}{# What is still missing on the sheet, in words. #}
+{% if s.missing %}<span class="miss" title="{% for m in s.missing %}{{ m.0 }}{% if not forloop.last %}; {% endif %}{% endfor %}">Недостасува: {{ s.missing|missing_words }}</span>{% endif %}
+{% if not s.n_dok %}<span class="miss">Нема скен</span>{% elif not s.missing %}<span class="done" title="Внесени се сите податоци за статистиката и има скен">{% icon "check" "h-4 w-4" %}Готов</span>{% endif %}

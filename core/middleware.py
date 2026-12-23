@@ -1,3 +1,4 @@
+from django.contrib.sessions import middleware as sessions
 from django.http import HttpResponseBadRequest
 
 CSP = "; ".join(
@@ -31,3 +32,13 @@ class SecurityHeadersMiddleware:
         if not request.path.startswith("/static/"):
             response.setdefault("Cache-Control", "no-store")
         return response
+
+
+class SessionMiddleware(sessions.SessionMiddleware):
+    """Every request keeps the login from running out, except those a page makes on its own (`not_activity`):
+    a home page left open must still log out after 30 minutes without use."""
+
+    def process_response(self, request, response):
+        if getattr(response, "not_activity", False) and not request.session.modified:
+            return response
+        return super().process_response(request, response)

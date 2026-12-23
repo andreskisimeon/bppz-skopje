@@ -166,7 +166,7 @@ def izlez_vrati(request, pk):
         messages.success(request, f"{t.vozilo.ime} се врати во {timezone.localtime(t.vrati):%H:%M}.")
     if request.POST.get("nazad") == "pozar" and t.pozar_id:
         return redirect("aktivni:detali", pk=t.pozar_id)
-    return redirect("vozila:dnevnik")
+    return redirect("core:home" if request.POST.get("nazad") == "pocetna" else "vozila:dnevnik")
 
 
 @login_required

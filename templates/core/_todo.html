@@ -1,0 +1,2 @@
+{% for n, label, text, url in todo %}<a class="board-line" href="{{ url }}"><b>{{ n }}</b> {% if n == 1 %}лист{% else %}листови{% endif %} {{ label }} {{ text }}</a>
+{% empty %}<p class="board-none">Сите листови од оваа година се довршени.</p>{% endfor %}

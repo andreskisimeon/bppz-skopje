@@ -1,0 +1,19 @@
+{% load icons %}<nav class="bottombar print:hidden" aria-label="Брзо мени">
+  <a href="{% url 'core:home' %}" {% if app == 'core' %}aria-current="page"{% endif %}>{% icon "home" %}Почетна</a>
+  {% if perms.p1.view_pozar %}<a href="{% url 'p1:lista' %}" {% if app == 'p1' or app == 'p2' %}aria-current="page"{% endif %}>{% icon "p1" %}Листови</a>{% endif %}
+  {% if perms.smeni.view_raspored %}<a href="{% url 'smeni:pregled' %}" {% if app == 'smeni' %}aria-current="page"{% endif %}>{% icon "shifts" %}Смени</a>{% endif %}
+  {% if perms.vozila.view_izlez %}<a href="{% url 'vozila:dnevnik' %}" {% if app == 'vozila' %}aria-current="page"{% endif %}>{% icon "truck" %}Возила</a>{% endif %}
+  <details class="mobile-menu">
+    <summary>{% icon "menu" %}Повеќе</summary>
+    <div class="mobile-panel">
+      {% include "_nav.html" %}
+      <div class="px-3 pb-2">{% include "_nav_asistent.html" %}</div>
+      <div class="mobile-user">
+        <span class="chrome-strong font-medium">{{ user.get_full_name|default:user.username }}</span>
+        <a class="underline" href="{% url 'accounts:password_change' %}">Лозинка</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="underline">Одјава</button></form>
+        <span class="ml-auto">{% include "_theme_switch.html" %}</span>
+      </div>
+    </div>
+  </details>
+</nav>

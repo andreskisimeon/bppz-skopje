@@ -237,9 +237,9 @@ class Pozar(models.Model):
          Q(gradezen_objekt__isnull=True, soobrakjajno_sredstvo__isnull=True, ostanato__isnull=True),
          lambda s: s.gradezen_objekt_id is None and s.soobrakjajno_sredstvo_id is None and s.ostanato_id is None),
         ("Причина (6)", "t2", Q(pricina__isnull=True), lambda s: s.pricina_id is None),
-        ("Пожарот настанал (7)", "t3", Q(pozar_nastanal__isnull=True), lambda s: s.pozar_nastanal is None),
-        ("Пријавата е примена (7)", "t3", Q(prijava_primena__isnull=True), lambda s: s.prijava_primena is None),
-        ("Дојдено на местото (7)", "t3", Q(dojdeno_na_mesto__isnull=True), lambda s: s.dojdeno_na_mesto is None),
+        ("Време на настанување (7)", "t3", Q(pozar_nastanal__isnull=True), lambda s: s.pozar_nastanal is None),
+        ("Време на пријава (7)", "t3", Q(prijava_primena__isnull=True), lambda s: s.prijava_primena is None),
+        ("Време на доаѓање (7)", "t3", Q(dojdeno_na_mesto__isnull=True), lambda s: s.dojdeno_na_mesto is None),
     ]
 
     def missing_for_stats(self):

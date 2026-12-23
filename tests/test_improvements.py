@@ -80,8 +80,11 @@ class CompletenessTests(Base):
         login_fully(self.client, self.citac)
         page = self.client.get("/p1/?nepotpolni=1")
         self.assertEqual([s.reden_broj for s in page.context["page"]], [2])
-        self.assertContains(page, "недостасува 6")
-        self.assertContains(self.client.get("/p1/"), "пополнет")
+        self.assertContains(page, "Недостасува: општина; објект, возило или друго; и уште 4")
+        self.assertContains(page, "Нема скен")
+        page = self.client.get("/p1/?broj=1")  # everything entered, only the scan is missing
+        self.assertNotContains(page, "Недостасува:")
+        self.assertContains(page, "Нема скен")
 
     def test_sheet_page_lists_what_is_missing(self):
         s = Pozar.objects.create(godina=2026, reden_broj=2)

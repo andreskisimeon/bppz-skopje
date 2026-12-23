@@ -51,7 +51,7 @@ def filtered(request):
     """The sheets matching the list filters in the query string (shared by list, Excel and PDF).
     Returns (queryset, pk) where pk is set when year + number name exactly one sheet."""
     g = request.GET
-    qs = Pozar.objects.select_related("opstina", "gradezen_objekt", "pricina").annotate(n_dok=Count("dokumenti")).order_by(
+    qs = Pozar.objects.select_related("opstina", "gradezen_objekt", "soobrakjajno_sredstvo", "ostanato", "pricina").annotate(n_dok=Count("dokumenti")).order_by(
         "-godina", "-reden_broj"
     )
     godina, broj, opstina = _int(g.get("godina")), _int(g.get("broj")), _int(g.get("opstina"))

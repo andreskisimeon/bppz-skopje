@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load icons %}
-{% block title %}{% if fire.pk %}Измена на пожар{% else %}Нов пожар{% endif %} · {{ ORG_NAME }}{% endblock %}
+{% block title %}{% if fire.pk %}Измена на пожар{% else %}Пријави пожар{% endif %} · {{ ORG_NAME }}{% endblock %}
 {% block head %}{% include "aktivni/_head.html" %}{% endblock %}
 {% block content %}
 <a class="crumb" href="{% if fire.pk %}{% url 'aktivni:detali' fire.pk %}{% else %}{% url 'aktivni:karta' %}{% endif %}">{% icon "back" "h-4 w-4" %}{% if fire.pk %}Пожарот{% else %}Активни пожари{% endif %}</a>
 <div class="page-head"><div>
-  <h1 class="page-title">{% if fire.pk %}Измена на пожар{% else %}Нов пожар{% endif %}</h1>
+  <h1 class="page-title">{% if fire.pk %}Измена на пожар{% else %}Пријави пожар{% endif %}</h1>
   <p class="page-sub">Внесете ја адресата и пинот оди таму, или кликнете на картата каде е пожарот. Точката може да се повлече. {% if address_lookup %}Адресата и општината се пополнуваат според точката: проверете ги.{% else %}Општината се предлага според точката: проверете ја.{% endif %} Задолжителни се местото, видот, описот и времето на пријава.</p>
 </div></div>
 
@@ -25,7 +25,7 @@
     <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem]"><div>{% include "aktivni/_f.html" with field=form.adresa %}<p class="mt-1 text-sm text-slate-500" data-adresa-note aria-live="polite"></p><div class="addr-hits" data-adresa-hits hidden></div></div>{% include "aktivni/_f.html" with field=form.opstina %}</div>
 
     <h2 class="fire-form-head font-cond text-base">Време</h2>
-    <div class="grid gap-4 sm:grid-cols-3">{% include "aktivni/_f.html" with field=form.prijaven %}{% include "aktivni/_f.html" with field=form.lokaliziran %}{% include "aktivni/_f.html" with field=form.likvidiran %}</div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">{% include "aktivni/_f.html" with field=form.prijaven %}{% include "aktivni/_f.html" with field=form.lokaliziran %}{% include "aktivni/_f.html" with field=form.likvidiran %}</div>
 
     <h2 class="fire-form-head font-cond text-base">Испратени единици</h2>
     <p class="duty-note" data-duty-note aria-live="polite">{{ duty.text }}</p>

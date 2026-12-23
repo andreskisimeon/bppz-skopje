@@ -1,0 +1,8 @@
+{% for t in out %}<div class="board-row">
+  <b class="board-name">{{ t.vozilo.ime }}</b>
+  <span class="veh-out">надвор од {% if t.trgna|date:"Ymd" != now|date:"Ymd" %}{{ t.trgna|date:"d.m. H:i" }}{% else %}{{ t.trgna|date:"H:i" }}{% endif %}</span>
+  {% if perms.vozila.change_izlez %}{% if t.proveri %}<a class="btn-secondary" href="{% url 'vozila:izlez_uredi' t.pk %}" title="Надвор е повеќе од 24 часа: внесете кога се вратило">Внеси време</a>{% else %}<form method="post" action="{% url 'vozila:izlez_vrati' t.pk %}">{% csrf_token %}<input type="hidden" name="nazad" value="pocetna"><button class="btn-secondary">Се врати</button></form>{% endif %}{% endif %}
+</div>{% endfor %}
+{% if one_line %}<p class="board-none">Во станица ({{ in_station|length }}): {% for v in in_station %}{{ v.ime }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% else %}{% for v in in_station %}<div class="board-row"><b class="board-name">{{ v.ime }}</b><span class="veh-in">во станица</span></div>{% endfor %}{% endif %}
+{% if not out and not in_station %}<p class="board-none">Списокот на возила е празен.{% if perms.vozila.add_vozilo %} <a class="link" href="{% url 'vozila:vozilo_novo' %}">Внесете возило</a>{% endif %}</p>{% endif %}

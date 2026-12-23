@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% load icons %}
-{% block title %}Лист П-2 · {{ ORG_NAME }}{% endblock %}
+{% block title %}Пожари на отворено · {{ ORG_NAME }}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Лист П-2</h1><p class="page-sub">Пожари на отворени простори: шуми, ниви, пасишта</p></div>
-  {% if perms.p2.add_pozar2 %}<a class="btn" href="{% url 'p2:nov' %}">{% icon "plus" %}Нов лист П-2</a>{% endif %}
+  <div><h1 class="page-title">Пожари на отворено</h1><p class="page-sub">Лист П-2: шуми, ниви, пасишта</p></div>
+  {% if perms.p2.add_pozar2 %}<a class="btn" href="{% url 'p2:nov' %}">{% icon "plus" %}Нов лист</a>{% endif %}
 </div>
+{% include "_sheet_switch.html" %}
 {% url 'p2:lista' as list_url %}
 {% include "_list_filters.html" with placeholder="место, локација, корисник" %}
 {% url 'p2:excel' as excel_url %}{% url 'p2:pdf_lista' as pdf_url %}
@@ -13,20 +14,20 @@
 <div class="table-wrap">
 <table class="table">
   <thead><tr>
-    <th class="w-24">Лист</th><th class="w-36">Настанал</th><th>Место</th><th class="hidden md:table-cell">Тип на пожар</th>
-    <th class="num w-28">Опожарено (ha)</th><th class="num hidden w-32 lg:table-cell">Загуби (x1.000 ден)</th><th class="w-16 text-center">Скен</th><th class="w-32">Статистика</th>
+    <th class="w-px">Лист</th><th class="hidden w-32 sm:table-cell">Кога</th><th>Каде</th><th class="hidden md:table-cell">Тип на пожар</th>
+    <th class="num hidden w-28 lg:table-cell">Опожарено (ha)</th><th class="num hidden w-32 2xl:table-cell">Загуби (x1.000 ден)</th><th>Состојба</th><th class="act hidden sm:table-cell"></th>
   </tr></thead>
   <tbody>
   {% for s in page %}
     <tr>
-      <td class="whitespace-nowrap"><a class="sheet-no" href="{% url 'p2:uredi' s.pk %}">{{ s.reden_broj }}/{{ s.godina }}</a></td>
-      <td class="whitespace-nowrap">{{ s.vreme_nastanuvanje|date:"d.m.Y H:i"|default:"—" }}</td>
-      <td><span class="block">{{ s.naseleno_mesto_ime|default:s.pobliska_lokacija|default:"—" }}</span>{% if s.opstina %}<span class="text-xs text-slate-500">{{ s.opstina.naziv }}</span>{% endif %}</td>
+      <td class="whitespace-nowrap"><a class="sheet-no" href="{% url 'p2:uredi' s.pk %}">{{ s.reden_broj }}/{{ s.godina }}</a><span class="block text-xs text-slate-500 sm:hidden">{{ s.vreme_nastanuvanje|date:"d.m.Y" }}</span></td>
+      <td class="hidden whitespace-nowrap sm:table-cell">{{ s.vreme_nastanuvanje|date:"d.m.Y"|default:"—" }}</td>
+      <td><span class="block">{{ s.naseleno_mesto_ime|default:s.pobliska_lokacija|default:"" }}</span>{% if s.opstina %}<span class="text-sm text-slate-600">{{ s.opstina.naziv }}</span>{% endif %}</td>
       <td class="hidden md:table-cell">{{ s.tip_pozar.naziv|default:"—" }}</td>
-      <td class="num">{{ s.ha|floatformat:"-1g"|default:"—" }}</td>
-      <td class="num hidden lg:table-cell">{{ s.zaguba|floatformat:"-0g"|default:"—" }}</td>
-      <td class="text-center">{% if s.n_dok %}<span class="pill pill-muted">{% icon "clip" "h-3 w-3" %}{{ s.n_dok }}</span>{% else %}<span class="text-slate-400" title="Без скен">—</span>{% endif %}</td>
+      <td class="num hidden lg:table-cell">{{ s.ha|floatformat:"-1g"|default:"—" }}</td>
+      <td class="num hidden 2xl:table-cell">{{ s.zaguba|floatformat:"-0g"|default:"—" }}</td>
       <td>{% include "_complete_cell.html" %}</td>
+      <td class="act hidden sm:table-cell">{% if perms.p2.change_pozar2 and s.missing or perms.p2.change_pozar2 and not s.n_dok %}<a class="btn-secondary" href="{% url 'p2:uredi' s.pk %}">Дополни</a>{% else %}<a class="link" href="{% url 'p2:uredi' s.pk %}">Отвори</a>{% endif %}</td>
     </tr>
   {% empty %}
     <tr><td colspan="8" class="py-10 text-center text-slate-600">{% if f %}Нема листови што одговараат на пребарувањето. <a class="link" href="{% url 'p2:lista' %}">Исчисти го пребарувањето</a>{% else %}Сè уште нема внесени листови.{% endif %}</td></tr>

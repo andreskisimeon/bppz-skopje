@@ -1,3 +1,5 @@
+import re
+
 from django import template
 
 register = template.Library()
@@ -19,3 +21,11 @@ def next_tab(tabs, key):
     keys = [t[0] for t in tabs]
     i = keys.index(key) if key in keys else -1
     return (tabs[i + 1][0], tabs[i + 1][1]) if 0 <= i < len(keys) - 1 else None
+
+
+@register.filter
+def missing_words(missing):
+    """What a sheet still needs, for the lists: the first two by name (without the number on the paper), then how many."""
+    names = [re.sub(r"\s*\([\d.–]+\)$", "", label) for label, _ in missing]
+    names = [n[0].lower() + n[1:] for n in names]
+    return "; ".join(names[:2]) + (f"; и уште {len(names) - 2}" if len(names) > 2 else "")

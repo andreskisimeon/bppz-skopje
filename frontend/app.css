@@ -23,7 +23,7 @@
   /* Theme colours (r g b). Light is the default; [data-theme="dark"] on <html> swaps them (static/js/theme.js). */
   :root {
     color-scheme: light;
-    --paper: 237 238 240; --surface: 255 255 255; --rule: 211 214 219; --ink: 36 38 43;
+    --paper: 243 244 246; --surface: 255 255 255; --rule: 211 214 219; --ink: 36 38 43;
     --slate-50: 248 250 252; --slate-100: 241 245 249; --slate-200: 226 232 240; --slate-300: 203 213 225;
     --slate-400: 148 163 184; --slate-500: 100 116 139; --slate-600: 71 85 105; --slate-700: 51 65 85;
     --slate-800: 30 41 59; --slate-900: 15 23 42;
@@ -49,24 +49,26 @@
 
 @layer components {
   /* ---------- shell */
-  .shell { @apply min-h-screen lg:grid lg:grid-cols-[15.5rem_1fr] print:block; }  /* print: the menu is hidden, no column for it */
+  .shell { @apply min-h-screen lg:grid lg:grid-cols-[17rem_1fr] print:block; }  /* print: the menu is hidden, no column for it */
   .sidebar { @apply hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col;
     background: rgb(var(--chrome-bg)); color: rgb(var(--chrome-text)); box-shadow: inset -1px 0 0 rgb(var(--chrome-line)); }
   .chrome-strong { color: rgb(var(--chrome-strong)); }
-  .brand { @apply flex items-center gap-3 px-5 pb-5 pt-6; }
+  .brand { @apply flex items-center gap-3 px-5 pb-3 pt-5; }
   .brand img { @apply h-14 w-auto drop-shadow; }
   .brand-name { @apply font-cond text-xl font-semibold leading-tight; color: rgb(var(--chrome-strong)); }
-  .brand-sub { @apply text-xs; color: rgb(var(--chrome-muted)); }
-  .nav { @apply flex flex-col gap-0.5 px-3 py-2; }
-  .nav-item { @apply relative flex items-center gap-3 rounded px-3 py-2 font-cond text-lg font-medium; color: rgb(var(--chrome-text)); }
+  .nav { @apply flex min-h-0 flex-col gap-0 overflow-y-auto px-3 py-1; }
+  .nav-item { @apply relative flex items-center gap-3 min-h-[2.625rem] rounded px-3 py-1.5 text-base; color: rgb(var(--chrome-strong)); }
   .nav-item:hover { background: rgb(var(--chrome-tint) / .05); color: rgb(var(--chrome-strong)); }
   .nav-item svg { @apply h-5 w-5 shrink-0 opacity-80; }
-  .nav-item[aria-current="page"] { background: rgb(var(--chrome-tint) / .08); color: rgb(var(--chrome-strong)); }
-  .nav-item[aria-current="page"]::before { content: ""; @apply absolute -left-3 top-1.5 bottom-1.5 w-1 rounded-r bg-garnet-600; }
-  .nav-count { @apply ml-auto min-w-6 rounded-full bg-garnet-600 px-1.5 text-center font-sans text-xs font-semibold leading-5 text-white; }
-  .nav-group { @apply mt-4 px-3 pb-1 text-xs; color: rgb(var(--chrome-muted)); }
-  .userbox { @apply border-t px-5 py-4 text-sm; border-color: rgb(var(--chrome-line)); }
-  .nav-toggle-wrap { @apply mt-auto px-3 pb-2; }
+  .nav-item[aria-current="page"] { @apply bg-garnet-700 font-medium text-white; }
+  .nav-item[aria-current="page"] svg { @apply opacity-100; }
+  .nav-code { @apply ml-auto text-xs; color: rgb(var(--chrome-muted)); }
+  .nav-item[aria-current="page"] .nav-code { @apply text-white; }
+  .nav-count { @apply ml-auto min-w-6 rounded-full bg-garnet-600 px-1.5 text-center font-sans text-sm font-semibold leading-6 text-white; }
+  .nav-item[aria-current="page"] .nav-count { @apply bg-white text-garnet-800; }
+  .nav-group { @apply mt-2.5 px-3 pb-0.5 text-xs font-medium; color: rgb(var(--chrome-muted)); }
+  .userbox { @apply border-t px-5 py-3 text-sm; border-color: rgb(var(--chrome-line)); }
+  .nav-toggle-wrap { @apply mt-auto px-3 pb-2 pt-1; }
   .nav-toggle { @apply flex w-full items-center gap-3 rounded px-3 py-2 text-sm; color: rgb(var(--chrome-muted)); }
   .nav-toggle:hover { background: rgb(var(--chrome-tint) / .05); color: rgb(var(--chrome-strong)); }
   .nav-toggle svg { @apply h-5 w-5 shrink-0; }
@@ -75,9 +77,9 @@
   /* Collapsed menu (computers only): a narrow strip of icons; the names stay for screen readers and as tooltips. */
   @media (min-width: 1024px) {
     .shell { transition: grid-template-columns .18s ease-out; }
-    [data-nav="collapsed"] .shell { grid-template-columns: 4.5rem minmax(0, 1fr); }
+    [data-nav="collapsed"] .shell { grid-template-columns: 5rem minmax(0, 1fr); }
     [data-nav="collapsed"] .main { max-width: none; }
-    [data-nav="collapsed"] .sidebar .nav-label, [data-nav="collapsed"] .brand > span,
+    [data-nav="collapsed"] .sidebar .nav-label, [data-nav="collapsed"] .brand > .brand-name,
     [data-nav="collapsed"] .userbox-name, [data-nav="collapsed"] .userbox-links {
       position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     [data-nav="collapsed"] .brand { justify-content: center; padding-left: 0; padding-right: 0; }
@@ -85,7 +87,7 @@
     [data-nav="collapsed"] .sidebar .demo-tag { margin-left: .75rem; margin-right: .75rem; justify-content: center; padding: .45rem; }
     [data-nav="collapsed"] .sidebar .nav, [data-nav="collapsed"] .nav-toggle-wrap { padding-left: .75rem; padding-right: .75rem; }
     [data-nav="collapsed"] .sidebar .nav-item, [data-nav="collapsed"] .nav-toggle { justify-content: center; padding-left: 0; padding-right: 0; }
-    [data-nav="collapsed"] .sidebar .nav-item[aria-current="page"]::before { left: -.75rem; }
+    [data-nav="collapsed"] .sidebar .nav-group { height: 1px; margin: .5rem .5rem; padding: 0; background: rgb(var(--chrome-line)); }
     [data-nav="collapsed"] .sidebar .nav-count { position: absolute; top: .1rem; right: .3rem; min-width: 1.1rem; padding: 0 .25rem; font-size: .65rem; line-height: 1.1rem; }
     [data-nav="collapsed"] .nav-toggle .icon-collapse { display: none; }
     [data-nav="collapsed"] .nav-toggle .icon-expand { display: block; }
@@ -99,10 +101,16 @@
   .topbar { @apply sticky top-0 z-30 flex items-center gap-3 px-4 py-2.5 lg:hidden;
     background: rgb(var(--chrome-bg)); color: rgb(var(--chrome-strong)); box-shadow: inset 0 -1px 0 rgb(var(--chrome-line)); }
   .topbar img { @apply h-9 w-auto; }
-  .mobile-menu summary { @apply ml-auto flex cursor-pointer list-none items-center gap-1.5 rounded border px-3 py-1.5 font-cond text-base; border-color: rgb(var(--chrome-line)); }
+  /* Phone: the main places at the bottom, under the thumb; "Повеќе" opens the whole menu above the bar. */
+  .bottombar { @apply fixed inset-x-0 bottom-0 z-40 grid auto-cols-fr grid-flow-col lg:hidden; padding-bottom: env(safe-area-inset-bottom);
+    background: rgb(var(--chrome-bg)); box-shadow: inset 0 1px 0 rgb(var(--chrome-line)); }
+  .bottombar > a, .bottombar summary { @apply flex h-16 cursor-pointer list-none flex-col items-center justify-center gap-0.5 text-xs; color: rgb(var(--chrome-text)); }
+  .bottombar > a svg, .bottombar summary svg { @apply h-6 w-6; }
+  .bottombar > a[aria-current="page"], .bottombar details[open] summary { @apply font-semibold text-garnet-700; }
+  @media (max-width: 1023px) { .shell .main { padding-bottom: 6.5rem; } .shell .savebar { bottom: 4rem; } }
   .mobile-menu summary::-webkit-details-marker { display: none; }
   .mobile-menu[open] .mobile-panel { @apply block; }
-  .mobile-panel { @apply absolute inset-x-0 top-full hidden pb-3 shadow-lg; background: rgb(var(--chrome-bg)); }
+  .mobile-panel { @apply absolute inset-x-0 bottom-full hidden overflow-y-auto border-t border-rule pb-3 pt-2 shadow-lg; max-height: calc(100dvh - 8rem); background: rgb(var(--chrome-bg)); }
   .mobile-user { @apply flex items-center gap-4 border-t px-6 pt-3 text-sm; border-color: rgb(var(--chrome-line)); color: rgb(var(--chrome-muted)); }
 
   .demo-bar { @apply flex items-center justify-center gap-2 border-b border-gold-600/40 bg-gold-300 px-4 py-1.5 text-center text-sm text-garnet-900; }
@@ -110,8 +118,9 @@
   .main { @apply mx-auto w-full max-w-[100rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-9; }
 
   /* ---------- page header */
-  .page-head { @apply mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3; }
-  .page-title { @apply font-cond text-2xl font-semibold leading-tight text-ink; }
+  .page-head { @apply mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 md:flex-nowrap; }
+  .page-head > .actions, .page-head > .btn { @apply md:shrink-0; }
+  .page-title { @apply font-cond text-[1.625rem] font-semibold leading-tight text-ink sm:text-2xl; }
   .page-sub { @apply mt-1 text-sm text-slate-600; }
   .crumb { @apply mb-2 inline-flex items-center gap-1 text-sm text-garnet-700 hover:underline; }
   .actions { @apply flex flex-wrap items-center gap-2; }
@@ -122,10 +131,11 @@
   .strip { @apply rounded-md border border-rule bg-surface/70 p-4; }
 
   /* ---------- buttons */
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded bg-garnet-700 px-4 py-2 font-cond text-base font-semibold text-white hover:bg-garnet-800 active:translate-y-px; }
-  .btn svg, .btn-secondary svg, .btn-danger svg { @apply h-4 w-4; }
-  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded border border-rule bg-surface px-4 py-2 font-cond text-base font-medium text-ink hover:border-slate-400 hover:bg-slate-50 active:translate-y-px; }
-  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded border border-garnet-200 bg-surface px-4 py-2 font-cond text-base font-medium text-garnet-700 hover:bg-garnet-50; }
+  .btn { @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 whitespace-nowrap rounded bg-garnet-700 px-5 py-1.5 text-base font-semibold text-white hover:bg-garnet-800 active:translate-y-px; }
+  .btn svg, .btn-secondary svg, .btn-danger svg { @apply h-5 w-5; }
+  .btn-big { @apply min-h-[3.25rem] px-6 text-lg; }
+  .btn-secondary { @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 whitespace-nowrap rounded border border-slate-300 bg-surface px-4 py-1.5 text-base font-medium text-ink hover:border-slate-400 hover:bg-slate-50 active:translate-y-px; }
+  .btn-danger { @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 whitespace-nowrap rounded border border-garnet-200 bg-surface px-4 py-1.5 text-base font-medium text-garnet-700 hover:bg-garnet-50; }
   .link { @apply text-garnet-700 underline-offset-2 hover:underline; }
 
   /* ---------- forms */
@@ -135,9 +145,6 @@
   .answer-ol { @apply list-decimal space-y-1 pl-5; }
   /* ---------- assistant pop-up: phone the whole screen, laptop a window in the corner, wide screen docked: the page
      makes room, so it never covers what someone is typing in. Above the map (its layers go up to 1000). */
-  .pop-open { @apply fixed bottom-4 right-4 z-[1050] grid h-14 w-14 place-items-center rounded-full bg-garnet-700 text-white shadow-lg hover:bg-garnet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-garnet-700; }
-  body:has(.savebar) .pop-open, body:has(.leaflet-container) .pop-open { bottom: 5.5rem; }  /* not over "Зачувај" or the map's source */
-  [data-asistent="open"] .pop-open { display: none; }
   .pop { @apply fixed inset-0 z-[1100] flex flex-col bg-paper sm:inset-auto sm:bottom-4 sm:right-4 sm:h-[min(44rem,calc(100vh-2rem))] sm:w-[26rem] sm:overflow-hidden sm:rounded-md sm:border sm:border-rule sm:shadow-lg; }
   .pop[hidden] { display: none; }
   .pop-head { @apply flex items-center gap-1 border-b border-rule bg-surface px-4 py-2; }
@@ -151,7 +158,7 @@
   }
   @media print { [data-asistent="open"] .shell { padding-right: 0; } }
   .label { @apply mb-1 block text-sm font-medium text-slate-700; }
-  .input { @apply block w-full rounded border border-slate-300 bg-surface px-3 py-2 text-base text-ink placeholder:text-slate-400 focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
+  .input { @apply block min-h-[2.75rem] w-full rounded border border-slate-300 bg-surface px-3 py-2 text-base text-ink placeholder:text-slate-400 focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
   .input:disabled, .input[disabled] { @apply border-slate-200 bg-slate-50 text-slate-700; }
   .has-error .input { @apply border-garnet-500 bg-garnet-50/40; }
   .field-error { @apply mt-1 text-sm text-garnet-700; }
@@ -162,7 +169,7 @@
   /* choices: a code box like the boxes in the right margin of the paper form */
   .choices { @apply flex flex-wrap gap-x-2 gap-y-2; }
   .choices-grid { @apply grid gap-2 sm:grid-cols-2 xl:grid-cols-3; }
-  .choice { @apply inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 bg-surface py-1 pl-1 pr-3 text-sm hover:border-slate-400; }
+  .choice { @apply inline-flex cursor-pointer items-center gap-2 rounded border border-slate-200 bg-surface min-h-[2.75rem] py-1 pl-1.5 pr-3.5 text-sm hover:border-slate-400; }
   .choice input { @apply sr-only; }
   .choice:has(input:checked) { @apply border-garnet-600 bg-garnet-50 text-garnet-900; }
   .choice:has(input:focus-visible) { @apply ring-2 ring-gold-500; }
@@ -186,8 +193,8 @@
       rgb(var(--surface));
   }
   .table { @apply w-full border-separate border-spacing-0 text-left text-sm; }
-  .table th { @apply whitespace-nowrap border-b border-slate-300 bg-slate-100/60 px-4 py-2.5 align-bottom font-cond text-sm font-semibold text-slate-700; }
-  .table td { @apply border-b border-slate-100 px-4 py-2.5 align-middle; }
+  .table th { @apply whitespace-nowrap border-b border-slate-300 bg-slate-100/60 px-3 py-2.5 align-bottom text-sm sm:px-4 font-semibold text-slate-700; }
+  .table td { @apply border-b border-slate-100 px-3 py-3 sm:px-4 align-middle; }
   /* faint stripes; .table-plain turns them off where rows carry their own shading (the rota) */
   .table:not(.table-plain) tbody tr:nth-child(even) td { @apply bg-slate-50/60; }
   .table tbody tr:nth-child(n):hover td { @apply bg-garnet-50/60; }
@@ -199,6 +206,8 @@
   .table-report th, .table-report td { @apply whitespace-nowrap px-3; }
   .table-report td.txt { @apply min-w-[10rem] whitespace-normal; }
   .sheet-no { @apply font-cond text-lg font-semibold text-garnet-700 hover:underline; }
+  .miss { @apply block text-sm font-medium leading-snug text-amber-800; }
+  .done { @apply inline-flex items-center gap-1.5 text-sm text-emerald-800; }
   .pill { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium; }
   .pill-ok { @apply bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200; }
   .pill-warn { @apply bg-gold-300/40 text-garnet-900 ring-1 ring-inset ring-gold-500/60; }
@@ -223,7 +232,7 @@
   .savebar { @apply sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-end gap-3 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10; }
 
   /* fixed-row tables (P-2) */
-  .input-cell { @apply ml-auto w-24 px-2 py-1 text-right; }
+  .input-cell { @apply min-h-[2.375rem] ml-auto w-24 px-2 py-1 text-right; }
   .grid-table td { @apply py-1.5 align-middle; }
 
   /* ---------- home ledger: lines like on the paper sheet */
@@ -232,7 +241,6 @@
   .ledger-num { @apply inline-flex min-w-[3rem] items-center justify-center rounded-sm border border-slate-300 bg-slate-50 px-2 py-0.5 font-cond text-xl font-semibold text-ink; }
   .ledger-row.warn .ledger-num, .ledger-num.warn { @apply border-gold-500 bg-gold-300/40 text-garnet-900; }
   a.ledger-num { @apply hover:border-slate-400; }
-  .home-table td { @apply py-3; }
   /* sheet number and year, typed in the page title */
   .title-input { @apply inline-block rounded border border-slate-300 bg-surface px-2 py-0 text-center font-cond text-2xl font-semibold text-ink focus:border-garnet-600 focus:outline-none focus:ring-2 focus:ring-garnet-600/20; }
   .title-number { @apply w-20; }
@@ -260,7 +268,7 @@
   .karton-code.c-edit { background: #c8efd9; color: #0b5132; border-color: #1f9d63; }
   .name-link { @apply hover:text-garnet-700 hover:underline; }
   .pill-edit { background: #c8efd9; color: #0b5132; }
-  .duty-live { @apply flex flex-wrap items-center justify-between gap-3 rounded-md border border-garnet-600/30 bg-garnet-50 px-4 py-3 text-garnet-900; }
+  .duty-live { @apply flex flex-wrap items-center justify-between gap-3 rounded-md px-5 py-3; }
   .day-head { @apply flex items-center gap-2 border-b border-rule px-5 py-3 font-cond text-base font-semibold; }
   .roster { @apply grid gap-x-6 gap-y-1 px-5 pb-5 pt-2 text-sm sm:grid-cols-2; }
 
@@ -292,7 +300,6 @@
   .tab-done { @apply shrink-0 text-emerald-700; }
   .next-tab { @apply mt-6 flex justify-end border-t border-slate-100 pt-5; }
   /* demo marking: small, inside the menu, instead of a bar over every page */
-  .fire-alert { @apply mb-5 flex items-center gap-3 rounded-md border border-garnet-600/30 bg-garnet-50 px-4 py-3 text-garnet-900 hover:border-garnet-600/60; }
   .demo-tag { @apply mx-5 -mt-1 mb-3 flex items-center gap-2 rounded border border-gold-500/50 bg-gold-500/10 px-2.5 py-1.5 text-xs leading-snug; color: rgb(var(--chrome-warn)); }
   .demo-chip { @apply rounded border border-gold-500/60 px-1.5 py-0.5 text-xs font-medium; color: rgb(var(--chrome-warn)); }
   /* small drop-down menu (download) */
@@ -303,36 +310,70 @@
   .menu-panel svg { @apply mt-0.5 h-4 w-4 shrink-0 text-slate-500; }
 
   /* ---------- shift schedule */
-  .subnav { @apply mb-6 flex gap-1 overflow-x-auto border-b border-rule; }
-  .subnav a { @apply -mb-px inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 font-cond text-base font-medium text-slate-600 hover:text-ink; }
-  .subnav a[aria-current="page"] { @apply border-garnet-700 text-garnet-800; }
+  .subnav { @apply mb-6 flex flex-wrap gap-x-1 border-b border-rule; }
+  .subnav > a, .subnav summary { @apply -mb-px inline-flex cursor-pointer list-none shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-base text-slate-700 hover:text-ink; }
+  .subnav .menu-panel { @apply left-0 right-auto w-56; }
+  .subnav .menu-panel a { @apply text-base; }
+  .subnav [aria-current="page"] { @apply border-garnet-700 font-semibold text-garnet-800; }
   /* each shift keeps its colour from its name: 1 Црвена, 2 Сина, 3 Зелена, 4 Златна */
   .shift { @apply inline-flex items-center gap-1.5 whitespace-nowrap; }
-  .shift::before { content: ""; @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full; }
-  .shift.s1::before { @apply bg-red-600; }
-  .shift.s2::before { @apply bg-blue-600; }
-  .shift.s3::before { @apply bg-emerald-600; }
-  .shift.s4::before { @apply bg-gold-500; }
-  .duty { @apply sheet grid overflow-hidden sm:grid-cols-[1.4fr_1fr]; }
-  .duty-now { @apply relative bg-garnet-700 px-6 py-5 text-white; }
-  .duty-next { @apply border-t border-rule px-6 py-5 sm:border-l sm:border-t-0; }
-  .duty-label { @apply text-sm text-garnet-100; }
-  .duty-next .duty-label { @apply text-slate-600; }
-  .duty-shift { @apply mt-1 font-cond text-3xl font-semibold leading-tight; }
-  .duty-shift .shift { @apply gap-2.5; }
-  .duty-now .shift::before { @apply h-3.5 w-3.5 ring-2 ring-white/80; }
-  .duty-when { @apply mt-1 flex items-center gap-1.5 text-sm; }
+  .shift::before { content: ""; @apply inline-block h-3 w-3 shrink-0 rounded-full; }
+.shift.s1::before, .s1:is(.duty-now, .duty-live, .cal-shift) { background: #c62828; }
+  .shift.s2::before, .s2:is(.duty-now, .duty-live, .cal-shift) { background: #1f56b0; }
+  .shift.s3::before, .s3:is(.duty-now, .duty-live, .cal-shift) { background: #1b7a4b; }
+  .shift.s4::before, .s4:is(.duty-now, .duty-live, .cal-shift) { background: #f0b81c; }
+  :is(.duty-now, .duty-live, .cal-shift) { color: #fff; }
+  .s4:is(.duty-now, .duty-live, .cal-shift) { color: #24262b; }
+  .duty { @apply sheet mb-5 grid overflow-hidden md:grid-cols-[1.25fr_auto_1fr]; }
+  .duty:not(:has(.duty-people)) { @apply md:grid-cols-[1.25fr_1fr]; }
+  .duty-now { @apply px-6 py-4; }
+  .duty-shift { @apply font-cond text-3xl font-semibold; }
+  .duty-people { @apply flex flex-wrap items-center gap-x-7 gap-y-3 px-6 py-4; }
+  .duty-people p { @apply whitespace-nowrap; }
+  .duty-people b { @apply block font-cond text-3xl font-semibold leading-none; }
+  .duty-next { @apply flex flex-col justify-center border-t border-rule px-6 py-4 text-slate-700 md:border-l md:border-t-0; }
+  .duty-next .shift { @apply gap-2 font-medium text-ink; }
+  .duty-when { @apply flex items-center gap-1.5; }
+
+  /* ---------- home page: what is happening now */
+  .board-clock { @apply ml-2 text-slate-500; }
+  .board { @apply grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]; }
+  .board-col { @apply grid gap-5; }
+  .board-box { @apply overflow-hidden; }
+  .board-box h2 { @apply px-5 pb-2.5 pt-3.5 text-xl font-semibold; }
+  .board-box h2 a { @apply underline-offset-4 hover:underline; }
+  .board-row { @apply flex min-h-[3.75rem] items-center gap-4 border-t border-rule px-5 py-2; }
+  .board-row p { @apply text-sm text-slate-600; }
+  .board-main { @apply font-semibold underline-offset-4 hover:underline; }
+  .board-name { @apply min-w-0 flex-1 font-medium; }
+  .veh-out { @apply font-medium text-garnet-700; }
+  .veh-in { @apply text-slate-600; }
+  .board-line { @apply block border-t border-rule px-5 py-3 underline decoration-slate-400 underline-offset-4 hover:bg-slate-50; }
+  .board-none { @apply border-t border-rule px-5 py-4 text-slate-600; }
+
+  /* ---------- the month as a calendar, in the colours of the shifts */
+  .cal { @apply grid grid-cols-7 gap-1 sm:gap-1.5; }
+  .cal-wd { @apply px-1 text-sm font-medium text-slate-600 sm:px-2; }
+  .cal-day { @apply flex min-w-0 flex-col gap-1 rounded border border-rule bg-surface p-1 hover:border-slate-500 sm:px-2 sm:py-1.5; }
+  .cal-day.today { box-shadow: 0 0 0 2px rgb(var(--ink)); }
+  .cal-head { @apply flex min-w-0 items-baseline gap-2; }
+  .cal-head b { @apply font-cond text-lg font-semibold leading-snug; }
+  .cal-hol { @apply hidden min-w-0 truncate text-xs text-garnet-700 md:block; }
+  .cal-day:has(.cal-hol) .cal-head b { @apply text-garnet-700; }
+  .cal-shift { @apply flex items-center justify-center gap-1 rounded-sm px-1 py-0.5 text-sm font-medium sm:justify-start sm:gap-1.5 sm:px-2; }
+  .cal-shift svg { @apply h-3.5 w-3.5 shrink-0; }
+  .cal-word { @apply hidden lg:inline; }
   .pill-day { @apply bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200; }
   .pill-night { @apply bg-indigo-50 text-indigo-900 ring-1 ring-inset ring-indigo-200; }
   .pill-go { @apply bg-gold-300/50 text-garnet-900 ring-1 ring-inset ring-gold-500/60; }
   .pill-b { @apply bg-rose-50 text-rose-800 ring-1 ring-inset ring-rose-200; }
   .pill-po { @apply bg-sky-50 text-sky-900 ring-1 ring-inset ring-sky-200; }
-  .seg { @apply inline-flex overflow-hidden rounded border border-slate-300 bg-surface; }
-  .seg button, .seg a { @apply inline-flex items-center gap-1.5 border-r border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 last:border-r-0 hover:bg-slate-50; }
-  .seg [aria-pressed="true"] { @apply bg-garnet-700 text-white hover:bg-garnet-700; }
+  .seg { @apply inline-flex max-w-full overflow-x-auto rounded border border-slate-300 bg-surface; }
+  .seg button, .seg a { @apply inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 border-r border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 last:border-r-0 hover:bg-slate-50; }
+  .seg [aria-pressed="true"], .seg [aria-current="page"] { @apply bg-garnet-700 text-white hover:bg-garnet-700; }
   .month { @apply inline-flex items-center rounded border border-slate-300 bg-surface; }
   .month a { @apply px-3 py-2 text-slate-600 hover:bg-slate-50 hover:text-ink; }
-  .month span { @apply min-w-[9.5rem] border-x border-slate-200 px-3 py-2 text-center font-cond text-base font-semibold capitalize; }
+  .month span { @apply min-w-[11rem] border-x border-slate-200 px-3 py-2 text-center text-base font-semibold capitalize; }
   .legend { @apply flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600; }
   .legend .code { @apply mr-1.5; }
   .matrix-wrap { @apply sheet overflow-x-auto; }

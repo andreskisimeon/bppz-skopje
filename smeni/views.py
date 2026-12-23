@@ -58,6 +58,7 @@ def pregled(request):
              "today": p.date == now.date()} for p in plan]
     return render(request, "smeni/pregled.html", {
         "y": y, "m": m, "prev": prev, "nxt": nxt, "month_name": raspored.MONTHS[m], "days": days, "duty": duty,
+        "blank": range(plan[0].date.weekday()), "weekdays": [d[:3] for d in raspored.WEEKDAYS],
         "shifts": shifts, "duty_shift": shifts.get(duty["shift"]), "next_shift": shifts.get(duty["next"]),
         "stats": raspored.shift_stats(plan, anchor), "anchor": anchor,
     })

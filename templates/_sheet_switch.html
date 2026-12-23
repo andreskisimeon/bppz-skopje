@@ -1,0 +1,2 @@
+{# On a phone the bottom bar has one "Листови": here the two kinds are one touch apart. #}
+{% if perms.p1.view_pozar and perms.p2.view_pozar2 %}<div class="seg mb-4 lg:hidden"><a href="{% url 'p1:lista' %}" {% if app == 'p1' %}aria-current="page"{% endif %}>Во објекти</a><a href="{% url 'p2:lista' %}" {% if app == 'p2' %}aria-current="page"{% endif %}>На отворено</a></div>{% endif %}

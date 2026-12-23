@@ -17,8 +17,8 @@
 {% include "smeni/_nav.html" %}
 
 {% if duty %}
-<div class="duty-live mb-5" data-end="{{ end|date:'c' }}" data-now="{{ now|date:'c' }}">
-  <span>Сега дежура <b>{{ duty_shift }}</b>, {% if duty.phase == 'DAY' %}денска{% else %}ноќна{% endif %}{% if duty_shift.komandir %}, командир {{ duty_shift.komandir.polno_ime }}{% if duty_shift.komandir.telefon %} ({{ duty_shift.komandir.telefon }}){% endif %}{% endif %}.</span>
+<div class="duty-live s{{ duty.shift }} mb-5" data-end="{{ end|date:'c' }}" data-now="{{ now|date:'c' }}">
+  <span>Сега на смена: <b>{{ duty_shift }}</b>, {% if duty.phase == 'DAY' %}денска{% else %}ноќна{% endif %}{% if duty_shift.komandir %}, командир {{ duty_shift.komandir.polno_ime }}{% if duty_shift.komandir.telefon %} ({{ duty_shift.komandir.telefon }}){% endif %}{% endif %}.</span>
   <span>До крајот на смената: <b data-countdown>{{ end|timeuntil }}</b></span>
 </div>
 {% endif %}

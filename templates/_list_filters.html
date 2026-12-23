@@ -13,7 +13,7 @@
     </div>
   </div>
   <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-    <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="nepotpolni" value="1" {% if f.nepotpolni %}checked{% endif %}> Само непотполни</label>
+    <label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-garnet-700" name="nepotpolni" value="1" {% if f.nepotpolni %}checked{% endif %}> Само за дополнување</label>
     <details class="more-filters group" {% if f.broj or f.opstina or f.od or f.do or f.bez_dokument %}open{% endif %}>
       <summary class="link cursor-pointer list-none">Повеќе филтри</summary>
       <div class="mt-3 grid gap-3 sm:grid-cols-[7rem_minmax(0,1fr)_9rem_9rem]">

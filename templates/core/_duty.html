@@ -1,0 +1,10 @@
+{% load icons %}<div class="duty-now s{{ duty.shift.broj }}">
+  <p>Сега на смена</p>
+  <p class="duty-shift">{{ duty.shift }}</p>
+  <p>{% if duty.night %}ноќна{% else %}денска{% endif %}, до {{ duty.until }}</p>
+</div>
+<div class="duty-people">
+  {% if duty.people %}<p><b>{{ duty.people.prisutni }}</b>на работа</p><p><b>{{ duty.people.otsutni }}</b>отсутни</p>{% endif %}
+  <a class="btn-secondary" href="{% url 'smeni:den' %}?datum={{ duty.started|date:'Y-m-d' }}">{% icon "users" %}{% if perms.smeni.view_vraboten %}Види ги луѓето{% else %}Види го денот{% endif %}</a>
+</div>
+<div class="duty-next"><p>Од {{ duty.until }}{% if duty.tomorrow %} утре{% endif %}</p><p><span class="shift s{{ duty.next.broj }}">{{ duty.next }}</span></p></div>

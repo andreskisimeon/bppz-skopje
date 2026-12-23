@@ -29,13 +29,14 @@ module.exports = {
         cond: ['"Fira Sans Condensed"', '"Fira Sans"', "Arial Narrow", "sans-serif"],
       },
       fontSize: {
-        // 13 / 15 / 17 / 21 / 28
-        xs: ["0.8125rem", { lineHeight: "1.15rem" }],
-        sm: ["0.875rem", { lineHeight: "1.3rem" }],
-        base: ["0.9375rem", { lineHeight: "1.45rem" }],
-        lg: ["1.0625rem", { lineHeight: "1.5rem" }],
-        xl: ["1.3125rem", { lineHeight: "1.75rem" }],
-        "2xl": ["1.75rem", { lineHeight: "2.1rem" }],
+        // 14 / 16 / 17 / 19 / 23 / 32: large enough to read without leaning in
+        xs: ["0.875rem", { lineHeight: "1.25rem" }],
+        sm: ["1rem", { lineHeight: "1.45rem" }],
+        base: ["1.0625rem", { lineHeight: "1.6rem" }],
+        lg: ["1.1875rem", { lineHeight: "1.65rem" }],
+        xl: ["1.4375rem", { lineHeight: "1.85rem" }],
+        "2xl": ["2rem", { lineHeight: "2.3rem" }],
+        "3xl": ["2.25rem", { lineHeight: "2.5rem" }],
       },
     },
   },

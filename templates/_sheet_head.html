@@ -1,5 +1,5 @@
 {% load icons sheet_tags %}
-<a class="crumb" href="{{ list_url }}">{% icon "back" "h-4 w-4" %}Лист {{ kind }}</a>
+<a class="crumb" href="{{ list_url }}">{% icon "back" "h-4 w-4" %}{% if kind == "П-1" %}Пожари во објекти{% else %}Пожари на отворено{% endif %}</a>
 <div class="page-head mb-4">
   <div>
     <h1 class="page-title flex flex-wrap items-center gap-x-2 gap-y-1">

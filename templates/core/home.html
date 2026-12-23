@@ -1,45 +1,33 @@
 {% extends "base.html" %}
-{% load icons %}
+{% load static icons %}
 {% block title %}Почетна · {{ ORG_NAME }}{% endblock %}
+{% block head %}{% if points is not None %}{% include "aktivni/_head.html" %}{% endif %}<script src="{% static 'js/pocetna.js' %}" defer></script>{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1 class="page-title">Преглед за {{ year }}</h1>
-    {% with name=user.get_full_name|default:user.username %}<p class="page-sub">{% if roles %}{% if name not in roles %}{{ name }}, {% endif %}{{ roles|join:", " }}{% else %}{{ name }}. Немате доделена улога: јавете се на администраторот{% endif %}</p>{% endwith %}
+<div class="page-head" data-board="{% url 'core:board' %}">
+  <h1 class="page-title" id="part-now">{% include "core/_now.html" %}</h1>
+  {% if perms.aktivni.add_aktivenpozar %}<a class="btn btn-big" href="{% url 'aktivni:nov' %}">{% icon "plus" %}Пријави пожар</a>
+  {% elif summaries %}<div class="actions">{% for s in summaries %}{% if s.can_add %}<a class="btn" href="{% url s.app|add:':nov' %}">{% icon "plus" %}Нов лист {{ s.label }}</a>{% endif %}{% endfor %}</div>{% endif %}
+</div>
+<p id="board-stale" class="error-box mb-4" role="alert" hidden></p>
+{% if not roles %}<p class="note-box mb-4">Немате доделена улога: јавете се на администраторот.</p>{% endif %}
+
+{% if duty %}<section class="duty" id="part-duty" aria-label="Смена">{% include "core/_duty.html" %}</section>{% endif %}
+
+<div class="board">
+  {% if points is not None %}<section class="sheet board-box" aria-labelledby="h-fires">
+    <h2 id="h-fires"><a href="{% url 'aktivni:karta' %}">Активни пожари</a></h2>
+    <div class="board-map"><div id="fire-map" class="fire-map" data-mode="home" data-tiles="{% url 'aktivni:karta' %}karta/{z}/{x}/{y}.mvt" role="region" aria-label="Карта на Скопје со активните пожари"></div></div>
+    <div id="part-fires">{% include "core/_fires.html" %}</div>
+  </section>{{ centre|json_script:"map-centre" }}{{ points|json_script:"map-points" }}{% endif %}
+  <div class="board-col">
+    {% if in_station is not None %}<section class="sheet board-box" aria-labelledby="h-vehicles">
+      <h2 id="h-vehicles"><a href="{% url 'vozila:dnevnik' %}">Возила</a></h2>
+      <div id="part-vehicles">{% include "core/_vehicles.html" %}</div>
+    </section>{% endif %}
+    {% if summaries %}<section class="sheet board-box" aria-labelledby="h-todo">
+      <h2 id="h-todo">Треба да се доврши</h2>
+      <div id="part-todo">{% include "core/_todo.html" %}</div>
+    </section>{% endif %}
   </div>
-  {% if summaries %}<div class="actions">
-    {% for s in summaries %}{% if s.can_add %}<a class="btn" href="{% url s.app|add:':nov' %}">{% icon "plus" %}Нов лист {{ s.label }}</a>{% endif %}{% endfor %}
-  </div>{% endif %}
 </div>
-
-{% if ACTIVE_FIRES %}
-<a class="fire-alert group" href="{% url 'aktivni:karta' %}">{% icon "pin" "h-5 w-5 shrink-0" %}<span><strong>{{ ACTIVE_FIRES }} {% if ACTIVE_FIRES == 1 %}активен пожар{% else %}активни пожари{% endif %}</strong> во моментов</span><span class="ml-auto font-medium underline-offset-2 group-hover:underline">Отвори ја картата</span></a>
-{% endif %}
-
-{% if summaries %}
-<div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-  <section class="table-wrap" aria-label="Листови во {{ year }}">
-    <table class="table table-plain home-table">
-      <thead><tr><th>Листови во {{ year }}</th>{% for s in summaries %}<th class="num w-28"><a class="hover:text-garnet-700" href="{% url s.app|add:':lista' %}">Лист {{ s.label }}</a></th>{% endfor %}</tr></thead>
-      <tbody>
-      {% for label, cells in table %}<tr><td>{{ label }}</td>{% for n, url, warn in cells %}<td class="num"><a class="ledger-num {% if warn %}warn{% endif %}" href="{{ url }}">{{ n }}</a></td>{% endfor %}</tr>{% endfor %}
-      </tbody>
-    </table>
-  </section>
-
-  <section class="sheet" aria-label="Последно внесени">
-    <h2 class="border-b border-rule px-5 py-3 font-cond text-base font-semibold text-slate-700">Последно внесени</h2>
-    {% if latest %}
-    <ul class="divide-y divide-slate-100 text-sm">
-      {% for x, s in latest %}<li><a class="grid grid-cols-[3rem_4.5rem_1fr_auto] items-baseline gap-3 px-5 py-2.5 hover:bg-slate-50" href="{% url s.app|add:':uredi' x.pk %}">
-        <span class="text-xs text-slate-500">{{ s.label }}</span>
-        <span class="sheet-no text-base">{{ x.reden_broj }}/{{ x.godina }}</span>
-        <span class="truncate text-slate-700">{% if s.app == 'p1' %}{{ x.ulica_broj|default:"без адреса" }}{% else %}{{ x.naseleno_mesto_ime|default:x.pobliska_lokacija|default:"без локација" }}{% endif %}</span>
-        <span class="whitespace-nowrap text-xs text-slate-500">{{ x.created_at|date:"d.m.Y" }}</span>
-      </a></li>{% endfor %}
-    </ul>
-    {% else %}<p class="px-5 py-6 text-sm text-slate-500">Сè уште нема внесени листови.</p>{% endif %}
-  </section>
-</div>
-{% endif %}
 {% endblock %}

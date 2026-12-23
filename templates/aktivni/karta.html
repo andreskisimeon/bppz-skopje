@@ -10,7 +10,7 @@
   </div>
   <div class="actions">
     <a class="btn-secondary" href="{% url 'aktivni:istorija' %}">Историја</a>
-    {% if perms.aktivni.add_aktivenpozar %}<a class="btn" href="{% url 'aktivni:nov' %}">{% icon "plus" %}Нов пожар</a>{% endif %}
+    {% if perms.aktivni.add_aktivenpozar %}<a class="btn" href="{% url 'aktivni:nov' %}">{% icon "plus" %}Пријави пожар</a>{% endif %}
   </div>
 </div>
 

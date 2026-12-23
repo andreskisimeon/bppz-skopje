@@ -180,3 +180,14 @@ never pasted in chat; do not change the demo login until the Commandant decides.
 - User's decision: Groq's free plan (very low budget); Claude stays possible with its own key (`asistent/usluga.py`). Test on
   invented data against the real Groq: results and limits in docs/ASISTENT.md. openai/gpt-oss-120b is still to be asked again: sick
   leave this month, kilometres of a vehicle, active fires. Backup when the day's limit is used up: openai/gpt-oss-20b with the same key (tested), then Claude if its key is set (`usluga.services()`).
+
+## New look (2026-12-24)
+
+- The user chose sample "A" (duty board). Home page = `core.views.home`: shift now and next, open fires with a map, vehicles, what is
+  left to finish. Parts are templates `templates/core/_*.html`; `static/js/pocetna.js` asks `/sostojba/` every 30 s and replaces only what changed.
+- That refresh does not count as activity (`core.middleware.SessionMiddleware`, `response.not_activity`), so the home page still logs out
+  after 30 minutes. The fire map keeps the login alive, as before.
+- How many people are at work shows only to those who may enter fires (they already saw it on the fire form).
+- Menu in three groups with plain names; on a phone a bar at the bottom (`templates/_bottombar.html`). The assistant opens from the menu;
+  the floating button is gone. Lists say in words what is missing (`missing_words`). Schedule is a month calendar.
+- Larger text and 44 px buttons: sizes in `frontend/tailwind.config.js`. Printed sheets, data and rights are unchanged.

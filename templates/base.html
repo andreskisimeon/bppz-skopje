@@ -23,11 +23,12 @@
   <aside class="sidebar print:hidden" aria-label="Мени">
     <a href="{% url 'core:home' %}" class="brand">
       {% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}
-      <span><span class="brand-name block">{{ ORG_NAME }}</span><span class="brand-sub block">{{ ORG_FULL_NAME }}</span></span>
+      <span class="brand-name" title="{{ ORG_FULL_NAME }}">{{ ORG_NAME }}</span>
     </a>
     {% if DEMO_MODE %}<p class="demo-tag" title="Не внесувајте вистински пожари.{% if not TWO_STEP_REQUIRED %} Најавата е само со лозинка.{% endif %}">{% icon "warn" "h-4 w-4 shrink-0" %}<span class="nav-label">Демо верзија со измислени податоци</span></p>{% endif %}
     {% include "_nav.html" %}
     <div class="nav-toggle-wrap">
+      {% include "_nav_asistent.html" %}
       <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="true" title="Собери го менито">{% icon "collapse" "icon-collapse" %}{% icon "expand" "icon-expand" %}<span class="nav-label">Собери го менито</span></button>
     </div>
     <div class="userbox">
@@ -46,18 +47,6 @@
     <header class="topbar print:hidden">
       <a href="{% url 'core:home' %}" class="flex items-center gap-2 font-cond text-lg font-semibold">{% if LOGO_URL %}<img src="{{ LOGO_URL }}" alt="">{% endif %}{{ ORG_NAME }}</a>
       {% if DEMO_MODE %}<span class="demo-chip" title="Демо верзија со измислени податоци. Не внесувајте вистински пожари.">Демо</span>{% endif %}
-      <details class="mobile-menu ml-auto">
-        <summary>{% icon "menu" "h-5 w-5" %}Мени</summary>
-        <div class="mobile-panel">
-          {% include "_nav.html" %}
-          <div class="mobile-user">
-            <span class="chrome-strong font-medium">{{ user.get_full_name|default:user.username }}</span>
-            <a class="underline" href="{% url 'accounts:password_change' %}">Лозинка</a>
-            <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="underline">Одјава</button></form>
-            <span class="ml-auto">{% include "_theme_switch.html" %}</span>
-          </div>
-        </div>
-      </details>
     </header>
     <main class="main">
       {% include "_messages.html" %}
@@ -65,6 +54,7 @@
     </main>
   </div>
 </div>
+{% include "_bottombar.html" %}
 {% if ASSISTANT and perms.asistent.koristi and app != "asistent" and not user.must_change_password %}{% include "asistent/_prozorec.html" %}{% endif %}
 {% else %}
 {% if DEMO_MODE %}<div class="demo-bar">{% icon "warn" "h-4 w-4 shrink-0" %}<span>Демо верзија со измислени податоци.{% if not TWO_STEP_REQUIRED %}<span class="hidden sm:inline"> Најавата е само со лозинка.</span>{% endif %}</span></div>{% endif %}

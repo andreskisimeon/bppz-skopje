@@ -223,7 +223,7 @@ class PrivacyTests(AssistantBase):
         self.assertIn("Отсуства вкупно", hours["koloni"])
         self.assertNotIn("Годишен одмор", hours["koloni"])  # otherwise the rest is the sick leave
         self.assertEqual([r[0] for r in absences["redovi"]], [f"[V{self.petar.pk}]"])
-        self.assertIn("Боледувања: 1", absences["napomeni"][0])
+        self.assertIn("Боледувања во овој период: 1", absences["napomeni"][0])
 
     def test_addresses_and_drivers_stay_here(self):
         fire(adresa="Тајна улица 5", opis="Таен опис", rakovodi="Таен Раководител", prijaven=datetime(2026, 3, 4, 8, tzinfo=SK))
@@ -517,6 +517,15 @@ class GroqTests(AssistantBase):
                                      groq_error(400, code="tool_use_failed"), groq_error(503), groq("Може.")), "Може.")
         self.assertEqual(self.naps, [12.5, 1, 1])
 
+    def test_too_much_for_a_whole_minute_is_trimmed_not_waited_for(self):
+        big = groq_error(429, "tokens per minute (TPM): Limit 8000, Used 0, Requested 9100. Please", **{"retry-after": "5"})
+        look = groq("", ("pregledaj", {"izvor": "dezurstvo", "datum": "2026-03-10"}))
+        self.assertContains(self.ask(self.boss, "Може?", look, look, big, groq("Може.")), "Може.")
+        first, second = [json.loads(m["content"]) for m in FakeClaude.calls[-1][2]["messages"] if m["role"] == "tool"]
+        self.assertEqual(("redovi" in first, "broj_redovi" in first, "redovi" in second, self.naps), (False, True, True, []))
+        with self.assertLogs("asistent", "ERROR"):
+            self.assertContains(self.ask(self.boss, "Може?", big), "премногу податоци")
+
     def test_every_failure_says_what_to_do(self):
         for answers, says in (
             ([groq_error(401)], "Клучот за асистентот не важи"),
@@ -579,6 +588,22 @@ class TableTests(AssistantBase):
                 if c.access == podatoci.SEND:
                     t.sort(c.label)
 
+    def test_sums_by_column(self):
+        for n, month in ((1, 3), (2, 3), (3, 7)):
+            Pozar.objects.create(godina=2026, reden_broj=n, pozar_nastanal=datetime(2026, month, 1, 0, 30, tzinfo=SK), materijalna_steta_den=n)
+        t = podatoci.table(self.boss, "listovi_p1", {}).group("настанал")
+        self.assertEqual([r[:3] for r in t.rows], [["03.2026", 2, 3], ["07.2026", 1, 3]])
+        t = podatoci.table(self.boss, "casovi_vraboteni", {"godina": 2026, "mesec": 3})
+        shifts, all_ = t.group("Смена"), t.totals()
+        self.assertEqual([r[1] for r in shifts.rows], [1, 1])
+        self.assertEqual(shifts.totals()[2], all_[4])
+        self.assertNotIn("Боледување", [c.label for c in shifts.cols])
+        t = podatoci.table(self.boss, "otsustva", {"od": "2026-03-01", "do": "2026-03-31"}).group("Вид")
+        self.assertEqual([r[0] for r in t.rows], ["Годишен одмор (ГО)"])  # sick leave is not among them
+        for hidden in ("Боледување", "Работно место", "Вработен"):
+            with self.assertRaises(podatoci.DataError):
+                podatoci.table(self.boss, "casovi_vraboteni", {"godina": 2026, "mesec": 3}).group(hidden)
+
     def test_days_of_the_week_are_given_not_worked_out(self):
         now = timezone.make_aware(datetime(2026, 12, 23, 9), SK)
         from unittest import mock
@@ -593,7 +618,9 @@ class TableTests(AssistantBase):
     def test_guide_by_section(self):
         self.ask(self.boss, "Како се внесува отсуство?", use("upatstvo", **{"del": "4"}), text("Вака."))
         self.assertIn("тсуств", self.results()[0]["content"])
-        self.assertEqual(list(razgovor.guide()), [str(n) for n in range(1, len(razgovor.guide()) + 1)])
+        titles = [title for title, _ in razgovor.guide().values()]
+        self.assertTrue(set(razgovor.TOPICS) <= set(titles), titles)
+        self.assertNotIn("Асистент", titles)  # it answered from there instead of from the right section
         self.assertEqual(Prasanje.objects.get().izvori, ["Упатство: Распоред на смени"])
 
 

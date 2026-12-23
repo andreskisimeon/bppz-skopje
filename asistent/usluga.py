@@ -120,6 +120,8 @@ class GroqError(Exception):
     def __init__(self, status, message="", code="", wait=None):
         super().__init__(f"{status} {code} {message}".strip())
         self.status, self.message, self.code, self.wait = status, message, code, wait
+        sizes = re.search(r"Limit (\d+),.*Requested (\d+)", message)
+        self.too_large = status == 413 or bool(status == 429 and sizes and int(sizes[2]) > int(sizes[1]))
 
 
 class Groq:
@@ -172,6 +174,10 @@ class Groq:
                 return self.request("chat/completions", body)
             except GroqError as err:
                 left = self.deadline - time.monotonic()
+                if err.too_large:  # more than a whole minute's limit: waiting never helps
+                    if not self.shrink():
+                        raise
+                    continue
                 if err.status == 429 and err.wait is not None and err.wait < min(left, 90):
                     time.sleep(err.wait + 0.5)
                     continue
@@ -180,6 +186,16 @@ class Groq:
                     time.sleep(1)
                     continue
                 raise
+
+    def shrink(self):
+        """Drop the rows of the oldest table that still has them; its totals stay."""
+        for m in self.messages:
+            if m["role"] == "tool" and '"redovi": [' in m["content"]:
+                data = json.loads(m["content"])
+                del data["redovi"]
+                m["content"] = json.dumps({**data, "napomena": "Редовите се тргнати за да има место."}, ensure_ascii=False)
+                return True
+        return False
 
     def request(self, path, body=None):
         request = urllib.request.Request(
@@ -215,10 +231,10 @@ class Groq:
             return "Моделот не е дозволен во сметката на Groq. Администраторот нека провери на серверот: sudo bppz-assistant check"
         if err.status in (401, 403):
             return BAD_KEY
+        if err.too_large:
+            return "Прашањето бара премногу податоци одеднаш. Прашајте за пократок период или една смена, или побарајте Excel."
         if err.status == 429 and re.search(r"per day|\b[RT]PD\b", err.message):
             return "Бесплатниот дневен лимит на асистентот е потрошен. Обидете се подоцна или утре. Сè друго во системот работи."
-        if err.status == 413:
-            return "Прашањето бара премногу податоци одеднаш. Прашајте за пократок период или една смена, или побарајте Excel."
         return {429: BUSY, -1: SLOW, 0: NO_LINK}.get(err.status, DOWN if err.status >= 500 else FAILED)
 
 

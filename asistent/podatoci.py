@@ -52,11 +52,28 @@ class Table:
             return None
         return [sum((r[i] or 0) for r in self.rows) if c.total else None for i, c in enumerate(self.cols)]
 
+    def _sent(self, label, param):
+        """Only a column that is sent: the order or the groups would give away the others."""
+        name = _pick(label, [c.label for c in self.cols if c.access == SEND], param)
+        return name, next(i for i, c in enumerate(self.cols) if c.label == name)
+
+    def group(self, label):
+        """One row per value (a date: per month) with the number of rows and the totals, the most rows first."""
+        name, by = self._sent(label, "grupiraj_po")
+        sums = [i for i, c in enumerate(self.cols) if c.total and c.access == SEND and i != by]
+        groups = {}
+        for r in self.rows:
+            if not (self.hold and self.hold(r)):
+                v = r[by]
+                if isinstance(v, datetime) and timezone.is_aware(v):
+                    v = timezone.localtime(v)
+                groups.setdefault(f"{v:%m.%Y}" if isinstance(v, date) else v if v not in (None, "") else "(празно)", []).append(r)
+        rows = [[key, len(rs)] + [sum((r[i] or 0) for r in rs) for i in sums] for key, rs in groups.items()]
+        return Table([Col(name), Col("Број на редови", total=True)] + [self.cols[i] for i in sums],
+                     sorted(rows, key=lambda r: (-r[1], str(r[0]))), [*self.notes, f"Збирови по „{name}“, од сите редови."])
+
     def sort(self, label, smallest_first=False):
-        """Only by a column that is sent: the order would give away the others."""
-        labels = [c.label for c in self.cols if c.access == SEND]
-        name = _pick(label, labels, "podredi_po")
-        i = next(i for i, c in enumerate(self.cols) if c.label == name)
+        name, i = self._sent(label, "podredi_po")
         empty = [r for r in self.rows if r[i] in (None, "")]
         self.rows = sorted((r for r in self.rows if r[i] not in (None, "")), key=lambda r: r[i], reverse=not smallest_first) + empty
         self.notes.append(f"Подредено по „{name}“, {'најмалото' if smallest_first else 'најголемото'} прво.")
@@ -382,7 +399,8 @@ def for_sending(t, max_chars=60_000):
     rows = [r for r in t.rows if not (t.hold and t.hold(r))]
     notes, held = list(t.notes), len(t.rows) - len(rows)
     if held:
-        notes.append(f"Боледувања: {held}. Поединечно не се испраќаат тука; ги има во Excel датотеката и во Смени → Отсуства.")
+        notes.append(f"Боледувања во овој период: {held}. Кој е на боледување не ти се испраќа; кажи го бројот и дека "
+                     "корисникот ги гледа имињата во Смени → Отсуства, или во Excel ако побара.")
     sent = []
     for r in rows[:MAX_SENT_ROWS]:
         sent.append(out(r))

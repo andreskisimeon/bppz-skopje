@@ -56,7 +56,7 @@ _WHERE = {
     "godina": {"type": "integer"},
     "mesec": {"type": "integer", "description": "1-12"},
     "smena": {"type": "integer", "description": "Shift 1-4. Leave out for all shifts the user may see."},
-    "vraboten": {"type": "integer", "description": "One employee: the number in their code, 12 for [V12]."},
+    "vraboten": {"type": "integer", "description": "One employee: the number in their code."},
     "opstina": {"type": "string", "description": "Municipality name in Macedonian Cyrillic."},
     "vozilo": {"type": "string", "description": "Vehicle name as in the vehicle list."},
     "namena": {"type": "string", "enum": list(Izlez.Namena.values),
@@ -70,11 +70,17 @@ def _object(properties, *required):
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
+TOPICS = {"Најава": " (лозинка, код)", "Листови П-1 и П-2": " (внес, печатење, документи, бришење)",
+          "Распоред на смени": " (вработени, отсуства, боледување, празници, часови)", "Возила": " (список, излези)",
+          "Улоги": " (кој што смее)"}
+
+
 @lru_cache(maxsize=1)
 def guide():
-    """The user guide by section: {"4": ("Распоред на смени", text)}."""
+    """The user guide by section: {"4": ("Распоред на смени", text)}. Without the one about the assistant itself."""
     text = (settings.BASE_DIR / "docs" / "UPATSTVO.md").read_text(encoding="utf-8")
-    return {n: (title, body.strip()) for n, title, body in re.findall(r"^## (\d+)\. (.+)\n((?:(?!## ).*\n?)*)", text, re.M)}
+    return {n: (title, body.strip()) for n, title, body in re.findall(r"^## (\d+)\. (.+)\n((?:(?!## ).*\n?)*)", text, re.M)
+            if title != "Асистент"}
 
 
 @lru_cache(maxsize=1)
@@ -88,6 +94,9 @@ def tools():
             "schema": _object({**_WHERE, "podredi_po": {
                 "type": "string", "description": "Column name to sort by, largest or latest first. Use it for most / longest / last: "
                                                  "a long table is sent only in part."},
+                "grupiraj_po": {"type": "string", "description": "Column name. Instead of the rows, get the count and the sums per "
+                                                                  "value of that column (per month for a date), over all rows. Use it to "
+                                                                  "compare shifts, municipalities, causes, vehicles, months."},
                 "najmalo_prvo": {"type": "boolean", "description": "With podredi_po: smallest or earliest first."}}, "izvor"),
         },
         {
@@ -105,7 +114,8 @@ def tools():
         {
             "name": "upatstvo",
             "description": "Read one section of the user guide. Use it for every question on how to do something in the system: "
-                           + "; ".join(f"{n} = {title}" for n, (title, _) in guide().items()),
+                           + "; ".join(f"{n} = {title}{TOPICS.get(title, '')}" for n, (title, _) in guide().items())
+                           + ". If the section does not explain it, read another one or say that the guide does not cover it.",
             "schema": _object({"del": {"type": "string", "enum": list(guide())}}, "del"),
         },
     ]
@@ -124,7 +134,8 @@ Facts and numbers
 - If a tool answers with an error, correct the request, or tell the user plainly what is missing or not allowed for their account.
 
 People
-- Employees appear only as codes such as [V12]. Write the code exactly like that: the system shows the reader the name in its place. Never say you cannot see names; the reader sees them.
+- Employees appear only as codes: V and a number in square brackets. Use only codes you received in this conversation, written exactly the same: the system shows the reader the name in its place. Never say you cannot see names; the reader sees them.
+- Who is on sick leave: look at otsustva, give the number of such absences, and say that the names are in the system under Смени → Отсуства, or in an Excel file if they want one. The system does record it; only you do not receive it.
 - You do not receive addresses, sick leave per person, drivers and the other columns in "koloni_samo_vo_excel". If they are needed, say that they are in the Excel file or on the page in the system.
 
 What you can do
@@ -178,12 +189,14 @@ def limit():
 # ------------------------------------------------------------------ tools
 
 def _params(given):
-    return {k: v for k, v in given.items() if k not in ("izvor", "ime", "podredi_po", "najmalo_prvo") and v not in (None, "")}
+    return {k: v for k, v in given.items() if k not in ("izvor", "ime", "podredi_po", "najmalo_prvo", "grupiraj_po") and v not in (None, "")}
 
 
 def _look(user, given, q):
     key, params = given.get("izvor"), _params(given)
     table = podatoci.table(user, key, params)
+    if given.get("grupiraj_po"):
+        table = table.group(given["grupiraj_po"])
     if given.get("podredi_po"):
         table.sort(given["podredi_po"], smallest_first=given.get("najmalo_prvo") is True)
     found = podatoci.for_sending(table, usluga.kind().max_sent)
